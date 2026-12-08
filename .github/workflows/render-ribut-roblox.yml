@@ -1,0 +1,133 @@
+# Render RibutRobloxShort — "Semua Dapat Kekuatan Hebat, Aku Cuma Bisa
+# Mengulang 10 Detik #viral" — VIDEO TEST gaya RibutApaSih (three.js +
+# Remotion + Poly Haven). Remotion + three.js, karakter blocky ala Roblox,
+# dunia desa palet RibutApaSih.
+# Trigger: manual SAJA (workflow_dispatch, tanpa push).
+# Renders muted 1080p in 4 parts (resumable if one part fails),
+# concatenates them, and uploads the final mp4 as an artifact.
+# The VO is NOT in this repo (binary); it is muxed locally after download.
+# VO asli Bodi 95,71 dtk di-mux lokal setelah unduh.
+# Aset Poly Haven (CC0) TIDAK ada di repo (file biner besar); workflow
+# mengunduhnya saat render berjalan ke remotion/public/assets/ dan
+# remotion/public/models/ (HDRI 1k siang + api, tekstur PBR 1k diffuse +
+# normal + roughness + AO, model glTF).
+# RENDER INI PERTAMA saat kuota GitHub Actions reset 1 Des 2026
+# (mendahului video 3 Des 08:00, Sumur Tua 08:30, video 4 Des 12:00).
+# FINAL: TOTAL 98 dtk = 2940 frame, VO Bodi asli 95,71 dtk (placeholder 98 dtk).
+name: Render RibutRobloxShort
+
+on:
+  workflow_dispatch:
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 480
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: remotion/package-lock.json
+
+      - name: Install ffmpeg and browser deps
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg libnss3 libgbm1
+
+      - name: Install dependencies
+        working-directory: remotion
+        run: npm ci || npm install
+
+      - name: Download Poly Haven assets (CC0)
+        # Komposisi mereferensikan aset via staticFile("assets/...") dan
+        # staticFile("models/..."). Aset tidak di-push ke repo (biner besar,
+        # upload web dibatasi 25 MB/file) — diunduh di sini saat render.
+        # HDRI siang 1k (PMREM environment) + senja/api 1k; tekstur PBR
+        # 1k (diffuse + normal + roughness + AO) — genteng clay_roof_tiles
+        # ASLI (POLES-2; hanya diffuse, normal/rough/AO pinjam
+        # grey_roof_tiles); model glTF meja + bangku kayu (paket .gltf +
+        # .bin + tekstur, struktur folder dipertahankan supaya path relatif
+        # tekstur ketemu).
+        # Pohon island_tree_01 TIDAK dipakai (pohon prosedural bola).
+        run: |
+          mkdir -p remotion/public/assets remotion/public/models/painted_wooden_table/textures remotion/public/models/painted_wooden_bench/textures
+          cd remotion/public/assets
+          curl -sL -o kloppenheim_06_puresky_1k.hdr "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/1k/kloppenheim_06_puresky_1k.hdr"
+          curl -sL -o the_sky_is_on_fire_1k.hdr "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/1k/the_sky_is_on_fire_1k.hdr"
+          for slug in leafy_grass brick_pavement_02 grey_roof_tiles brown_planks_05 clay_plaster; do
+            for kind in diff nor_gl rough ao; do
+              curl -sL -o "${slug}_${kind}_1k.jpg" "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/${slug}/${slug}_${kind}_1k.jpg"
+            done
+          done
+          # POLES-2: genteng clay_roof_tiles ASLI (diffuse saja)
+          curl -sL -o clay_roof_tiles_diff_1k.jpg "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/clay_roof_tiles/clay_roof_tiles_diff_1k.jpg"
+          cd ../models/painted_wooden_table
+          curl -sL -o painted_wooden_table_1k.gltf "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/painted_wooden_table/painted_wooden_table_1k.gltf"
+          curl -sL -o painted_wooden_table.bin "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/painted_wooden_table/painted_wooden_table.bin"
+          cd textures
+          curl -sL -o painted_wooden_table_diff_1k.jpg "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/painted_wooden_table/painted_wooden_table_diff_1k.jpg"
+          curl -sL -o painted_wooden_table_nor_gl_1k.jpg "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/painted_wooden_table/painted_wooden_table_nor_gl_1k.jpg"
+          curl -sL -o painted_wooden_table_arm_1k.jpg "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/painted_wooden_table/painted_wooden_table_arm_1k.jpg"
+          cd ../../painted_wooden_bench
+          curl -sL -o painted_wooden_bench_1k.gltf "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/painted_wooden_bench/painted_wooden_bench_1k.gltf"
+          curl -sL -o painted_wooden_bench.bin "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/painted_wooden_bench/painted_wooden_bench.bin"
+          cd textures
+          curl -sL -o painted_wooden_bench_diff_1k.jpg "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/painted_wooden_bench/painted_wooden_bench_diff_1k.jpg"
+          curl -sL -o painted_wooden_bench_nor_gl_1k.jpg "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/painted_wooden_bench/painted_wooden_bench_nor_gl_1k.jpg"
+          curl -sL -o painted_wooden_bench_arm_1k.jpg "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/painted_wooden_bench/painted_wooden_bench_arm_1k.jpg"
+          # Kembali ke root repo sebelum ls/find: dari
+          # remotion/public/models/painted_wooden_bench/textures, "cd ../../.."
+          # hanya sampai di remotion/public/ (run 46545582734 gagal 38 dtk di
+          # sini, exit code 2). GITHUB_WORKSPACE = root repo, mutlak.
+          cd "$GITHUB_WORKSPACE"
+          ls -la remotion/public/assets/ remotion/public/models/painted_wooden_table/ remotion/public/models/painted_wooden_bench/
+          # Verifikasi ukuran > 0 (file gagal unduh = render dengan fallback prosedural)
+          find remotion/public/assets remotion/public/models -type f -size 0 -print
+
+      - name: Silent VO placeholder
+        # RibutRobloxShort references public/vo-ribut-roblox.mp3 via <Audio>.
+        # The real VO (Bodi, 95,71 dtk, binary) is not in the repo; the render
+        # is muted, so a silent placeholder of the right name and length is enough.
+        # VO asli di-mux lokal setelah unduh.
+        run: |
+          mkdir -p remotion/public
+          ffmpeg -y -f lavfi -i anullsrc=r=44100:cl=stereo -t 98 -c:a libmp3lame -q:a 4 remotion/public/vo-ribut-roblox.mp3
+          ls -la remotion/public/
+
+      - name: Render part 1 (frames 0-734)
+        working-directory: remotion
+        run: npx remotion render src/index.ts RibutRobloxShort out/ributroblox/part1.mp4 --codec h264 --crf 16 --scale 1.0 --gl=swangle --concurrency 2 --muted --frames 0-734
+
+      - name: Render part 2 (frames 735-1469)
+        working-directory: remotion
+        run: npx remotion render src/index.ts RibutRobloxShort out/ributroblox/part2.mp4 --codec h264 --crf 16 --scale 1.0 --gl=swangle --concurrency 2 --muted --frames 735-1469
+
+      - name: Render part 3 (frames 1470-2204)
+        working-directory: remotion
+        run: npx remotion render src/index.ts RibutRobloxShort out/ributroblox/part3.mp4 --codec h264 --crf 16 --scale 1.0 --gl=swangle --concurrency 2 --muted --frames 1470-2204
+
+      - name: Render part 4 (frames 2205-2939)
+        working-directory: remotion
+        run: npx remotion render src/index.ts RibutRobloxShort out/ributroblox/part4.mp4 --codec h264 --crf 16 --scale 1.0 --gl=swangle --concurrency 2 --muted --frames 2205-2939
+
+      - name: Concatenate parts and verify
+        run: |
+          cd remotion/out/ributroblox
+          printf "file 'part1.mp4'\nfile 'part2.mp4'\nfile 'part3.mp4'\nfile 'part4.mp4'\n" > concat.txt
+          ffmpeg -y -f concat -safe 0 -i concat.txt -c copy video-1080p.mp4
+          ls -la
+          DURATION=$(ffprobe -v error -show_entries format=duration -of csv=p=0 video-1080p.mp4)
+          echo "Final duration: ${DURATION}s"
+          python3 -c "import sys; d=float(sys.argv[1]); sys.exit(0 if 97 <= d <= 99 else 1)" "$DURATION"
+
+      - name: Upload final video
+        uses: actions/upload-artifact@v4
+        with:
+          name: ribut-roblox-1080p-muted
+          path: remotion/out/ributroblox/video-1080p.mp4
+          retention-days: 7

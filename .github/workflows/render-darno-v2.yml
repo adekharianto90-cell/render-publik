@@ -1,0 +1,84 @@
+# Render DarnoShortV2 — "Pak Darno dan Ember Hijau #viral",
+# kampung-story-short, komedi deadpan kampung, karakter stikman.
+# Trigger: manual (workflow_dispatch) or automatically when this file is pushed.
+# Renders muted 1080p in 4 parts (resumable if one part fails),
+# concatenates them, and uploads the final mp4 as an artifact.
+# The VO is NOT in this repo (binary); it is muxed locally after download.
+# FINAL: TOTAL 104.33 dtk = 3130 frame, VO Bodi asli 104.33 dtk
+# (placeholder bisu 105 dtk). Stills: 4 JPG stikman di remotion/public/
+# (darno-bg1..3.jpg clean plates + darno-still4.jpg tidak dipakai v2 —
+# latar beat 5 memakai darno-bg1.jpg) — di-upload via GitHub web upload (biner).
+# Karakter digambar di kode (Stickman.tsx), bukan di gambar latar.
+name: Render DarnoShortV2
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - ".github/workflows/render-darno-v2.yml"
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: remotion/package-lock.json
+
+      - name: Install ffmpeg and browser deps
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg libnss3 libgbm1
+
+      - name: Install dependencies
+        working-directory: remotion
+        run: npm ci || npm install
+
+      - name: Silent VO placeholder
+        # DarnoShortV2 references public/vo-darno.mp3 via <Audio>.
+        # The real VO (binary) is not in the repo; the render is muted,
+        # so a silent placeholder of the right name and length is enough.
+        run: |
+          mkdir -p remotion/public
+          ffmpeg -y -f lavfi -i anullsrc=r=44100:cl=stereo -t 105 -c:a libmp3lame -q:a 4 remotion/public/vo-darno.mp3
+          ls -la remotion/public/darno-bg*.jpg remotion/public/vo-darno.mp3
+
+      - name: Render part 1 (frames 0-782)
+        working-directory: remotion
+        run: npx remotion render src/index.ts DarnoShortV2 out/darnov2/part1.mp4 --codec h264 --crf 16 --scale 1.0 --gl=swangle --concurrency 2 --muted --frames 0-782
+
+      - name: Render part 2 (frames 783-1564)
+        working-directory: remotion
+        run: npx remotion render src/index.ts DarnoShortV2 out/darnov2/part2.mp4 --codec h264 --crf 16 --scale 1.0 --gl=swangle --concurrency 2 --muted --frames 783-1564
+
+      - name: Render part 3 (frames 1565-2347)
+        working-directory: remotion
+        run: npx remotion render src/index.ts DarnoShortV2 out/darnov2/part3.mp4 --codec h264 --crf 16 --scale 1.0 --gl=swangle --concurrency 2 --muted --frames 1565-2347
+
+      - name: Render part 4 (frames 2348-3129)
+        working-directory: remotion
+        run: npx remotion render src/index.ts DarnoShortV2 out/darnov2/part4.mp4 --codec h264 --crf 16 --scale 1.0 --gl=swangle --concurrency 2 --muted --frames 2348-3129
+
+      - name: Concatenate parts and verify
+        run: |
+          cd remotion/out/darnov2
+          printf "file 'part1.mp4'\nfile 'part2.mp4'\nfile 'part3.mp4'\nfile 'part4.mp4'\n" > concat.txt
+          ffmpeg -y -f concat -safe 0 -i concat.txt -c copy video-1080p.mp4
+          ls -la
+          DURATION=$(ffprobe -v error -show_entries format=duration -of csv=p=0 video-1080p.mp4)
+          echo "Final duration: ${DURATION}s"
+          python3 -c "import sys; d=float(sys.argv[1]); sys.exit(0 if 103 <= d <= 106 else 1)" "$DURATION"
+
+      - name: Upload final video
+        uses: actions/upload-artifact@v4
+        with:
+          name: darno-v2-1080p-muted
+          path: remotion/out/darnov2/video-1080p.mp4
+          retention-days: 7

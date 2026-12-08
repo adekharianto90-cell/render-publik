@@ -1,0 +1,128 @@
+# =============================================================================
+# Render Tes3dBeringinShort (77s, 2310 frames @30fps) — VIDEO TES 3D one-off
+# Single source of truth for video timing:
+#   remotion/src/videos/tes3d_beringin/story.ts
+# =============================================================================
+# Workflow "render-tes3d-beringin" — render 1080p MUTED MP4 of
+# Tes3dBeringinShort.
+# - Splits the 2310-frame composition into 4 parallel parts
+#   (2310 frames total) to keep the 1-hour action runtime.
+# - Render frames 0..2309 in 4 parts (0-577, 578-1155, 1156-1733, 1734-2309).
+# - Each part is rendered in 1080p with its own Remotion render.
+#   Total = 578 + 578 + 578 + 576 = 2310 frames.
+# - Final video has NO VO audio (muted), audio is added manually later.
+# - A silent 77s VO placeholder is created at remotion/public/vo-tes3d-beringin.mp3
+#   (audio track is NOT rendered into the video — --muted),
+#   only to satisfy the remotion config's staticFile path.
+# - This file is ONLY referenced inside the workflow and remotion.config.
+# - VO placeholder file does NOT need to exist in the repo.
+# - mkdir -p remotion/public ensures the directory exists in the runner.
+# - After the render, parts are concatenated (77s), final duration is checked,
+#   and the video-1080p.mp4 is uploaded as artifact tes3d-beringin-1080p-muted.
+# =============================================================================
+# Concat: concat demuxer + stream-copy DIGANTI concat filter + re-encode.
+# Setiap part Remotion dimulai dari timestamp 0, dan demuxer tidak menggeser
+# timestamp (pelajaran RianShort: output ambruk ke ~1 part). Concat filter
+# menyusun ulang timestamp dengan benar dan terbukti di perakitan final
+# RianShort dan SawitBadak. JANGAN pakai concat demuxer.
+# =============================================================================
+
+name: render-tes3d-beringin
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - ".github/workflows/render-tes3d-beringin.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  render-parts:
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3, 4]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: "npm"
+          cache-dependency-path: remotion/package-lock.json
+
+      - name: Install dependencies
+        working-directory: remotion
+        run: npm ci
+
+      - name: Install Chromium (for headless rendering)
+        run: |
+          sudo apt-get update -y
+          sudo apt-get install -y chromium-browser ffmpeg
+
+      - name: Set up silent VO placeholder
+        run: |
+          mkdir -p remotion/public
+          ffmpeg -y -f lavfi -i anullsrc=r=44100:cl=stereo -t 77 -q:a 9 -acodec libmp3lame remotion/public/vo-tes3d-beringin.mp3
+
+      - name: Render Tes3dBeringinShort part ${{ matrix.part }} (1080p, muted)
+        working-directory: remotion
+        run: |
+          if [ "${{ matrix.part }}" = "1" ]; then
+            npx remotion render Tes3dBeringinShort out/tes3d-beringin/part1.mp4 --frames=0-577 --scale=1 --gl=swangle --concurrency 2 --muted
+          elif [ "${{ matrix.part }}" = "2" ]; then
+            npx remotion render Tes3dBeringinShort out/tes3d-beringin/part2.mp4 --frames=578-1155 --scale=1 --gl=swangle --concurrency 2 --muted
+          elif [ "${{ matrix.part }}" = "3" ]; then
+            npx remotion render Tes3dBeringinShort out/tes3d-beringin/part3.mp4 --frames=1156-1733 --scale=1 --gl=swangle --concurrency 2 --muted
+          else
+            npx remotion render Tes3dBeringinShort out/tes3d-beringin/part4.mp4 --frames=1734-2309 --scale=1 --gl=swangle --concurrency 2 --muted
+          fi
+
+      - name: Upload part artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: tes3d-beringin-part${{ matrix.part }}
+          path: remotion/out/tes3d-beringin/part${{ matrix.part }}.mp4
+          if-no-files-found: error
+          retention-days: 1
+
+  concat:
+    needs: render-parts
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Install ffmpeg
+        run: |
+          sudo apt-get update -y
+          sudo apt-get install -y ffmpeg
+
+      - name: Download part artifacts
+        uses: actions/download-artifact@v4
+        with:
+          pattern: tes3d-beringin-part*
+          path: parts
+          merge-multiple: true
+
+      - name: Concatenate parts and check duration
+        run: |
+          ls -lh parts
+          mkdir -p remotion/out/tes3d-beringin
+          ffmpeg -y -i parts/part1.mp4 -i parts/part2.mp4 -i parts/part3.mp4 -i parts/part4.mp4 -filter_complex "[0:v][1:v][2:v][3:v]concat=n=4:v=1:a=0[outv]" -map "[outv]" -c:v libx264 -pix_fmt yuv420p -r 30 remotion/out/tes3d-beringin/video-1080p.mp4
+          ffprobe -v error -show_entries format=duration -of default=noprint_wrappers=1:nokey=1 remotion/out/tes3d-beringin/video-1080p.mp4
+          DURATION=$(ffprobe -v error -show_entries format=duration -of default=noprint_wrappers=1:nokey=1 remotion/out/tes3d-beringin/video-1080p.mp4)
+          echo "Duration: $DURATION seconds (expected ~77)"
+          python3 -c "import sys; d=float(sys.argv[1]); assert 76 <= d <= 78, f'Duration {d} out of range'; print(f'OK: {d}s within 76-78s')" "$DURATION"
+
+      - name: Upload final video artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: tes3d-beringin-1080p-muted
+          path: remotion/out/tes3d-beringin/video-1080p.mp4
+          if-no-files-found: error
+          retention-days: 7

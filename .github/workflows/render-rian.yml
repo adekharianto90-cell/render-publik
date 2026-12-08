@@ -1,0 +1,85 @@
+# Render RianShort remaining shots on GitHub Actions.
+#
+# PREPARED LOCALLY ONLY — DO NOT trigger until GitHub write access is restored.
+# (2026-11-27 16:26 WIB: GitHub App token is read-only; pushes rejected 403.
+#  Upload this file to the repo first, then run it from the Actions tab.)
+#
+# What it renders (1080p, scale 1.0, muted — VO is muxed locally afterwards):
+#   shot07-tail  frames 1086-1128  (43 frames; parts 981-1085 already done locally)
+#   shot09-tail  frames 1331-1443  (113 frames; part 1296-1330 already done locally)
+#   shot10       frames 1444-1724  (281 frames)
+#   shot11       frames 1725-1950  (226 frames)
+#   shot12       frames 1951-2235  (285 frames)
+#   shot13       frames 2236-2688  (453 frames)
+#   shot14       frames 2689-3023  (335 frames)
+#   shot15       frames 3024-3262  (239 frames)
+# Total: 1975 frames. Locally done: shots 01-06, 08 + shot07 parts 981-1085
+# + shot09 part 1296-1330 (all 1080p, except shot 01 native 2K).
+#
+# Assembly (local, after downloading the artifacts): upscale each part to
+# 1440x2560 (ffmpeg lanczos), concat in shot order 01..15, mux VO mix.wav
+# -> remotion/out/rian/final.mp4 (1440x2560, 108.76 s).
+# NOTE: final delivery is WITH VO (user correction 2026-11-27 16:28 WIB).
+# The local driver muxes mix.wav itself when all chunks are done; the
+# GitHub path renders muted parts only.
+
+name: Render RianShort remaining shots
+
+on:
+  workflow_dispatch:
+
+jobs:
+  render:
+    name: ${{ matrix.name }} (${{ matrix.start }}-${{ matrix.end }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: shot07-tail, start: 1086, end: 1128 }
+          - { name: shot09-tail, start: 1331, end: 1443 }
+          - { name: shot10, start: 1444, end: 1724 }
+          - { name: shot11, start: 1725, end: 1950 }
+          - { name: shot12, start: 1951, end: 2235 }
+          - { name: shot13, start: 2236, end: 2688 }
+          - { name: shot14, start: 2689, end: 3023 }
+          - { name: shot15, start: 3024, end: 3262 }
+    defaults:
+      run:
+        working-directory: remotion
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: remotion/package-lock.json
+
+      - name: Install ffmpeg and Chrome deps
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg
+          sudo apt-get install -y -qq libnss3 libatk1.0-0 libatk-bridge2.0-0 libcups2 libdrm2 libxkbcommon0 libxcomposite1 libxdamage1 libxfixes3 libxrandr2 libgbm1 || true
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Render ${{ matrix.name }}
+        run: |
+          export TEMP="$GITHUB_WORKSPACE/.remotion-tmp" TMP="$GITHUB_WORKSPACE/.remotion-tmp"
+          mkdir -p "$TEMP"
+          npx remotion render src/index.ts RianShort "out/rian/chunks/${{ matrix.name }}.mp4" \
+            --codec h264 --crf 16 --scale 1.0 --gl=swangle --concurrency 2 \
+            --timeout 120000 --frames "${{ matrix.start }}-${{ matrix.end }}" --muted
+
+      - name: Verify part
+        run: ffprobe -v error -show_entries format=duration -show_entries stream=width,height,r_frame_rate,nb_frames -of default=noprint_wrappers=1 "out/rian/chunks/${{ matrix.name }}.mp4"
+
+      - name: Upload part
+        uses: actions/upload-artifact@v4
+        with:
+          name: rian-${{ matrix.name }}
+          path: remotion/out/rian/chunks/${{ matrix.name }}.mp4
+          retention-days: 7

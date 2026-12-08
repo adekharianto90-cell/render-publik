@@ -1,0 +1,107 @@
+# Render MataAirShort — "Kenapa Mata Air di Lereng Gunung Tidak Pernah Kering,
+# Padahal Kemarau Sudah 8 Bulan? #viral" — VIDEO BARU gaya cartoon 3D
+# (karakter FLAT 2D di dunia 3D, three.js + Remotion + Poly Haven).
+# Slot tayang 9 Des 2026 07:00 WIB, channel @qennanmusic.
+# Trigger: manual SAJA (workflow_dispatch, tanpa push).
+# Renders muted 1080p in 4 parts (resumable if one part fails),
+# concatenates them, and uploads the final mp4 as an artifact.
+# The VO is NOT in this repo (binary); it is muxed locally after download.
+# VO asli Bodi 92,92 dtk di-mux lokal setelah unduh.
+# Aset Poly Haven (CC0) TIDAK ada di repo (file biner besar); workflow
+# mengunduhnya saat render berjalan ke remotion/public/assets/ dan
+# remotion/public/models/ (HDRI 1k siang + api, tekstur PBR 1k diffuse +
+# normal + roughness + AO).
+# FINAL: TOTAL 93,0 dtk = 2790 frame, VO Bodi asli 92,92 dtk (placeholder 92,92 dtk).
+name: Render MataAirShort
+
+on:
+  workflow_dispatch:
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 480
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: remotion/package-lock.json
+
+      - name: Install ffmpeg and browser deps
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg libnss3 libgbm1
+
+      - name: Install dependencies
+        working-directory: remotion
+        run: npm ci || npm install
+
+      - name: Download Poly Haven assets (CC0)
+        # Komposisi mereferensikan aset via staticFile("assets/...").
+        # Aset tidak di-push ke repo (biner besar) — diunduh di sini saat render.
+        # HDRI siang 1k (PMREM environment) + senja/api 1k; tekstur PBR
+        # 1k (diffuse + normal + roughness + AO) — genteng clay_roof_tiles
+        # ASLI (hanya diffuse, normal/rough/AO pinjam grey_roof_tiles).
+        run: |
+          mkdir -p remotion/public/assets
+          cd remotion/public/assets
+          curl -sL -o kloppenheim_06_puresky_1k.hdr "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/1k/kloppenheim_06_puresky_1k.hdr"
+          curl -sL -o the_sky_is_on_fire_1k.hdr "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/1k/the_sky_is_on_fire_1k.hdr"
+          for slug in leafy_grass brick_pavement_02 grey_roof_tiles brown_planks_05 clay_plaster; do
+            for kind in diff nor_gl rough ao; do
+              curl -sL -o "${slug}_${kind}_1k.jpg" "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/${slug}/${slug}_${kind}_1k.jpg"
+            done
+          done
+          # Genteng clay_roof_tiles ASLI (diffuse saja)
+          curl -sL -o clay_roof_tiles_diff_1k.jpg "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/clay_roof_tiles/clay_roof_tiles_diff_1k.jpg"
+          cd "$GITHUB_WORKSPACE"
+          ls -la remotion/public/assets/
+          find remotion/public/assets -type f -size 0 -print
+
+      - name: Silent VO placeholder
+        # MataAirShort references public/vo-mata-air.mp3 via <Audio>.
+        # The real VO (Bodi, 92,92 dtk, binary) is not in the repo; the render
+        # is muted, so a silent placeholder of the right name and length is enough.
+        # VO asli di-mux lokal setelah unduh.
+        run: |
+          mkdir -p remotion/public
+          ffmpeg -y -f lavfi -i anullsrc=r=44100:cl=stereo -t 92.92 -c:a libmp3lame -q:a 4 remotion/public/vo-mata-air.mp3
+          ls -la remotion/public/
+
+      - name: Render part 1 (frames 0-697)
+        working-directory: remotion
+        run: npx remotion render src/index.ts MataAirShort out/mataair/part1.mp4 --codec h264 --crf 16 --scale 1.0 --gl=swangle --concurrency 2 --muted --frames 0-697
+
+      - name: Render part 2 (frames 698-1394)
+        working-directory: remotion
+        run: npx remotion render src/index.ts MataAirShort out/mataair/part2.mp4 --codec h264 --crf 16 --scale 1.0 --gl=swangle --concurrency 2 --muted --frames 698-1394
+
+      - name: Render part 3 (frames 1395-2092)
+        working-directory: remotion
+        run: npx remotion render src/index.ts MataAirShort out/mataair/part3.mp4 --codec h264 --crf 16 --scale 1.0 --gl=swangle --concurrency 2 --muted --frames 1395-2092
+
+      - name: Render part 4 (frames 2093-2789)
+        working-directory: remotion
+        run: npx remotion render src/index.ts MataAirShort out/mataair/part4.mp4 --codec h264 --crf 16 --scale 1.0 --gl=swangle --concurrency 2 --muted --frames 2093-2789
+
+      - name: Concatenate parts and verify
+        run: |
+          cd remotion/out/mataair
+          printf "file 'part1.mp4'\nfile 'part2.mp4'\nfile 'part3.mp4'\nfile 'part4.mp4'\n" > concat.txt
+          ffmpeg -y -f concat -safe 0 -i concat.txt -c copy video-1080p.mp4
+          ls -la
+          DURATION=$(ffprobe -v error -show_entries format=duration -of csv=p=0 video-1080p.mp4)
+          echo "Final duration: ${DURATION}s"
+          python3 -c "import sys; d=float(sys.argv[1]); sys.exit(0 if 92 <= d <= 94 else 1)" "$DURATION"
+
+      - name: Upload final video
+        uses: actions/upload-artifact@v4
+        with:
+          name: mata-air-1080p-muted
+          path: remotion/out/mataair/video-1080p.mp4
+          retention-days: 7
