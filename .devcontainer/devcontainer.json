@@ -1,0 +1,21 @@
+{
+  // RianShort — dibuka langsung di GitHub Codespaces.
+  // Codespaces memakai image ini; ffmpeg dipasang otomatis setelah container dibuat.
+  "name": "RianShort",
+  "image": "mcr.microsoft.com/devcontainers/javascript-node:20",
+  "features": {
+    "ghcr.io/devcontainers/features/common-utils:2": {}
+  },
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "dbaeumer.vscode-eslint",
+        "esbenp.prettier-vscode"
+      ]
+    }
+  },
+  // ffmpeg dibutuhkan untuk menggabungkan audio mix ke video hasil render.
+  "postCreateCommand": "sudo apt-get update && sudo apt-get install -y ffmpeg",
+  "forwardPorts": [3000],
+  "remoteUser": "node"
+}
