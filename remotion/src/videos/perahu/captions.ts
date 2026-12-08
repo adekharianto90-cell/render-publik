@@ -1,0 +1,62 @@
+// Captions for PerahuShort, generated from vo_words_corrected.json (VO-synced).
+// Each caption shows the words the VO is speaking in that window; yellow = keyword.
+export type CapSeg = { text: string; yellow: boolean };
+export type Caption = { start: number; end: number; segs: CapSeg[] };
+export const CAPTIONS: Caption[] = [
+  { start: 0.0, end: 1.52, segs: [{ text: "Perahu", yellow: true }, { text: " Pak", yellow: false }, { text: " Darto", yellow: false }, { text: " selalu", yellow: false }] },
+  { start: 1.57, end: 3.5600000000000005, segs: [{ text: "penuh", yellow: false }, { text: " ikan", yellow: true }, { text: " setiap", yellow: false }, { text: " pagi,", yellow: false }] },
+  { start: 3.6100000000000003, end: 5.28, segs: [{ text: "padahal", yellow: true }, { text: " kakinya", yellow: false }, { text: " sakit", yellow: false }, { text: " dan", yellow: false }] },
+  { start: 5.33, end: 7.04, segs: [{ text: "ia", yellow: false }, { text: " sudah", yellow: false }, { text: " berbulan-bulan", yellow: true }, { text: " tidak", yellow: false }] },
+  { start: 7.09, end: 8.26, segs: [{ text: "pernah", yellow: false }, { text: " melaut.", yellow: true }] },
+  { start: 8.33, end: 9.399999999999999, segs: [{ text: "Setiap", yellow: false }, { text: " subuh,", yellow: true }] },
+  { start: 9.45, end: 10.919999999999998, segs: [{ text: "sebelum", yellow: false }, { text: " ayam", yellow: false }, { text: " berkokok,", yellow: true }] },
+  { start: 10.969999999999999, end: 12.2, segs: [{ text: "perahu", yellow: true }, { text: " kayu", yellow: false }, { text: " itu", yellow: false }, { text: " sudah", yellow: false }] },
+  { start: 12.25, end: 13.899999999999999, segs: [{ text: "terisi", yellow: false }, { text: " ikan", yellow: true }, { text: " segar.", yellow: false }] },
+  { start: 14.069999999999999, end: 14.999999999999998, segs: [{ text: "Warga", yellow: true }, { text: " heran,", yellow: false }] },
+  { start: 15.049999999999999, end: 15.78, segs: [{ text: "tapi", yellow: true }, { text: " tak", yellow: false }, { text: " ada", yellow: false }, { text: " yang", yellow: false }] },
+  { start: 15.83, end: 17.0, segs: [{ text: "berani", yellow: false }, { text: " bertanya.", yellow: true }] },
+  { start: 17.25, end: 18.22, segs: [{ text: "Suatu", yellow: true }, { text: " malam,", yellow: false }] },
+  { start: 18.27, end: 19.52, segs: [{ text: "Pak", yellow: false }, { text: " Darto", yellow: true }, { text: " berjaga", yellow: false }, { text: " di", yellow: false }] },
+  { start: 19.57, end: 21.459999999999997, segs: [{ text: "dermaga.", yellow: true }, { text: " Ia", yellow: false }, { text: " menunggu", yellow: false }, { text: " sampai", yellow: false }] },
+  { start: 21.509999999999998, end: 22.639999999999997, segs: [{ text: "matanya", yellow: true }, { text: " berat,", yellow: false }] },
+  { start: 22.689999999999998, end: 23.9, segs: [{ text: "tapi", yellow: false }, { text: " tak", yellow: false }, { text: " ada", yellow: false }, { text: " siapapun", yellow: true }] },
+  { start: 23.95, end: 24.919999999999998, segs: [{ text: "yang", yellow: false }, { text: " datang.", yellow: true }] },
+  { start: 24.97, end: 26.82, segs: [{ text: "Hanya", yellow: false }, { text: " perahunya", yellow: false }, { text: " bergoyang", yellow: true }, { text: " pelan", yellow: false }] },
+  { start: 26.87, end: 28.08, segs: [{ text: "dan", yellow: false }, { text: " suara", yellow: true }, { text: " air.", yellow: false }] },
+  { start: 28.13, end: 30.08, segs: [{ text: "Warga", yellow: false }, { text: " mulai", yellow: false }, { text: " berbisik,", yellow: true }] },
+  { start: 30.13, end: 31.22, segs: [{ text: "ada", yellow: false }, { text: " yang", yellow: false }, { text: " bilang", yellow: false }, { text: " laut", yellow: true }] },
+  { start: 31.27, end: 33.38, segs: [{ text: "sendiri", yellow: false }, { text: " yang", yellow: false }, { text: " memberinya", yellow: false }, { text: " ikan.", yellow: true }] },
+  { start: 33.43, end: 34.720000000000006, segs: [{ text: "Ada", yellow: false }, { text: " yang", yellow: false }, { text: " bilang", yellow: false }, { text: " arwah", yellow: true }] },
+  { start: 34.77, end: 36.720000000000006, segs: [{ text: "penjaga", yellow: false }, { text: " laut", yellow: false }, { text: " menjaga", yellow: false }, { text: " perahu", yellow: true }] },
+  { start: 36.77, end: 38.32, segs: [{ text: "itu.", yellow: false }, { text: " Cucunya,", yellow: true }] },
+  { start: 38.470000000000006, end: 40.18000000000001, segs: [{ text: "Raka", yellow: true }, { text: " tidak", yellow: false }, { text: " percaya", yellow: false }, { text: " begitu", yellow: false }] },
+  { start: 40.230000000000004, end: 42.10000000000001, segs: [{ text: "saja.", yellow: false }, { text: " Ia", yellow: false }, { text: " bersembunyi", yellow: true }, { text: " di", yellow: false }] },
+  { start: 42.150000000000006, end: 43.68, segs: [{ text: "balik", yellow: false }, { text: " tumpukan", yellow: false }, { text: " jaring,", yellow: true }] },
+  { start: 43.75, end: 44.88, segs: [{ text: "menahan", yellow: true }, { text: " napas,", yellow: false }] },
+  { start: 45.010000000000005, end: 46.440000000000005, segs: [{ text: "menunggu", yellow: false }, { text: " subuh", yellow: true }, { text: " tiba.", yellow: false }] },
+  { start: 46.53, end: 48.040000000000006, segs: [{ text: "Tepat", yellow: false }, { text: " sebelum", yellow: false }, { text: " subuh,", yellow: true }] },
+  { start: 48.09, end: 49.580000000000005, segs: [{ text: "terdengar", yellow: false }, { text: " langkah", yellow: true }, { text: " kaki", yellow: false }, { text: " di", yellow: false }] },
+  { start: 49.63, end: 50.86, segs: [{ text: "papan", yellow: false }, { text: " dermaga,", yellow: true }] },
+  { start: 51.010000000000005, end: 52.260000000000005, segs: [{ text: "lalu", yellow: false }, { text: " suara", yellow: false }, { text: " ember,", yellow: true }] },
+  { start: 52.550000000000004, end: 54.50000000000001, segs: [{ text: "Raka", yellow: true }, { text: " mengintip", yellow: false }, { text: " dan", yellow: false }, { text: " matanya", yellow: false }] },
+  { start: 54.550000000000004, end: 57.1, segs: [{ text: "membelalak.", yellow: false }, { text: " Bukan", yellow: false }, { text: " hantu", yellow: false }, { text: " laut,", yellow: true }] },
+  { start: 57.190000000000005, end: 59.18000000000001, segs: [{ text: "para", yellow: false }, { text: " nelayan", yellow: true }, { text: " kampung", yellow: false }, { text: " diam-diam", yellow: false }] },
+  { start: 59.230000000000004, end: 60.7, segs: [{ text: "mengisi", yellow: false }, { text: " perahu", yellow: true }, { text: " Pak", yellow: false }, { text: " Darto", yellow: false }] },
+  { start: 60.75, end: 62.7, segs: [{ text: "dengan", yellow: false }, { text: " ikan", yellow: true }, { text: " hasil", yellow: false }, { text: " tangkapan", yellow: false }] },
+  { start: 62.75, end: 64.34, segs: [{ text: "mereka.", yellow: false }, { text: " Ternyata,", yellow: true }] },
+  { start: 64.43, end: 65.96000000000001, segs: [{ text: "puluhan", yellow: true }, { text: " tahun", yellow: false }, { text: " lalu", yellow: false }, { text: " saat", yellow: false }] },
+  { start: 66.01, end: 68.04, segs: [{ text: "badai", yellow: false }, { text: " besar", yellow: false }, { text: " menghantam", yellow: false }, { text: " laut,", yellow: true }] },
+  { start: 68.17, end: 70.12, segs: [{ text: "Pak", yellow: false }, { text: " Darto", yellow: true }, { text: " mempertaruhkan", yellow: false }, { text: " nyawanya", yellow: false }] },
+  { start: 70.17, end: 72.56, segs: [{ text: "menyelamatkan", yellow: true }, { text: " ayah-ayah", yellow: false }, { text: " mereka.", yellow: false }] },
+  { start: 72.75, end: 74.02000000000001, segs: [{ text: "Pak", yellow: false }, { text: " Darto", yellow: true }, { text: " menangis", yellow: false }, { text: " saat", yellow: false }] },
+  { start: 74.07000000000001, end: 76.02000000000001, segs: [{ text: "tahu,", yellow: false }, { text: " lalu", yellow: false }, { text: " ia", yellow: false }, { text: " membagikan", yellow: true }] },
+  { start: 76.07000000000001, end: 77.5, segs: [{ text: "ikan", yellow: true }, { text: " itu", yellow: false }, { text: " ke", yellow: false }, { text: " seluruh", yellow: false }] },
+  { start: 77.55, end: 79.9, segs: [{ text: "kampung", yellow: false }, { text: " dan", yellow: false }, { text: " berkata", yellow: false }, { text: " kebaikan", yellow: true }] },
+  { start: 79.95, end: 81.68, segs: [{ text: "yang", yellow: false }, { text: " dulu", yellow: false }, { text: " ia", yellow: false }, { text: " tanam,", yellow: true }] },
+  { start: 81.73, end: 83.22, segs: [{ text: "kini", yellow: false }, { text: " kembali", yellow: true }, { text: " padanya.", yellow: false }] },
+];
+
+export const captionAt = (t: number): Caption | null => {
+  for (const c of CAPTIONS) if (t >= c.start && t < c.end) return c;
+  return null;
+};
