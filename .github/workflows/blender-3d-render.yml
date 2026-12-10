@@ -1,0 +1,146 @@
+# =============================================================================
+# blender-3d-render — render 3D Blender (dunia tetap Poly Haven) di GitHub
+# publik, sebagai tambahan dari render privat.
+#
+# Cara pakai: Actions -> blender-3d-render -> Run workflow, isi input:
+#   script       skrip di blender/perumahan/ (dunia / karakter)
+#   mode         dunia: exterior | interior
+#                karakter: karakter_interior | karakter_eksterior | karakter_lastri
+#   frame_start  frame awal, frame_end  frame akhir
+#   chunk_size   frame per job render (batas 6 jam/job -> dipecah matrix)
+#   resolution   WxH, mis. 720x1280
+#   samples      sampel Cycles
+#
+# Alur: install Blender 4.5.0 -> unduh tekstur Poly Haven dari
+# dl.polyhaven.org -> render per chunk (tiap chunk rebuild dunia dari
+# skrip, lalu render range framenya) -> upload frame tiap chunk sebagai
+# artifact blender-frames-<awal>-<akhir> (retention 7 hari).
+#
+# Push ke file workflow ini otomatis menjalankan test 1 frame (default:
+# dunia_perumahan.py, mode exterior, frame 1, 720x1280, 16 sampel).
+# Repo publik: menit runner standar GRATIS/tanpa batas.
+# TIDAK ADA rahasia di repo ini: hanya skrip dunia/karakter + workflow.
+# VO/naskah/skrip animasi video tetap di repo privat.
+# =============================================================================
+
+name: blender-3d-render
+
+on:
+  workflow_dispatch:
+    inputs:
+      script:
+        description: "Skrip Blender di blender/perumahan/"
+        type: choice
+        options:
+          - dunia_perumahan.py
+          - karakter_perumahan.py
+        default: dunia_perumahan.py
+      mode:
+        description: "Mode skrip (dunia: exterior/interior; karakter: karakter_interior/karakter_eksterior/karakter_lastri)"
+        type: string
+        default: exterior
+      frame_start:
+        description: "Frame awal"
+        type: string
+        default: "1"
+      frame_end:
+        description: "Frame akhir"
+        type: string
+        default: "1"
+      chunk_size:
+        description: "Frame per job render (batas 6 jam/job)"
+        type: string
+        default: "24"
+      resolution:
+        description: "Resolusi WxH"
+        type: string
+        default: "720x1280"
+      samples:
+        description: "Sampel Cycles"
+        type: string
+        default: "16"
+  push:
+    paths:
+      - ".github/workflows/blender-3d-render.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      chunks: ${{ steps.chunks.outputs.chunks }}
+    steps:
+      - name: Hitung chunk frame
+        id: chunks
+        run: |
+          START="${{ inputs.frame_start || '1' }}"
+          END="${{ inputs.frame_end || '1' }}"
+          SIZE="${{ inputs.chunk_size || '24' }}"
+          python3 - "$START" "$END" "$SIZE" <<'PY'
+          import json, os, sys
+          start, end, size = int(sys.argv[1]), int(sys.argv[2]), int(sys.argv[3])
+          chunks = []
+          s = start
+          while s <= end:
+              e = min(s + size - 1, end)
+              chunks.append({"start": s, "end": e})
+              s = e + 1
+          print("chunks=" + json.dumps(chunks))
+          with open(os.environ["GITHUB_OUTPUT"], "a") as f:
+              f.write("chunks=" + json.dumps(chunks) + "\n")
+          PY
+
+  render:
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    strategy:
+      fail-fast: false
+      matrix:
+        chunk: ${{ fromJSON(needs.plan.outputs.chunks) }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install Blender 4.5.0
+        run: |
+          curl -fSL -o /tmp/blender.tar.xz "https://download.blender.org/release/Blender4.5/blender-4.5.0-linux-x64.tar.xz"
+          mkdir -p /tmp/blender
+          tar -xf /tmp/blender.tar.xz -C /tmp/blender --strip-components=1
+          echo "/tmp/blender" >> "$GITHUB_PATH"
+          blender --version
+
+      - name: Unduh tekstur Poly Haven
+        run: |
+          mkdir -p "$GITHUB_WORKSPACE/polyhaven"
+          for slug in clay_roof_tiles_02 japanese_cedar_planks asphalt_01; do
+            for kind in diff nor_gl; do
+              curl -fSL -o "$GITHUB_WORKSPACE/polyhaven/${slug}_${kind}_1k.jpg" \
+                "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/${slug}/${slug}_${kind}_1k.jpg"
+            done
+          done
+          ls -la "$GITHUB_WORKSPACE/polyhaven"
+
+      - name: Render chunk ${{ matrix.chunk.start }}-${{ matrix.chunk.end }}
+        env:
+          POLYHAVEN_DIR: ${{ github.workspace }}/polyhaven/
+        run: |
+          RES="${{ inputs.resolution || '720x1280' }}"
+          W="${RES%x*}"; H="${RES#*x}"
+          mkdir -p "$GITHUB_WORKSPACE/frames"
+          blender -b --python "$GITHUB_WORKSPACE/blender/perumahan/${{ inputs.script || 'dunia_perumahan.py' }}" \
+            -o "$GITHUB_WORKSPACE/frames/f_####" -F PNG \
+            --python-expr "import bpy; bpy.context.scene.render.resolution_x=$W; bpy.context.scene.render.resolution_y=$H; bpy.context.scene.cycles.samples=${{ inputs.samples || '16' }}" \
+            -s ${{ matrix.chunk.start }} -e ${{ matrix.chunk.end }} -a \
+            -- "${{ inputs.mode || 'exterior' }}"
+          ls -la "$GITHUB_WORKSPACE/frames"
+
+      - name: Upload frame chunk
+        uses: actions/upload-artifact@v4
+        with:
+          name: blender-frames-${{ matrix.chunk.start }}-${{ matrix.chunk.end }}
+          path: frames/
+          if-no-files-found: error
+          retention-days: 7
