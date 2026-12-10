@@ -110,7 +110,7 @@ jobs:
           mkdir -p /tmp/blender
           tar -xf /tmp/blender.tar.xz -C /tmp/blender --strip-components=1
           echo "/tmp/blender" >> "$GITHUB_PATH"
-          blender --version
+          /tmp/blender/blender --version
 
       - name: Unduh tekstur Poly Haven
         run: |
