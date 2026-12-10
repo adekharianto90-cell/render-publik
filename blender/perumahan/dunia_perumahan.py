@@ -211,7 +211,6 @@ def cyl(loc, r, depth, m, name="silinder", rot=(0, 0, 0)):
                                         rotation=rot)
     o = bpy.context.object
     o.name = name
-    o.scale = scale
     o.data.materials.append(m)
     return o
 
