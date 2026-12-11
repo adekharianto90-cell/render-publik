@@ -49,6 +49,8 @@ import { RibutRobloxShort, RIBUT_ROBLOX_FRAMES } from "./videos/ribut_roblox/Rib
 import { AngkotRobloxShort, ANGKOT_ROBLOX_FRAMES } from "./videos/angkot_roblox/AngkotRoblox";
 import { MataAirShort, MATA_AIR_FRAMES } from "./videos/mata_air/MataAir";
 import { Dec10_1900Short, DEC10_1900_FRAMES } from "./videos/dec10_1900/Dec10_1900";
+import { Dec11_1230Short, DEC11_1230_FRAMES } from "./videos/dec11_1230/Dec11_1230";
+import { Dec11_1900Short, DEC11_1900_FRAMES } from "./videos/dec11_1900/Dec11_1900";
 import { FPS } from "./videos/bridge/story";
 
 // ADAPTATION (repo merge 2026-11-24): the repo's Bridge.tsx exports
@@ -453,6 +455,22 @@ export function RemotionRoot() {
       id="Dec101900Short"
       component={Dec10_1900Short}
       durationInFrames={DEC10_1900_FRAMES}
+      fps={FPS}
+      width={1080}
+      height={1920}
+    />
+    <Composition
+      id="Dec111230Short"
+      component={Dec11_1230Short}
+      durationInFrames={DEC11_1230_FRAMES}
+      fps={FPS}
+      width={1080}
+      height={1920}
+    />
+    <Composition
+      id="Dec111900Short"
+      component={Dec11_1900Short}
+      durationInFrames={DEC11_1900_FRAMES}
       fps={FPS}
       width={1080}
       height={1920}
