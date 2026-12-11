@@ -1,0 +1,81 @@
+# Render Dec111230Short — "Kenapa Air Sumur Ini Naik Saat Laut Pasang, Padahal Pantainya 30 Kilometer Jauhnya? #viral",
+# slot 12:30 Jumat 11 Des 2026.
+# Remotion + three.js, gaya hibrida 2 Des (karakter 3D gaya RianShort + sumur desa realistis bertekstur).
+# Trigger: manual (workflow_dispatch) or automatically when this file is pushed.
+# Renders muted 1080p in 4 parts (resumable if one part fails),
+# concatenates them, and uploads the final mp4 as an artifact.
+# The VO is NOT in this repo (binary); it is muxed locally after download.
+# FINAL: TOTAL 97 dtk = 2910 frame, VO Bodi asli 93,47 dtk (placeholder 97 dtk).
+name: Render Dec111230Short
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - ".github/workflows/render-dec11-1230.yml"
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: remotion/package-lock.json
+
+      - name: Install ffmpeg and browser deps
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg libnss3 libgbm1
+
+      - name: Install dependencies
+        working-directory: remotion
+        run: npm ci || npm install
+
+      - name: Silent VO placeholder
+        # Dec111230Short references public/vo-dec11-1230.mp3 via <Audio>.
+        # The real VO (binary) is not in the repo; the render is muted,
+        # so a silent placeholder of the right name and length is enough.
+        run: |
+          mkdir -p remotion/public
+          ffmpeg -y -f lavfi -i anullsrc=r=44100:cl=stereo -t 97 -c:a libmp3lame -q:a 4 remotion/public/vo-dec11-1230.mp3
+          ls -la remotion/public/
+
+      - name: Render part 1 (frames 0-727)
+        working-directory: remotion
+        run: npx remotion render src/index.ts Dec111230Short out/dec111230/part1.mp4 --codec h264 --crf 16 --scale 1.0 --gl=swangle --concurrency 2 --muted --frames 0-727
+
+      - name: Render part 2 (frames 728-1454)
+        working-directory: remotion
+        run: npx remotion render src/index.ts Dec111230Short out/dec111230/part2.mp4 --codec h264 --crf 16 --scale 1.0 --gl=swangle --concurrency 2 --muted --frames 728-1454
+
+      - name: Render part 3 (frames 1455-2181)
+        working-directory: remotion
+        run: npx remotion render src/index.ts Dec111230Short out/dec111230/part3.mp4 --codec h264 --crf 16 --scale 1.0 --gl=swangle --concurrency 2 --muted --frames 1455-2181
+
+      - name: Render part 4 (frames 2182-2909)
+        working-directory: remotion
+        run: npx remotion render src/index.ts Dec111230Short out/dec111230/part4.mp4 --codec h264 --crf 16 --scale 1.0 --gl=swangle --concurrency 2 --muted --frames 2182-2909
+
+      - name: Concatenate parts and verify
+        run: |
+          cd remotion/out/dec111230
+          printf "file 'part1.mp4'\nfile 'part2.mp4'\nfile 'part3.mp4'\nfile 'part4.mp4'\n" > concat.txt
+          ffmpeg -y -f concat -safe 0 -i concat.txt -c copy video-1080p.mp4
+          ls -la
+          DURATION=$(ffprobe -v error -show_entries format=duration -of csv=p=0 video-1080p.mp4)
+          echo "Final duration: ${DURATION}s"
+          python3 -c "import sys; d=float(sys.argv[1]); sys.exit(0 if 96 <= d <= 98 else 1)" "$DURATION"
+
+      - name: Upload final video
+        uses: actions/upload-artifact@v4
+        with:
+          name: dec11-1230-1080p-muted
+          path: remotion/out/dec111230/video-1080p.mp4
+          retention-days: 7
