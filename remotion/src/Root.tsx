@@ -48,6 +48,7 @@ import { Tes3dBeringinShort, TES3D_BERINGIN_FRAMES } from "./videos/tes3d_bering
 import { RibutRobloxShort, RIBUT_ROBLOX_FRAMES } from "./videos/ribut_roblox/RibutRoblox";
 import { AngkotRobloxShort, ANGKOT_ROBLOX_FRAMES } from "./videos/angkot_roblox/AngkotRoblox";
 import { MataAirShort, MATA_AIR_FRAMES } from "./videos/mata_air/MataAir";
+import { Dec10_1900Short, DEC10_1900_FRAMES } from "./videos/dec10_1900/Dec10_1900";
 import { FPS } from "./videos/bridge/story";
 
 // ADAPTATION (repo merge 2026-11-24): the repo's Bridge.tsx exports
@@ -448,6 +449,13 @@ export function RemotionRoot() {
       width={1080}
       height={1920}
     />
-    </>
-  );
-}
+    <Composition
+      id="Dec101900Short"
+      component={Dec10_1900Short}
+      durationInFrames={DEC10_1900_FRAMES}
+      fps={FPS}
+      width={1080}
+      height={1920}
+    />
+  </>
+);
