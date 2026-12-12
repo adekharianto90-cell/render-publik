@@ -1,0 +1,227 @@
+name: Render Beringin
+
+# Render penuh Beringin gaya baru: 1987 frame, Blender Cycles CPU,
+# frame 720x1280 di-upscale 2x saat assemble jadi 1440x2560 (24 fps).
+# Paket scene (desa.blend + tekstur Poly Haven, +-183 MB) TIDAK ada di
+# repo: diunduh dari release asset beringin-paket.tar.gz tag yang sama.
+# Hasil chunk + final diunggah sebagai release asset (bukan artifact).
+# Chunk yang asset-nya sudah ada di release dilewati -> run ulang = resume.
+# PENTING: render penuh hanya jalan bila input render_penuh=true pada
+# workflow_dispatch. Push biasa hanya menjalankan job test (6 frame).
+
+on:
+  push:
+    branches: [beringin-render]
+    paths:
+      - "beringin/**"
+      - ".github/workflows/render-beringin.yml"
+  workflow_dispatch:
+    inputs:
+      render_penuh:
+        description: "Render penuh 1987 frame (hanya setelah still disetujui)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: render-beringin
+  cancel-in-progress: false
+
+env:
+  GH_TOKEN: ${{ github.token }}
+  TAG: beringin-render
+  TOTAL: "1987"
+
+jobs:
+  setup:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Buat release penampung bila belum ada
+        run: |
+          gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1 \
+            || gh release create "$TAG" --repo "$GITHUB_REPOSITORY" \
+                 --title "Beringin render chunks" \
+                 --notes "Paket scene + chunk render Beringin gaya baru + video final (tanpa audio/caption)."
+      - name: Pastikan paket scene ada di release
+        run: |
+          assets=$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json assets \
+            --jq '.assets[].name')
+          for p in beringin-paket.tar.gz.part00 beringin-paket.tar.gz.part01 \
+                   beringin-paket.tar.gz.part02; do
+            echo "$assets" | grep -qx "$p" \
+              || { echo "$p belum diunggah ke release $TAG"; exit 1; }
+          done
+
+  test:
+    needs: setup
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - name: Instal ffmpeg + dependensi Blender
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg libgl1 libegl1 libx11-6 \
+            libxi6 libxkbcommon0 libsm6
+      - name: Unduh Blender 5.3.1 (mirror resmi)
+        run: |
+          curl -fL --retry 3 -o /tmp/blender.tar.xz \
+            https://mirror.blender.org/release/Blender5.3/blender-5.3.1-linux-x64.tar.xz \
+          || curl -fL --retry 3 -o /tmp/blender.tar.xz \
+            https://mirror.nluug.nl/pub/graphics/blender/release/Blender5.3/blender-5.3.1-linux-x64.tar.xz
+          mkdir -p "$RUNNER_TEMP/blender"
+          tar -xJf /tmp/blender.tar.xz -C "$RUNNER_TEMP/blender" --strip-components=1
+          "$RUNNER_TEMP/blender/blender" --version
+      - name: Unduh + bongkar paket scene
+        run: |
+          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" \
+            --pattern 'beringin-paket.tar.gz.part*' --dir "$RUNNER_TEMP"
+          cat "$RUNNER_TEMP"/beringin-paket.tar.gz.part* \
+            > "$RUNNER_TEMP/beringin-paket.tar.gz"
+          tar -xzf "$RUNNER_TEMP/beringin-paket.tar.gz" -C "$RUNNER_TEMP"
+          ls -lh "$RUNNER_TEMP/paket/desa-tetap/desa.blend"
+      - name: Tes render 6 frame dari shot berbeda
+        env:
+          BERINGIN_HOME: ${{ runner.temp }}/beringin-home/
+          BERINGIN_BLEND: ${{ runner.temp }}/paket/desa-tetap/desa.blend
+          BERINGIN_FRAMES: ${{ runner.temp }}/test-frames/
+        run: |
+          mkdir -p "$BERINGIN_HOME" "$BERINGIN_FRAMES"
+          : > "$RUNNER_TEMP/test-timing.txt"
+          for f in 60 302 692 895 1415 1950; do
+            start=$(date +%s)
+            "$RUNNER_TEMP/blender/blender" -b --python beringin/beringin_video_v3.py \
+              -- render-range "$f" "$f" 2>&1 | tail -3
+            echo "frame $f: $(( $(date +%s) - start ))s" >> "$RUNNER_TEMP/test-timing.txt"
+          done
+          cat "$RUNNER_TEMP/test-timing.txt"
+          ls -lh "$BERINGIN_FRAMES"
+          test "$(ls "$BERINGIN_FRAMES" | wc -l)" -eq 6
+      - name: Unggah hasil tes ke release
+        run: |
+          cd "$RUNNER_TEMP/test-frames" && zip -q "$RUNNER_TEMP/test-frames.zip" *.png
+          gh release upload "$TAG" "$RUNNER_TEMP/test-frames.zip" \
+            "$RUNNER_TEMP/test-timing.txt" --repo "$GITHUB_REPOSITORY" --clobber
+
+  render:
+    needs: test
+    if: github.event_name == 'workflow_dispatch' && inputs.render_penuh
+    runs-on: ubuntu-24.04
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      max-parallel: 20
+      matrix:
+        chunk: [0, 100, 200, 300, 400, 500, 600, 700, 800, 900,
+                1000, 1100, 1200, 1300, 1400, 1500, 1600, 1700, 1800, 1900]
+    steps:
+      - name: Cek chunk sudah ada di release (resume)
+        id: check
+        run: |
+          name=$(printf 'chunk_%04d.mp4' ${{ matrix.chunk }})
+          echo "name=$name" >> "$GITHUB_OUTPUT"
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json assets \
+               --jq '.assets[].name' | grep -qx "$name"; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+            echo "$name sudah ada, dilewati."
+          else
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/checkout@v4
+        if: steps.check.outputs.exists == 'false'
+      - name: Instal ffmpeg + dependensi Blender
+        if: steps.check.outputs.exists == 'false'
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg libgl1 libegl1 libx11-6 \
+            libxi6 libxkbcommon0 libsm6
+      - name: Unduh Blender 5.3.1 (mirror resmi)
+        if: steps.check.outputs.exists == 'false'
+        run: |
+          curl -fL --retry 3 -o /tmp/blender.tar.xz \
+            https://mirror.blender.org/release/Blender5.3/blender-5.3.1-linux-x64.tar.xz \
+          || curl -fL --retry 3 -o /tmp/blender.tar.xz \
+            https://mirror.nluug.nl/pub/graphics/blender/release/Blender5.3/blender-5.3.1-linux-x64.tar.xz
+          mkdir -p "$RUNNER_TEMP/blender"
+          tar -xJf /tmp/blender.tar.xz -C "$RUNNER_TEMP/blender" --strip-components=1
+      - name: Unduh + bongkar paket scene
+        if: steps.check.outputs.exists == 'false'
+        run: |
+          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" \
+            --pattern 'beringin-paket.tar.gz.part*' --dir "$RUNNER_TEMP"
+          cat "$RUNNER_TEMP"/beringin-paket.tar.gz.part* \
+            > "$RUNNER_TEMP/beringin-paket.tar.gz"
+          tar -xzf "$RUNNER_TEMP/beringin-paket.tar.gz" -C "$RUNNER_TEMP"
+      - name: Render chunk 100 frame
+        if: steps.check.outputs.exists == 'false'
+        env:
+          BERINGIN_HOME: ${{ runner.temp }}/beringin-home/
+          BERINGIN_BLEND: ${{ runner.temp }}/paket/desa-tetap/desa.blend
+          BERINGIN_FRAMES: ${{ runner.temp }}/frames/
+        run: |
+          mkdir -p "$BERINGIN_HOME" "$BERINGIN_FRAMES"
+          start=${{ matrix.chunk }}
+          end=$((start + 99))
+          if [ "$end" -gt 1986 ]; then end=1986; fi
+          time "$RUNNER_TEMP/blender/blender" -b \
+            --python beringin/beringin_video_v3.py \
+            -- render-range "$start" "$end"
+          ls "$BERINGIN_FRAMES" | wc -l
+          ffmpeg -v error -framerate 24 -start_number "$start" \
+            -i "$BERINGIN_FRAMES/f_%04d.png" \
+            -c:v libx264 -pix_fmt yuv420p -crf 16 \
+            "$RUNNER_TEMP/${{ steps.check.outputs.name }}"
+          ls -lh "$RUNNER_TEMP/${{ steps.check.outputs.name }}"
+      - name: Unggah chunk ke release
+        if: steps.check.outputs.exists == 'false'
+        run: |
+          gh release upload "$TAG" "$RUNNER_TEMP/${{ steps.check.outputs.name }}" \
+            --repo "$GITHUB_REPOSITORY" --clobber
+
+  assemble:
+    needs: render
+    if: github.event_name == 'workflow_dispatch' && inputs.render_penuh
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - name: Instal ffmpeg
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg
+      - name: Unduh semua chunk dari release
+        run: |
+          mkdir -p chunks
+          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" \
+            --pattern 'chunk_*.mp4' --dir chunks
+          ls -lh chunks
+          test "$(ls chunks | wc -l)" -eq 20
+      - name: Concat + upscale 1440x2560 + verifikasi
+        run: |
+          for s in 0 100 200 300 400 500 600 700 800 900 1000 1100 \
+                   1200 1300 1400 1500 1600 1700 1800 1900; do
+            printf "file '$PWD/chunks/chunk_%04d.mp4'\n" "$s" >> list.txt
+          done
+          ffmpeg -v error -f concat -safe 0 -i list.txt \
+            -vf scale=1440:2560:flags=lanczos \
+            -c:v libx264 -pix_fmt yuv420p -crf 16 -r 24 beringin-video.mp4
+          dur=$(ffprobe -v error -show_entries format=duration -of csv=p=0 beringin-video.mp4)
+          echo "durasi: $dur"
+          python3 - "$dur" <<'PY'
+          import sys
+          d = float(sys.argv[1])
+          assert abs(d - 1987 / 24) < 0.5, f"durasi melenceng: {d}"
+          print("durasi OK", d)
+          PY
+          ffprobe -v error -count_frames -select_streams v:0 \
+            -show_entries stream=width,height,nb_read_frames,r_frame_rate \
+            -of default=noprint_wrappers=1 beringin-video.mp4 | tee status.txt
+          echo "duration=$dur" >> status.txt
+          grep -qx 'nb_read_frames=1987' status.txt
+          ls -lh beringin-video.mp4
+      - name: Unggah video final ke release
+        run: |
+          gh release upload "$TAG" beringin-video.mp4 status.txt \
+            --repo "$GITHUB_REPOSITORY" --clobber
+          echo "BERINGIN_GH_DONE"
