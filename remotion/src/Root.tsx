@@ -51,6 +51,9 @@ import { MataAirShort, MATA_AIR_FRAMES } from "./videos/mata_air/MataAir";
 import { Dec10_1900Short, DEC10_1900_FRAMES } from "./videos/dec10_1900/Dec10_1900";
 import { Dec11_1230Short, DEC11_1230_FRAMES } from "./videos/dec11_1230/Dec11_1230";
 import { Dec11_1900Short, DEC11_1900_FRAMES } from "./videos/dec11_1900/Dec11_1900";
+import { Dec12_0700Short, DEC12_0700_FRAMES } from "./videos/dec12_0700/Dec12_0700";
+import { Dec12_1230Short, DEC12_1230_FRAMES } from "./videos/dec12_1230/Dec12_1230";
+import { Dec12_1900Short, DEC12_1900_FRAMES } from "./videos/dec12_1900/Dec12_1900";
 import { FPS } from "./videos/bridge/story";
 
 // ADAPTATION (repo merge 2026-11-24): the repo's Bridge.tsx exports
@@ -471,6 +474,30 @@ export function RemotionRoot() {
       id="Dec111900Short"
       component={Dec11_1900Short}
       durationInFrames={DEC11_1900_FRAMES}
+      fps={FPS}
+      width={1080}
+      height={1920}
+    />
+    <Composition
+      id="Dec120700Short"
+      component={Dec12_0700Short}
+      durationInFrames={DEC12_0700_FRAMES}
+      fps={FPS}
+      width={1080}
+      height={1920}
+    />
+    <Composition
+      id="Dec121230Short"
+      component={Dec12_1230Short}
+      durationInFrames={DEC12_1230_FRAMES}
+      fps={FPS}
+      width={1080}
+      height={1920}
+    />
+    <Composition
+      id="Dec121900Short"
+      component={Dec12_1900Short}
+      durationInFrames={DEC12_1900_FRAMES}
       fps={FPS}
       width={1080}
       height={1920}
