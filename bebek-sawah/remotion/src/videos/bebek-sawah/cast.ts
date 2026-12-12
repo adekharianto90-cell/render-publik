@@ -9,7 +9,7 @@ import {
   Outfit, Expr, FrontOpts, SideOpts,
 } from "./toon";
 import {
-  FPS, SHOTS, SLAMET_AT, KARSO_AT, clamp01, B,
+  FPS, SHOTS, SLAMET_AT, KARSO_AT, clamp01, B, lightAt,
 } from "./story";
 import { NOINK } from "./ink";
 import { cardShade, blobMaterial, CARD_K } from "./cardshade";
@@ -232,40 +232,53 @@ const SLAMET_WHO: Who = { i: 1, o: SLAMET, okey: "slamet" };
 const KARSO_WHO: Who = { i: 2, o: KARSO, okey: "karso" };
 const FRONT = { side: false, mirror: false };
 
-/** everything with a face in shot `id` at time t (beat estimates from story.ts B) */
+/** everything with a face in shot `id` at time t (beat estimates from story.ts B).
+ *  User rule 12 Des 17:14: characters NEVER stand still — every character in every scene keeps
+ *  moving expressively (gesturing arm, leaning body, head moving with the dialogue/reaction).
+ *  Laughing: hand flung up + belly shaking + open mouth + head shaking (toon.ts laugh pose). */
 export const stage = (id: number, t: number, cam: CamInfo): Stage => {
   const out: Stage = { places: [], fx: [] };
-  const s = SHOTS[id - 1];
-  LNAME = s.light;
+  LNAME = lightAt(id, Math.round(t * FPS));
   findSun(cam, SUN);
-  // expressive poses (user 12 Des): raised arm / pointing, body + head tilt, big readable gestures
+  if (LNAME === "night") return out; // user 12 Des: no characters in the paddy at night
+  // continuous life: gesturing arm wave, body lean sway, head nod/tilt, small bounce — phase per character
   const put = (who: Who, at: readonly number[], expr: Expr, pose: { wave?: number; tilt?: number; headTilt?: number; laugh?: number } = {}) => {
-    out.places.push(person(cam, who, at[0], at[1], at[2], FRONT,
-      { mode: "stand", expr, blink: lidAt(t, who.i), ...pose }, {}));
+    const ph = who.i * 2.1;
+    const live = pose.laugh !== undefined ? pose : {
+      wave: (pose.wave ?? 0.45) + Math.sin(t * 5.2 + ph) * 0.55,          // arm keeps gesturing
+      tilt: (pose.tilt ?? 0) + Math.sin(t * 2.6 + ph) * 0.055,            // body leans side to side
+      headTilt: (pose.headTilt ?? 0) + Math.sin(t * 3.4 + ph * 1.3) * 0.09, // head nods/tilts
+    };
+    const bobY = pose.laugh !== undefined ? Math.abs(Math.sin(t * 11)) * 0.03 : Math.abs(Math.sin(t * 4.4 + ph)) * 0.022;
+    out.places.push(person(cam, who, at[0], at[1] + bobY, at[2], FRONT,
+      { mode: "stand", expr, blink: lidAt(t, who.i), ...live }, {}));
     blob(out, at[0], at[1], at[2]);
   };
+  const laughPose = { laugh: (t * 11) % (Math.PI * 2), tilt: -0.12, headTilt: -0.22 + Math.sin(t * 11) * 0.08 };
   if (id === 1) {
-    // Slamet by the coop gate releasing ducks; Karso laughs from his bund
-    put(SLAMET_WHO, SLAMET_AT, t < B.release ? "neutral" : "grin", { wave: Math.sin(t * 6) * 0.7, tilt: 0.06, headTilt: 0.1 }); // arm up: opening the gate / presenting the ducks
-    // Karso belly-laughs: belly heaves, body rocks, hand on belly + pointing hand shakes (user 12 Des)
-    put(KARSO_WHO, KARSO_AT, t >= B.karsoLaugh - 4 ? "laugh" : "grin",
-      t >= B.karsoLaugh - 4 ? { laugh: (t * 11) % (Math.PI * 2), tilt: -0.12, headTilt: -0.22 + Math.sin(t * 11) * 0.07 } : { wave: 0.9, tilt: -0.12, headTilt: -0.22 });
+    // Slamet by the coop gate releasing ducks, gesturing proudly; Karso laughs from his bund
+    put(SLAMET_WHO, SLAMET_AT, t < 12.5 ? "neutral" : "grin", { wave: 0.75, tilt: 0.06, headTilt: 0.1 });
+    if (t >= 17.02 && t < 28.64) put(KARSO_WHO, KARSO_AT, "laugh", laughPose); // belly laugh, hand up
+    else put(KARSO_WHO, KARSO_AT, t >= 33.2 ? "grin" : "neutral", { wave: 0.85, tilt: -0.1, headTilt: -0.18 });
   } else if (id === 2) {
-    // duck close-up: farmers small at the back bund edge, watching
-    put(SLAMET_WHO, [-1.5, SLAMET_AT[1], 5.95], "smile", { wave: 0.4, headTilt: 0.12 });
+    // duck close-up: both farmers at the back bund, reacting/gesturing
+    put(SLAMET_WHO, SLAMET_AT, "grin", { wave: 0.8, headTilt: 0.12 });
+    put(KARSO_WHO, KARSO_AT, "nervous", { wave: 0.5, tilt: -0.08, headTilt: 0.2 });
   } else if (id === 3) {
-    // both plots: Slamet proud left, Karso nervous right (centre bund, no overlap)
-    put(SLAMET_WHO, [-0.62, SLAMET_AT[1], 5.95], "grin", { wave: 1, tilt: 0.05, headTilt: 0.08 }); // proud arm raised over his lush plot
-    put(KARSO_WHO, [0.78, KARSO_AT[1], 5.95], t < B.doubleLine[0] ? "nervous" : "dazed", { tilt: -0.08, headTilt: 0.25 }); // slumped, head bowed
+    // both plots: Slamet proud left (arm up, bouncing), Karso slumped right but still fidgeting
+    put(SLAMET_WHO, [-0.62, SLAMET_AT[1], 5.95], "grin", { wave: 1, tilt: 0.05, headTilt: 0.08 });
+    put(KARSO_WHO, [0.78, KARSO_AT[1], 5.95], t < B.doubleLine[0] ? "nervous" : "dazed", { wave: 0.35, tilt: -0.08, headTilt: 0.25 });
   } else if (id === 4) {
-    // diagram shot: no characters
+    // diagram shot: both flank the board, pointing/gesturing at it while the narrator explains
+    put(SLAMET_WHO, [-2.55, SLAMET_AT[1], 0.9], "grin", { wave: 0.95, tilt: 0.08, headTilt: 0.1 });
+    put(KARSO_WHO, [3.95, KARSO_AT[1], 0.9], "neutral", { wave: 0.7, tilt: -0.08, headTilt: -0.12 });
   } else if (id === 5) {
     if (t < B.close) {
-      // twist: Karso watches his ducks peck the flowering rice
-      put(KARSO_WHO, KARSO_AT, t >= B.peck ? "shock" : "grin", t >= B.peck ? { wave: 1, tilt: -0.14, headTilt: -0.3 } : { wave: 0.8, tilt: 0.06 }); // shock: arm flung up, reeling back
+      put(KARSO_WHO, KARSO_AT, t >= B.peck ? "shock" : "grin", { wave: 1, tilt: t >= B.peck ? -0.14 : 0.06, headTilt: t >= B.peck ? -0.3 : -0.05 });
+      put(SLAMET_WHO, SLAMET_AT, "smile" as Expr, { wave: 0.7, headTilt: 0.1 });
     } else {
-      put(SLAMET_WHO, [-1.5, SLAMET_AT[1], 5.95], "smile", { wave: 0.7, headTilt: 0.1 });
-      put(KARSO_WHO, KARSO_AT, "dazed", { tilt: -0.1, headTilt: 0.3 });
+      put(SLAMET_WHO, SLAMET_AT, "grin", { wave: 0.85, headTilt: 0.1 });
+      put(KARSO_WHO, KARSO_AT, "dazed", { wave: 0.3, tilt: -0.1, headTilt: 0.3 });
     }
   }
   return out;

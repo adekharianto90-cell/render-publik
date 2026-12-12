@@ -50,6 +50,10 @@ export const SHOTS: ShotDef[] = [
   { id: 5, a: F(99.76), b: TOTAL, light: "day", crowd: "twist", tau: (t) => t },
 ];
 export const XFADE: Record<number, number> = { 4: 8, 5: 8 };
+/** user rule 12 Des 17:13: "saat malam visual langsung berganti ke malam" — night from the word
+ *  "Malamnya" (33.20 s) until the reveal cut at 40.16 s, then straight back to day. */
+export const lightAt = (id: number, f: number): Light =>
+  f >= F(33.2) && f < F(40.16) ? "night" : SHOTS[id - 1].light;
 export const FLASH_AT = F(B.hookEnd);
 
 export const shotAt = (f: number) => SHOTS.find((s) => f >= s.a && f < s.b) ?? SHOTS[SHOTS.length - 1];
@@ -64,7 +68,7 @@ export const layersAt = (f: number): { id: number; alpha: number }[] => {
 // ---------------- camera (machinery inherited from benih-padi) ----------------
 export type Cam = { pos: V3; look: V3; fov: number; roll: number };
 type Shot = Partial<Cam> & { pos: V3; look: V3 };
-type Key = { f: number; dur?: number; cut?: boolean; s: (f: number) => Shot };
+type Key = { f: number; dur?: number; cut?: boolean; orbit?: boolean; s: (f: number) => Shot };
 export const glide = (u: number) => { const x = clamp01(u); return x * x * x * (x * (6 * x - 15) + 10); };
 const mix = (a: Cam, b: Cam, k: number): Cam => ({
   pos: a.pos.map((v, i) => v + (b.pos[i] - v) * k) as V3, look: a.look.map((v, i) => v + (b.look[i] - v) * k) as V3,
@@ -76,7 +80,7 @@ const run = (keys: Key[], f: number) => {
   for (let i = 1; i < keys.length; i++) {
     const k = keys[i];
     if (f < k.f) break;
-    cur = k.cut ? full(k.s(f)) : mix(cur, full(k.s(f)), glide((f - k.f) / (k.dur ?? 24)));
+    cur = k.cut ? full(k.s(f)) : mix(cur, full(k.s(f)), glide((f - k.f) / (k.orbit ? 12 : k.dur ?? 24))); // orbit: snap onto the orbit path in 12f, then follow it exactly
   }
   return cur;
 };
@@ -89,50 +93,103 @@ const pushK = (f: number, f0: number, rate: number, punch = 0, n = 35) => {
 const dolly = (pos: V3, look: V3, k: number, rest: Partial<Cam> = {}): Shot =>
   ({ pos: [look[0] + (pos[0] - look[0]) * k, look[1] + (pos[1] - look[1]) * k, look[2] + (pos[2] - look[2]) * k], look, ...rest });
 
-// shot 1: wide paddy hook -> MS Slamet + coop as ducks enter -> Karso laughing
-const S1a = (f: number) => dolly([0.6, 3.4, 16.5], [-0.4, 0.7, -1.5], pushK(f, 0, 0.00035), { fov: 47 });
-const S1b = (f: number) => dolly([0.9, 1.75, 12.9], [-2.2, 0.95, 3.6], pushK(f, F(12.5), 0.00035), { fov: 40 });
-const S1c = (f: number) => dolly([4.0, 1.7, 9.7], [2.1, 1.05, 5.6], pushK(f, F(B.karsoLaugh), 0.00035), { fov: 38, roll: -0.03 });
-// shot 2: CU hero duck pecking snail -> wider left plot full of ducks
-const S2a = (f: number) => dolly([-4.45, 0.95, 5.3], [-2.05, 0.3, 2.4], pushK(f, F(40.16), 0.00035), { fov: 38 });
-const S2b = (f: number) => dolly([-3.4, 2.9, 11.5], [-3.9, 0.35, -0.5], pushK(f, F(48.6), 0.00035), { fov: 42 });
-// shot 3: both plots wide -> lush left CU (punch) -> patchy right CU -> wide double line
-const S3a = (f: number) => dolly([0, 2.6, 14.0], [0, 0.95, -0.6], pushK(f, F(52.7), 0.00035), { fov: 46 });
-const S3b = (f: number) => dolly([-3.7, 2.2, 9.6], [-4.0, 0.5, 0.5], pushK(f, F(54.5), 0.00035), { fov: 40 });
-const S3c = (f: number) => dolly([3.7, 2.2, 9.6], [4.0, 0.5, 0.5], pushK(f, F(59.6), 0.00035), { fov: 40, roll: 0.03 });
-const S3d = (f: number) => dolly([0, 3.2, 14.0], [0, 0.65, 0.5], pushK(f, F(B.doubleLine[0]), 0.00035), { fov: 45 });
-// shot 4: diagram board straight on
-const S4a = (f: number) => dolly([0.7, 3.05, 7.2], [DIAGRAM_AT[0], 3.05, DIAGRAM_AT[2]], pushK(f, F(72.94), 0.00035), { fov: 44 });
-const S4b = (f: number) => dolly([0.35, 3.0, 6.8], [DIAGRAM_AT[0] - 0.2, 3.03, DIAGRAM_AT[2]], pushK(f, F(89.8), 0.00035), { fov: 44, roll: -0.025 });
-// shot 5: Karso + flowering plot ducks pecking grains -> closing wide Slamet + ducks
-const S5a = (f: number) => dolly([5.7, 1.95, 13.6], [2.85, 1.0, 4.3], pushK(f, F(99.76), 0.00035), { fov: 40 });
-const S5b = (f: number) => dolly([-0.8, 3.1, 15.5], [-1.8, 0.8, 0.5], pushK(f, F(B.close), 0.00035), { fov: 46 });
+// ---- camera grammar (user rules 12 Des 2026 17:13-17:14, locked to words.json onsets) ----
+// "bebek" -> fast move to duck close-up; "sawah" -> fast zoom-out to the paddy from above;
+// "keong" -> fast move to snail close-up; ducks leaving the coop -> close-up of ducks walking;
+// no object named -> camera orbits 90 degrees sideways around the character; night word ->
+// night visual; grown rice compared -> close-up good rice, then move to the bad rice;
+// "telur" -> close-up orbiting the eggs in the basket. Fast moves: 10-14 frames, starting on
+// the word onset (no slow push-in; pushK drift kept near zero).
+const FAST = 12; // frames for a word-triggered move (0.4 s)
+const still = (pos: V3, look: V3, fov = 40, roll = 0) => () => dolly(pos, look, 1, { fov, roll });
+/** sideways orbit around a centre: angle a0->a1 (deg, 0 = camera south of centre looking north,
+ *  +90 = camera east looking west) across [t0, t1] seconds. */
+const orbit = (c: V3, r: number, h: number, a0: number, a1: number, t0: number, t1: number, fov = 42) => (f: number): Shot => {
+  const u = clamp01((f / FPS - t0) / Math.max(0.01, t1 - t0));
+  const a = ((a0 + (a1 - a0) * glide(u)) * Math.PI) / 180;
+  return { pos: [c[0] + Math.sin(a) * r, h, c[2] + Math.cos(a) * r], look: c, fov, roll: 0 };
+};
+
+const WIDE = still([0.6, 3.4, 16.5], [-0.4, 0.7, -1.5], 47);
+const SAWAH_TOP = still([0, 15.5, 10.0], [0, 0, -1.8], 50);          // "sawah": zoom out, paddy from above
+const SAWAH_TOP_LO = still([0, 10.5, 12.5], [0, 0, -0.6], 48);
+const COOP_CU = still([-3.15, 1.2, 1.7], [-3.15, 0.72, 5.9], 40);     // ducks at the coop gate
+const EXIT_CU = still([-7.7, 1.65, 1.7], [-3.0, 0.5, 5.0], 38);    // ducks walking out down the ramp
+const WALK_CU = still([-6.9, 1.35, 2.5], [-3.05, 0.45, 4.95], 38);       // tighter on the walking ducks
+const RICE_YOUNG_CU = still([-5.5, 1.25, 5.6], [-4.15, 0.35, 1.7], 38);
+const DUCK_PLOT_CU = still([-5.9, 1.15, 6.3], [-3.55, 0.32, 1.8], 38); // flock in Slamet's plot
+const DUCK_CU = still([-4.45, 0.95, 5.3], [-2.05, 0.3, 2.4], 38);     // hero duck (shot 2)
+const SNAIL_CU = still([-3.05, 0.72, 4.55], [-1.78, 0.16, 2.58], 36); // hero snail fills frame, duck behind
+const KARSO_CU = still([4.0, 1.7, 9.7], [2.1, 1.05, 5.6], 38);
+const SLAMET_MS = still([-0.15, 1.6, 10.7], [-1.95, 0.95, 5.3], 40);
+const PADI_BAGUS_CU = still([-5.7, 1.45, 5.7], [-4.05, 0.55, 1.15], 38); // grown lush rice (Slamet)
+const PADI_JELEK_CU = still([5.7, 1.45, 5.7], [4.05, 0.5, 1.15], 38);    // patchy eaten rice (Karso)
+const EGG_ORBIT = orbit([-1.85, 0.55, 6.25], 1.7, 1.25, -55, 65, 66.0, 67.64, 40); // "telur": orbit the basket
+const DIAGRAM = still([0.7, 3.05, 7.2], [DIAGRAM_AT[0], 3.05, DIAGRAM_AT[2]], 44);
+const DIAG_SNAIL = still([2.0, 2.15, 2.6], [1.62, 2.1, -1.5], 40);
+const DIAG_LINE = still([0.7, 1.55, 3.4], [0.7, 1.5, -1.5], 42);
+const DIAG_RICE = still([-0.7, 3.3, 3.2], [-0.55, 3.25, -1.5], 40);
+const TWIST = still([5.7, 1.95, 13.6], [2.85, 1.0, 4.3], 40);
+const BULIR_CU = still([4.7, 1.3, 7.7], [3.35, 0.72, 3.1], 38);       // ducks pecking flowering panicles
+const BULIR_XCU = still([4.35, 1.05, 6.2], [3.3, 0.78, 3.0], 36);
 
 const CAMS: Record<number, Key[]> = {
   1: [
-    { f: 0, s: S1a },
-    { f: F(12.5), dur: 16, s: S1b },
-    { f: F(19.0), cut: true, s: S1c },
-    { f: F(25.9), cut: true, s: S1b },
-    { f: F(28.6), dur: 15, s: S1a },
+    { f: 0, s: WIDE },
+    { f: F(0.34), dur: FAST, s: COOP_CU },                       // "bebeknya" -> duck CU at coop gate
+    { f: F(2.04), dur: FAST, s: RICE_YOUNG_CU },                 // "padinya" -> young rice CU
+    { f: F(3.28), orbit: true, s: orbit([-0.2, 1.0, 5.9], 9.5, 2.7, 0, 55, 3.28, 5.5, 44) }, // no object: orbit characters
+    { f: F(5.5), dur: 16, s: SAWAH_TOP },                        // "Sawah" -> zoom out from above
+    { f: F(8.34), dur: FAST, s: RICE_YOUNG_CU },                 // "Bibitnya... airnya bening"
+    { f: F(11.6), dur: FAST, s: COOP_CU },                       // "membuka pintu kandang"
+    { f: F(12.5), dur: FAST, s: EXIT_CU },                       // ducks leave coop: CU walking to paddy
+    { f: F(14.92), dur: FAST, s: WALK_CU },                      // "Dua puluh bebek berjalan"
+    { f: F(16.56), dur: 14, s: SAWAH_TOP_LO },                   // "masuk ke sawah" -> zoom out above
+    { f: F(17.02), dur: FAST, s: KARSO_CU },                     // Karso laughing
+    { f: F(22.1), dur: 10, s: DUCK_PLOT_CU },                    // "dikasih bebek" -> duck CU
+    { f: F(23.3), dur: 10, s: KARSO_CU },
+    { f: F(25.94), dur: FAST, s: SLAMET_MS },                    // Slamet answers
+    { f: F(27.42), dur: 10, s: DUCK_PLOT_CU },                   // "bebeknya tahu makanannya"
+    { f: F(28.64), dur: FAST, s: KARSO_CU },                     // Karso sows snail poison
+    { f: F(30.0), dur: FAST, s: SNAIL_CU },                      // "obat keong" -> snail CU
+    { f: F(33.2), orbit: true, s: orbit([0, 0.7, 0.5], 14.5, 4.6, 0, 42, 33.2, 36.96, 47) }, // "Malamnya" -> night orbit
+    { f: F(34.26), dur: FAST, s: COOP_CU },                 // night: "bebek Slamet" CU (night light)
+    { f: F(37.64), dur: 14, s: SAWAH_TOP_LO },                   // night: "sawah... kolam bebek" from above
+    { f: F(39.34), dur: 10, s: COOP_CU },                   // night duck CU to the reveal cut
   ],
   2: [
-    { f: F(40.16), s: S2a },
-    { f: F(48.6), dur: 16, s: S2b },
+    { f: F(40.16), s: DUCK_CU },                                 // reveal: hero duck CU (day again)
+    { f: F(43.6), dur: FAST, s: SNAIL_CU },                      // "yang habis keongnya" -> snail CU
+    { f: F(45.68), dur: FAST, s: DUCK_CU },                      // "Bebek-bebek mematuk keong mas"
+    { f: F(48.88), dur: FAST, s: RICE_YOUNG_CU },                // "memakan gulma di antara rumpun"
   ],
   3: [
-    { f: F(52.7), s: S3a },
-    { f: F(54.5), dur: 15, s: S3b },
-    { f: F(59.6), dur: 15, s: S3c },
-    { f: F(B.doubleLine[0]), dur: 15, s: S3d },
+    { f: F(52.72), dur: FAST, s: PADI_BAGUS_CU },                // grown rice: "98 berdiri utuh" good rice CU
+    { f: F(56.18), dur: FAST, s: PADI_JELEK_CU },                // comparison: "Sawah Karso bolong-bolong" bad rice
+    { f: F(61.94), dur: FAST, s: KARSO_CU },                     // "tidak membeli obat keong"
+    { f: F(66.0), dur: 10, s: EGG_ORBIT },                       // "telur bebek" -> orbit eggs in basket
+    { f: F(67.64), dur: FAST, s: DUCK_PLOT_CU },                 // "bebek tidak doyan daun padi"
+    { f: F(70.54), orbit: true, s: orbit([KARSO_AT[0], 1.05, KARSO_AT[2]], 5.2, 1.9, 0, 90, 70.54, 72.94, 40) }, // no object: 90 deg orbit Karso
   ],
   4: [
-    { f: F(72.94), s: S4a },
-    { f: F(89.8), dur: 18, s: S4b },
+    { f: F(72.94), s: DIAGRAM },                                 // "Bebek itu penjaga sawah" (board duck)
+    { f: F(76.1), dur: FAST, s: DIAG_SNAIL },                    // "Keong mas" -> board snail CU
+    { f: F(78.72), dur: FAST, s: DIAG_LINE },                    // "Kotorannya jadi pupuk" rule lines
+    { f: F(84.66), dur: FAST, s: DIAG_RICE },                    // "Batang padi lebih kuat" board rice CU
+    { f: F(86.44), orbit: true, s: orbit([DIAGRAM_AT[0], 2.6, DIAGRAM_AT[2]], 8.6, 3.1, 0, 90, 86.44, 89.8, 44) }, // no object: 90 deg orbit
+    { f: F(89.8), dur: FAST, s: DIAGRAM },                       // "Dosisnya 15 sampai 30"
+    { f: F(96.24), dur: FAST, s: DIAG_LINE },                    // "sebelum bulir padi terbentuk" red line
   ],
   5: [
-    { f: F(99.76), s: S5a },
-    { f: F(B.close), dur: 18, s: S5b },
+    { f: F(99.76), s: KARSO_CU },                                // "Karso akhirnya meniru"
+    { f: F(102.54), dur: FAST, s: BULIR_CU },                    // "melepas bebeknya" -> ducks in flowering rice
+    { f: F(104.2), dur: 10, s: BULIR_XCU },                      // "sedang berbunga" panicle CU
+    { f: F(104.88), dur: 10, s: KARSO_CU },                      // Karso shock
+    { f: F(106.84), dur: FAST, s: BULIR_CU },                    // "Bebek yang lapar"
+    { f: F(109.42), dur: 10, s: BULIR_XCU },                     // "Bulir muda dipatuk"
+    { f: F(113.08), orbit: true, s: orbit([KARSO_AT[0], 1.05, KARSO_AT[2]], 5.6, 2.0, 0, 90, 113.08, 117.12, 42) }, // 90 deg orbit Karso
+    { f: F(117.12), dur: 14, s: SAWAH_TOP_LO },                  // "Sawahmu dijaga obat" zoom out above
+    { f: F(119.0), dur: 10, s: DUCK_PLOT_CU },                   // "...atau dijaga bebek" final duck CU
   ],
 };
 
@@ -146,18 +203,18 @@ export const keyEnd = (id: number, f: number) => {
 // ---------------- lens ----------------
 export type Dof = { f: number; dur?: number; cInf: number; focus?: (f: number) => V3 };
 export const DOF: Dof[] = [
-  { f: 0, cInf: 0 },
-  { f: F(12.5), dur: 16, cInf: 10, focus: () => [-1.9, 0.9, 4.8] },
-  { f: F(19.0), cInf: 10, focus: () => [KARSO_AT[0], 1.35, KARSO_AT[2]] },
-  { f: F(40.16), cInf: 14, focus: () => [HERO_DUCK[0], 0.3, HERO_DUCK[2]] },
-  { f: F(48.6), dur: 16, cInf: 8, focus: () => [-3.9, 0.4, 0] },
-  { f: F(52.7), cInf: 8, focus: () => [0, 0.5, 0] },
-  { f: F(54.5), dur: 15, cInf: 11, focus: () => [-4.0, 0.5, 0.5] },
-  { f: F(59.6), dur: 15, cInf: 11, focus: () => [4.0, 0.5, 0.5] },
-  { f: F(B.doubleLine[0]), dur: 15, cInf: 6, focus: () => [0, 0.7, 0.5] },
+  { f: 0, cInf: 6 },
+  { f: F(0.34), dur: 12, cInf: 10 },
+  { f: F(5.5), dur: 16, cInf: 0 },
+  { f: F(12.5), dur: 12, cInf: 10 },
+  { f: F(17.02), dur: 12, cInf: 10 },
+  { f: F(33.2), dur: 14, cInf: 6 },
+  { f: F(40.16), cInf: 14 },
+  { f: F(52.72), dur: 12, cInf: 11 },
+  { f: F(66.0), dur: 10, cInf: 12 },
   { f: F(72.94), cInf: 0 },
-  { f: F(99.76), cInf: 11, focus: () => [3.7, 0.9, 2.6] },
-  { f: F(B.close), dur: 18, cInf: 0 },
+  { f: F(99.76), cInf: 11 },
+  { f: F(117.12), dur: 14, cInf: 0 },
 ];
 export const dofAt = (f: number) => {
   let i = 0; while (i + 1 < DOF.length && f >= DOF[i + 1].f) i++;

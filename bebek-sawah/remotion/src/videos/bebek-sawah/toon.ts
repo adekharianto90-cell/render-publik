@@ -532,7 +532,7 @@ export const bodyFront = (p: Pen, o: Outfit, opts: FrontOpts) => {
     // belly laugh: left hand pressed on the heaving belly, right hand pointing and shaking
     const S = sh(1);
     arms.push({ pts: [sh(-1), [tcx - 1.18 * T.a - 4 * u, chin + 0.62 * HH], [tcx - 0.34 * T.a - 5 * u * heave, torsoBot - 0.34 * HH - 3 * u * heave]], front: true });
-    arms.push({ pts: [S, [tcx + 1.14 * T.a + 8 * u, S[1] - 0.04 * HH + 5 * u * laughS], [tcx + 1.52 * T.a + 18 * u, S[1] - 0.44 * HH + 10 * u * laughS]], front: false });
+    arms.push({ pts: [S, [tcx + 1.22 * T.a + 10 * u, S[1] - 0.38 * HH + 5 * u * laughS], [tcx + 1.34 * T.a + 16 * u, S[1] - 0.88 * HH + 12 * u * laughS]], front: false }); // hand flung UP, shaking
   }
   else {
     arms.push({ pts: prop === "shako" ? hang(-1, 0) : hang(-1, -sw), front: false });

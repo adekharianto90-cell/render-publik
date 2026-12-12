@@ -12,7 +12,7 @@ import { LIGHTS, LOOK, LightPreset } from "./lights";
 import { TONE, CHAR, untone } from "./shade";
 import { NOINK } from "./ink";
 import { Pool, Actor, Fx, stage } from "./cast";
-import { FPS, SHOTS, DIAGRAM_AT, HERO_DUCK, COOP_AT, camAt, V3, FOREGROUND, ShotDef, B, clamp01, smooth } from "./story";
+import { FPS, SHOTS, DIAGRAM_AT, HERO_DUCK, COOP_AT, camAt, V3, FOREGROUND, ShotDef, B, clamp01, smooth, lightAt, BUND_Y } from "./story";
 
 // ---------------- assets ----------------
 const KENNEY = ["tree_oak", "tree_default", "tree_detailed", "tree_fat", "tree-high-round", "tree", "plant_bushLarge", "plant_bushDetailed",
@@ -142,6 +142,195 @@ export class World {
   private frustum = new THREE.Frustum();
   private m4 = new THREE.Matrix4(); private v = new THREE.Vector3(); private sph = new THREE.Sphere();
 
+
+  // ---- bumbu-bumbu kehidupan (user 12 Des 17:17): falling spinning leaves, birds crossing,
+  // butterflies, kitchen smoke, water sparkle, dragonflies, hen + chicks on the bund,
+  // wind-swayed grass tufts, fireflies at night. Kept at edges/background so word-triggered
+  // close-ups stay clean. Pure function of t.
+  private bumbu = new THREE.Group();
+  private bLeaves: THREE.Mesh[] = [];
+  private bBirds: THREE.Group[] = [];
+  private bFlies: THREE.Group[] = [];   // butterflies
+  private bSmoke: THREE.Sprite[] = [];
+  private bSpark: THREE.Points[] = [];
+  private bDragon: THREE.Group[] = [];
+  private bHen!: THREE.Group; private bChicks: THREE.Group[] = [];
+  private bTufts: THREE.Mesh[] = [];
+  private bFireflies!: THREE.Points;
+  private buildBumbu() {
+    const G = this.bumbu;
+    const mat = (c: string, extra: object = {}) => new THREE.MeshLambertMaterial({ color: c, ...extra });
+    let seed = 31; const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+    // falling spinning leaves near palms / bund edges
+    const leafGeo = new THREE.PlaneGeometry(0.16, 0.22);
+    for (let i = 0; i < 16; i++) {
+      const m = new THREE.Mesh(leafGeo, mat(i % 3 ? "#7fae3f" : "#c9a13b", { side: THREE.DoubleSide }));
+      m.userData = { x: (i % 2 ? 1 : -1) * (5.5 + rnd() * 3.5), z: -6 + rnd() * 11, ph: rnd(), sp: 0.5 + rnd() * 0.5 };
+      this.bLeaves.push(m); G.add(m);
+    }
+    // birds crossing the sky (flapping V wings)
+    for (let i = 0; i < 5; i++) {
+      const b = new THREE.Group();
+      const wm = mat("#33415e", { side: THREE.DoubleSide });
+      for (const sd of [-1, 1]) {
+        const w = new THREE.Mesh(new THREE.PlaneGeometry(0.85, 0.26), wm);
+        w.position.x = sd * 0.42; w.name = sd < 0 ? "wl" : "wr"; b.add(w);
+      }
+      const body = new THREE.Mesh(new THREE.SphereGeometry(0.13, 8, 6), wm);
+      body.scale.set(1, 0.8, 2.2); b.add(body);
+      b.userData = { y: 11 + i * 1.6, z: -24 - i * 3, sp: 2.6 + i * 0.35, ph: i * 13 };
+      this.bBirds.push(b); G.add(b);
+    }
+    // butterflies over the flower patches
+    for (let i = 0; i < 4; i++) {
+      const b = new THREE.Group();
+      const wm = mat(["#f2a03d", "#e86aa8", "#7fb2e8", "#f6d34a"][i], { side: THREE.DoubleSide });
+      for (const sd of [-1, 1]) {
+        const w = new THREE.Mesh(new THREE.CircleGeometry(0.11, 8), wm);
+        w.position.x = sd * 0.1; w.name = sd < 0 ? "wl" : "wr"; b.add(w);
+      }
+      b.userData = { cx: (i % 2 ? 5.4 : -5.2) + (rnd() - 0.5), cz: 5.6 + rnd() * 0.8, ph: rnd() * 9 };
+      this.bFlies.push(b); G.add(b);
+    }
+    // kitchen smoke puffs from the backdrop house
+    for (let i = 0; i < 10; i++) {
+      const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: discTex(), color: 0xe8e4da, transparent: true, opacity: 0.3, depthWrite: false }));
+      sp.userData = { ph: i / 10 };
+      this.bSmoke.push(sp); G.add(sp);
+    }
+    // water sparkle: two point clouds twinkling out of phase on both plots
+    for (let k = 0; k < 2; k++) {
+      const N = 70, pos = new Float32Array(N * 3);
+      for (let i = 0; i < N; i++) {
+        const left = rnd() < 0.5;
+        pos[i * 3] = (left ? -7.4 : 0.7) + rnd() * 6.7;
+        pos[i * 3 + 1] = 0.1;
+        pos[i * 3 + 2] = -8 + rnd() * 13;
+      }
+      const g = new THREE.BufferGeometry();
+      g.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+      const pts = new THREE.Points(g, new THREE.PointsMaterial({ color: 0xffffff, size: 0.09, transparent: true, opacity: 0.7, depthWrite: false }));
+      this.bSpark.push(pts); G.add(pts);
+    }
+    // dragonflies darting over the water
+    for (let i = 0; i < 5; i++) {
+      const d = new THREE.Group();
+      const body = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.012, 0.42, 6), mat(i % 2 ? "#2e7fb8" : "#c94f4f"));
+      body.rotation.x = Math.PI / 2; d.add(body);
+      const wm = new THREE.MeshBasicMaterial({ color: 0xdff2ff, transparent: true, opacity: 0.55, side: THREE.DoubleSide });
+      for (const sd of [-1, 1]) {
+        const w = new THREE.Mesh(new THREE.PlaneGeometry(0.34, 0.09), wm);
+        w.rotation.x = -Math.PI / 2; w.position.set(sd * 0.17, 0.03, 0.08); d.add(w);
+      }
+      d.userData = { cx: (i % 2 ? 3.6 : -3.8) + (rnd() - 0.5) * 2, cz: -1 + rnd() * 4, ph: rnd() * 9 };
+      this.bDragon.push(d); G.add(d);
+    }
+    // hen + chicks pecking on the front bund (right side, clear of the coop close-ups)
+    const mkBird = (bodyC: string, s: number, comb: boolean) => {
+      const g = new THREE.Group();
+      const body = new THREE.Mesh(new THREE.SphereGeometry(0.17 * s, 10, 8), mat(bodyC));
+      body.scale.set(1, 0.9, 1.25); body.position.y = 0.2 * s; g.add(body);
+      const head = new THREE.Group(); head.name = "head"; head.position.set(0, 0.34 * s, 0.16 * s);
+      const hm = new THREE.Mesh(new THREE.SphereGeometry(0.1 * s, 10, 8), mat(bodyC)); head.add(hm);
+      const beak = new THREE.Mesh(new THREE.ConeGeometry(0.035 * s, 0.1 * s, 6), mat("#f08a1e"));
+      beak.rotation.x = Math.PI / 2; beak.position.set(0, -0.01 * s, 0.13 * s); head.add(beak);
+      if (comb) {
+        const cb = new THREE.Mesh(new THREE.SphereGeometry(0.055 * s, 8, 6), mat("#d23b3b"));
+        cb.scale.set(0.45, 1, 1.2); cb.position.y = 0.1 * s; head.add(cb);
+      }
+      g.add(head);
+      const tail = new THREE.Mesh(new THREE.ConeGeometry(0.11 * s, 0.3 * s, 7), mat(bodyC));
+      tail.position.set(0, 0.34 * s, -0.2 * s); tail.rotation.x = -0.8; g.add(tail);
+      return g;
+    };
+    this.bHen = mkBird("#e8e2d4", 1.15, true); G.add(this.bHen);
+    for (let i = 0; i < 3; i++) { const c = mkBird("#f6d34a", 0.55, false); this.bChicks.push(c); G.add(c); }
+    // wind-swayed grass tufts along bund edges
+    const tuftGeo = new THREE.ConeGeometry(0.055, 0.55, 5); tuftGeo.translate(0, 0.27, 0); // thin blades, not cones
+    for (let i = 0; i < 26; i++) {
+      const m = new THREE.Mesh(tuftGeo, mat(i % 3 ? "#5da244" : "#74b855"));
+      const side = i % 3;
+      m.position.set(side === 0 ? -8 + rnd() * 16 : side === 1 ? -0.35 + rnd() * 0.7 : (rnd() < 0.5 ? -8.05 : 8.05),
+        BUND_Y, side === 0 ? 6.05 : -8 + rnd() * 13.5);
+      m.userData = { ph: rnd() * 9 };
+      this.bTufts.push(m); G.add(m);
+    }
+    // fireflies for the night segment
+    {
+      const N = 26, pos = new Float32Array(N * 3);
+      for (let i = 0; i < N; i++) {
+        pos[i * 3] = -7 + rnd() * 14; pos[i * 3 + 1] = 0.5 + rnd() * 1.3; pos[i * 3 + 2] = -6 + rnd() * 11;
+      }
+      const g = new THREE.BufferGeometry();
+      g.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+      this.bFireflies = new THREE.Points(g, new THREE.PointsMaterial({ color: 0xffe98a, size: 0.11, transparent: true, opacity: 0.9, depthWrite: false }));
+      G.add(this.bFireflies);
+    }
+    this.root.add(G);
+  }
+  private updateBumbu(t: number, isNight: boolean) {
+    for (const m of this.bLeaves) {
+      const u = m.userData, cyc = (t * 0.09 * u.sp + u.ph) % 1;
+      m.position.set(u.x + Math.sin(t * 1.7 + u.ph * 9) * 0.7, 4.6 - cyc * 4.4, u.z + Math.cos(t * 1.3 + u.ph * 7) * 0.5);
+      m.rotation.set(t * 2.4 * u.sp + u.ph * 9, t * 3.1 * u.sp, t * 1.9);
+      m.visible = cyc < 0.97;
+    }
+    for (const b of this.bBirds) {
+      const u = b.userData, x = ((t * u.sp + u.ph) % 64) - 32;
+      b.position.set(x, u.y + Math.sin(t * 1.4 + u.ph) * 0.5, u.z);
+      b.rotation.y = Math.PI / 2;
+      const flap = Math.sin(t * 9 + u.ph) * 0.75;
+      const wl = b.getObjectByName("wl"), wr = b.getObjectByName("wr");
+      if (wl) wl.rotation.z = flap; if (wr) wr.rotation.z = -flap;
+      b.visible = !isNight;
+    }
+    for (const b of this.bFlies) {
+      const u = b.userData;
+      b.position.set(u.cx + Math.sin(t * 0.9 + u.ph) * 0.9, 0.85 + Math.sin(t * 2.3 + u.ph) * 0.28, u.cz + Math.cos(t * 0.7 + u.ph) * 0.55);
+      b.rotation.y = Math.cos(t * 0.9 + u.ph) * 0.9;
+      const flap = Math.sin(t * 16 + u.ph) * 0.95;
+      const wl = b.getObjectByName("wl"), wr = b.getObjectByName("wr");
+      if (wl) wl.rotation.y = flap; if (wr) wr.rotation.y = -flap;
+      b.visible = !isNight;
+    }
+    for (const sp of this.bSmoke) {
+      const cyc = (t * 0.07 + sp.userData.ph) % 1;
+      sp.position.set(5.6 + cyc * 2.6 + Math.sin(t * 0.8 + sp.userData.ph * 9) * 0.3, 4.6 + cyc * 4.2, -15.5);
+      const sc = 0.9 + cyc * 2.6; sp.scale.set(sc, sc, 1);
+      (sp.material as THREE.SpriteMaterial).opacity = 0.34 * (1 - cyc) * Math.min(1, cyc * 6);
+    }
+    this.bSpark.forEach((pts, k) => {
+      (pts.material as THREE.PointsMaterial).opacity = isNight ? 0.25 : 0.35 + 0.45 * Math.max(0, Math.sin(t * 3.2 + k * Math.PI));
+    });
+    for (const d of this.bDragon) {
+      const u = d.userData;
+      const x = u.cx + Math.sin(t * 1.15 + u.ph) * 1.5, z = u.cz + Math.sin(t * 1.7 + u.ph * 2) * 1.1;
+      d.position.set(x, 0.55 + Math.sin(t * 3.1 + u.ph) * 0.16, z);
+      d.rotation.y = Math.atan2(Math.cos(t * 1.15 + u.ph), Math.cos(t * 1.7 + u.ph * 2) * 1.4);
+      d.visible = !isNight;
+    }
+    // hen walks a short patrol pecking; chicks trail and peck faster
+    const henX = 6.1 + Math.sin(t * 0.32) * 1.15;
+    this.bHen.position.set(henX, BUND_Y + Math.abs(Math.sin(t * 6)) * 0.02, 5.95);
+    this.bHen.rotation.y = Math.cos(t * 0.32) >= 0 ? Math.PI / 2 : -Math.PI / 2;
+    const hh2 = this.bHen.getObjectByName("head");
+    if (hh2) hh2.rotation.x = Math.max(0, Math.sin(t * 2.2)) ** 4 * 0.95;
+    this.bHen.visible = !isNight;
+    this.bChicks.forEach((c, i) => {
+      c.position.set(henX - 0.45 - i * 0.34 + Math.sin(t * 3 + i * 2) * 0.08, BUND_Y + Math.abs(Math.sin(t * 9 + i * 2.2)) * 0.025, 5.9 + (i % 2) * 0.22);
+      c.rotation.y = this.bHen.rotation.y + Math.sin(t * 2 + i) * 0.4;
+      const hd = c.getObjectByName("head");
+      if (hd) hd.rotation.x = Math.max(0, Math.sin(t * 3.4 + i * 1.8)) ** 4 * 1.0;
+      c.visible = !isNight;
+    });
+    for (const m of this.bTufts) {
+      m.rotation.z = Math.sin(t * 2.1 + m.userData.ph + m.position.x * 0.35) * 0.16;
+      m.rotation.x = Math.cos(t * 1.7 + m.userData.ph) * 0.08;
+    }
+    this.bFireflies.visible = isNight;
+    if (isNight) (this.bFireflies.material as THREE.PointsMaterial).opacity = 0.45 + 0.5 * Math.abs(Math.sin(t * 1.8));
+  }
+
   constructor(kit: Kit) {
     const R = this.root, M: Mats = {};
     // ---- sky + light ----
@@ -219,6 +408,7 @@ export class World {
 
     // ---- village yard (static batch) + hero bucket ----
     this.sawah = buildSawah(R, kit, sightLines());
+    this.buildBumbu();
 
     // ---- diagram board (shot 6): flat 2D canvas on a board facing the yard ----
     const dmat = new THREE.MeshBasicMaterial({ map: diagramTex() });
@@ -259,7 +449,7 @@ export class World {
   private fx(i: number) { while (this.fxs.length <= i) this.fxs.push(new Fx(this.root)); return this.fxs[i]; }
 
   update(id: number, f: number, cam: THREE.PerspectiveCamera, scene: THREE.Scene) {
-    const t = f / FPS, s = SHOTS[id - 1], L = LIGHTS[s.light];
+    const t = f / FPS, s = SHOTS[id - 1], light = lightAt(id, f), L = LIGHTS[light];
     // ---- camera ----
     const c = camAt(id, f);
     cam.position.set(...c.pos); cam.up.set(0, 1, 0); cam.lookAt(...c.look); cam.rotateZ(c.roll);
@@ -267,7 +457,7 @@ export class World {
     const focus = V(...c.look), dist = cam.position.distanceTo(focus);
     cam.layers.enable(NOINK); // sky, clouds, stars and sun sprites live on the no-ink layer but are still rendered
     // ---- light rig: camera-relative sun frozen per shot, two-tone uniforms, shadow fit ----
-    const K = LOOK[s.light], sunDir = this.shotSun(id, s, L);
+    const K = LOOK[light], sunDir = this.shotSun(id, s, L);
     this.hemi.color.set(L.sky); this.hemi.groundColor.set(L.ground); this.hemi.intensity = L.hemiI;
     this.sun.color.set(L.sunCol); this.sun.intensity = L.sunI;
     const Rr = THREE.MathUtils.clamp(dist * 1.15 + 7, 12, 95);
@@ -277,7 +467,7 @@ export class World {
     this.sun.shadow.bias = L.bias; this.sun.shadow.normalBias = L.normalBias * (Rr / 12);
     this.fill.intensity = 0; // not used by the two-tone shading
     TONE.uLitCol.value.set(...L.lit); TONE.uShadeCol.value.set(...L.shade); TONE.uShadeLift.value.set(...L.lift);
-    TONE.uLambert.value = L.lambert; TONE.uSideK.value = L.sideK; TONE.uTerm.value = L.term; TONE.uBounce.value.set(...LOOK[s.light].bounce); TONE.uSat.value = LOOK[s.light].sat;
+    TONE.uLambert.value = L.lambert; TONE.uSideK.value = L.sideK; TONE.uTerm.value = L.term; TONE.uBounce.value.set(...LOOK[light].bounce); TONE.uSat.value = LOOK[light].sat;
     CHAR.uCharTint.value.set(...L.charTint); CHAR.uCharShade.value = L.charShade; CHAR.uGrad.value = L.charGrad;
     CHAR.uBodyGrad.value = L.bodyGrad; CHAR.uSideTint.value.set(...L.sideTint);
     // ---- sky, fog (colour = horizon colour, linear fogNear -> fogFar), sun disc + halo, clouds, stars, moon ----
@@ -289,7 +479,7 @@ export class World {
     this.stars.position.copy(cam.position);
     untone(L.fog, this.fog.color); this.fog.near = L.fogNear; this.fog.far = L.fogFar;
     scene.fog = this.fog; scene.background = null;
-    const showSun = s.light === "golden";
+    const showSun = light === "golden";
     this.sunDisc.visible = this.sunHalo.visible = showSun;
     if (showSun) {
       this.sunDisc.position.copy(cam.position).addScaledVector(sunDir, 900);
@@ -297,7 +487,7 @@ export class World {
       this.sunHalo.position.copy(this.sunDisc.position); this.sunHalo.scale.setScalar(2 * 900 * Math.tan(THREE.MathUtils.degToRad(24)));
       (this.sunHalo.material as THREE.SpriteMaterial).color.set(L.sunDisc).multiplyScalar(1.3);
     }
-    const isNight = s.light === "night";
+    const isNight = light === "night";
     this.stars.visible = isNight;
     this.moon.visible = isNight;
     if (isNight) {
@@ -307,9 +497,10 @@ export class World {
     for (let i = 0; i < this.clouds.length; i++) {
       const m = this.clouds[i], mat = m.material as THREE.MeshBasicMaterial;
       m.lookAt(cam.position.x, m.position.y, cam.position.z);
-      mat.map = this.cloudMaps[s.light][i % 4];
+      mat.map = this.cloudMaps[light][i % 4];
       m.visible = !isNight; // night sky stays clean + starry
     }
+    this.updateBumbu(t, isNight);
     // ---- per-shot props: diagram board only in shot 4; rice stage + snails by shot ----
     this.diagram.visible = id === 4;
     const sw = this.sawah;
@@ -341,14 +532,24 @@ export class World {
       const [hx, hz] = home(i);
       const tx = twist ? -hx : hx; // mirror into Karso's plot for the twist
       // wander around the anchor (decisive little swims, not slow drift)
-      const wx = tx + Math.sin(t * 0.55 + i * 2.3) * 0.55;
-      const wz = hz + Math.cos(t * 0.43 + i * 1.9) * 0.5;
+      const wx = tx + Math.sin(t * 0.55 + i * 2.3) * 0.34;
+      const wz = hz + Math.cos(t * 0.43 + i * 1.9) * 0.32;
       if (id === 1) {
-        // exit the coop down the ramp, staggered, then swim out to the anchor
-        const t0 = B.release - 6 + i * 0.24;
+        // exit the coop, staggered wide, then swim out to the anchor.
+        // Before exit (and at night, ducks roost in the coop): only 4 ducks in a neat gate row
+        // with clear spacing, the rest hidden inside - 16 ducks in one spot interpenetrated.
+        const night = t >= 33.2 && t < 40.16;
+        const t0 = B.release - 6 + i * 0.34;
+        if (night || t < t0) {
+          if (i >= 4) { duck.visible = false; return; }
+          duck.position.set(COOP_AT[0] + (i - 1.5) * 0.68, COOP_AT[1] + 0.16 + Math.abs(Math.sin(t * 3 + i * 1.7)) * 0.015, COOP_AT[2] - 0.3);
+          duck.rotation.y = Math.PI + Math.sin(t * 1.3 + i * 2.1) * 0.18;
+          if (head) head.rotation.x = -0.05 + Math.max(0, Math.sin(t * 2.1 + i * 1.9)) ** 4 * 0.5;
+          return;
+        }
         const u = clamp01((t - t0) / 5.5);
-        const gate: [number, number, number] = [COOP_AT[0] + (i % 3 - 1) * 0.22, COOP_AT[1] + 0.16, COOP_AT[2] - 0.35];
-        const water: [number, number, number] = [COOP_AT[0] + (i % 3 - 1) * 0.35, 0.1, 4.35];
+        const gate: [number, number, number] = [COOP_AT[0] + (i % 3 - 1) * 0.52, COOP_AT[1] + 0.16, COOP_AT[2] - 0.35];
+        const water: [number, number, number] = [COOP_AT[0] + (i % 3 - 1) * 0.62, 0.1, 4.35];
         let x: number, y: number, z: number;
         if (u < 0.35) { const k = smooth(u / 0.35); x = gate[0] + (water[0] - gate[0]) * k; y = gate[1] + (water[1] - gate[1]) * k; z = gate[2] + (water[2] - gate[2]) * k; }
         else { const k = smooth((u - 0.35) / 0.65); x = water[0] + (wx - water[0]) * k; y = 0.1; z = water[2] + (wz - water[2]) * k; }
@@ -381,7 +582,7 @@ export class World {
     const right = V(0, 0, 0).setFromMatrixColumn(cam.matrixWorld, 0);
     const st = stage(id, t, { pos: cam.position, right });
     this.frustum.setFromProjectionMatrix(this.m4.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse));
-    const tint = s.light === "golden" ? "#ffcf9e" : "#ffffff";
+    const tint = light === "golden" ? "#ffcf9e" : "#ffffff";
     let ai = 0;
     const used: Actor[] = [];
     for (const p of st.places) {

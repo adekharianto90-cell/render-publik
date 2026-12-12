@@ -1258,11 +1258,7 @@ export const buildSawah = (root: THREE.Object3D, kit: Kit, rays: Ray[] = []): Sa
       const [ax, az] = c[i], [bx, bz] = c[(i + 1) % 4];
       b.add(tri(V(cx + bx, cy + H + 0.05, cz + bz), V(cx + ax, cy + H + 0.05, cz + az), V(cx, cy + H + 0.62, cz)), thatch);
     }
-    // ramp plank from the gate down into the water
-    const ramp = boxGeo(V(-0.34, -0.03, -0.85), V(0.34, 0.03, 0.85));
-    b.add(ramp, lam("baleFloor", () => ({ map: planksHD() })),
-      new THREE.Matrix4().compose(V(cx, cy - 0.12, cz - D2 - 0.72),
-        new THREE.Quaternion().setFromEuler(new THREE.Euler(0.3, 0, 0)), V(1, 1, 1)));
+    // (ramp plank removed 12 Des: user saw a wooden plank in the paddy)
     // egg basket beside the coop
     b.add(new THREE.CylinderGeometry(0.22, 0.16, 0.2, 12, 1, true), bambooDark,
       new THREE.Matrix4().makeTranslation(cx + 1.3, cy + 0.1, cz + 0.1));
