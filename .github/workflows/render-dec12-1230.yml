@@ -1,0 +1,65 @@
+# Render Dec121230Short — slot Burung Cabai 12:30 Sabtu 12 Des 2026, @qennanmusic.
+# Trigger: manual (workflow_dispatch) or automatically when this file is pushed.
+# Renders muted 1080p in 4 parts, concatenates, uploads artifact.
+# VO asli tidak di repo; di-mux lokal setelah unduh.
+# FINAL: TOTAL 102.5 dtk = 3075 frame.
+name: Render Dec121230Short
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - ".github/workflows/render-dec12-1230.yml"
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Node 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: remotion/package-lock.json
+      - name: Install ffmpeg and browser deps
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg libnss3 libgbm1
+      - name: Install dependencies
+        working-directory: remotion
+        run: npm ci || npm install
+      - name: Silent VO placeholder
+        run: |
+          mkdir -p remotion/public
+          ffmpeg -y -f lavfi -i anullsrc=r=44100:cl=stereo -t 103 -c:a libmp3lame -q:a 4 remotion/public/vo-dec12-1230.mp3
+          ls -la remotion/public/
+      - name: Render part 1 (frames 0-768)
+        working-directory: remotion
+        run: npx remotion render src/index.ts Dec121230Short out/dec121230/part1.mp4 --codec h264 --crf 16 --scale 1.0 --gl=swangle --concurrency 2 --muted --frames 0-768
+      - name: Render part 2 (frames 769-1537)
+        working-directory: remotion
+        run: npx remotion render src/index.ts Dec121230Short out/dec121230/part2.mp4 --codec h264 --crf 16 --scale 1.0 --gl=swangle --concurrency 2 --muted --frames 769-1537
+      - name: Render part 3 (frames 1538-2305)
+        working-directory: remotion
+        run: npx remotion render src/index.ts Dec121230Short out/dec121230/part3.mp4 --codec h264 --crf 16 --scale 1.0 --gl=swangle --concurrency 2 --muted --frames 1538-2305
+      - name: Render part 4 (frames 2306-3074)
+        working-directory: remotion
+        run: npx remotion render src/index.ts Dec121230Short out/dec121230/part4.mp4 --codec h264 --crf 16 --scale 1.0 --gl=swangle --concurrency 2 --muted --frames 2306-3074
+      - name: Concatenate parts and verify
+        run: |
+          cd remotion/out/dec121230
+          printf "file 'part1.mp4'\nfile 'part2.mp4'\nfile 'part3.mp4'\nfile 'part4.mp4'\n" > concat.txt
+          ffmpeg -y -f concat -safe 0 -i concat.txt -c copy video-1080p.mp4
+          ls -la
+          DURATION=$(ffprobe -v error -show_entries format=duration -of csv=p=0 video-1080p.mp4)
+          echo "Final duration: ${DURATION}s"
+          python3 -c "import sys; d=float(sys.argv[1]); sys.exit(0 if 101.5 <= d <= 103.5 else 1)" "$DURATION"
+      - name: Upload final video
+        uses: actions/upload-artifact@v4
+        with:
+          name: dec12-1230-1080p-muted
+          path: remotion/out/dec121230/video-1080p.mp4
+          retention-days: 7
