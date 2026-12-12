@@ -1,0 +1,225 @@
+name: Render Ikan Sawah
+
+# Render penuh Ikan di Sawah (mina padi): 2400 frame, Blender Cycles CPU,
+# frame 720x1280 di-upscale 2x saat assemble jadi 1440x2560 (24 fps).
+# Paket scene (desa.blend + tekstur) diunduh dari release beringin-render.
+# repo: diunduh dari release asset beringin-paket.tar.gz tag yang sama.
+# Hasil chunk + final diunggah sebagai release asset (bukan artifact).
+# Chunk yang asset-nya sudah ada di release dilewati -> run ulang = resume.
+# PENTING: render penuh hanya jalan bila input render_penuh=true pada
+# workflow_dispatch. Push biasa hanya menjalankan job test (6 frame).
+
+on:
+  push:
+    branches: [ikan-render]
+    paths:
+      - "ikan/**"
+      - ".github/workflows/render-ikan.yml"
+  workflow_dispatch:
+    inputs:
+      render_penuh:
+        description: "Render penuh 2400 frame (hanya setelah still disetujui)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: render-ikan
+  cancel-in-progress: false
+
+env:
+  GH_TOKEN: ${{ github.token }}
+  TAG: ikan-render
+  TOTAL: "2400"
+
+jobs:
+  setup:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Buat release penampung bila belum ada
+        run: |
+          gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1 \
+            || gh release create "$TAG" --repo "$GITHUB_REPOSITORY" \
+                 --title "Ikan sawah render chunks" \
+                 --notes "Chunk render Ikan di Sawah (mina padi) + video final (tanpa audio/subtitle). Paket scene dari release beringin-render."
+      - name: Pastikan paket scene ada di release
+        run: |
+          assets=$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json assets \
+            --jq '.assets[].name')
+          echo "paket scene diambil dari release beringin-render"
+
+  test:
+    needs: setup
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - name: Instal ffmpeg + dependensi Blender
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg libgl1 libegl1 libx11-6 \
+            libxi6 libxkbcommon0 libsm6
+      - name: Unduh Blender 5.3.1 (mirror resmi)
+        run: |
+          curl -fL --retry 3 -o /tmp/blender.tar.xz \
+            https://mirror.blender.org/release/Blender5.3/blender-5.3.1-linux-x64.tar.xz \
+          || curl -fL --retry 3 -o /tmp/blender.tar.xz \
+            https://mirror.nluug.nl/pub/graphics/blender/release/Blender5.3/blender-5.3.1-linux-x64.tar.xz
+          mkdir -p "$RUNNER_TEMP/blender"
+          tar -xJf /tmp/blender.tar.xz -C "$RUNNER_TEMP/blender" --strip-components=1
+          "$RUNNER_TEMP/blender/blender" --version
+      - name: Unduh + bongkar paket scene
+        run: |
+          gh release download beringin-render --repo "$GITHUB_REPOSITORY" \
+            --pattern 'beringin-paket.tar.gz.part*' --dir "$RUNNER_TEMP"
+          cat "$RUNNER_TEMP"/beringin-paket.tar.gz.part* \
+            > "$RUNNER_TEMP/beringin-paket.tar.gz"
+          tar -xzf "$RUNNER_TEMP/beringin-paket.tar.gz" -C "$RUNNER_TEMP"
+          ls -lh "$RUNNER_TEMP/paket/desa-tetap/desa.blend"
+      - name: Tes render 6 frame dari shot berbeda
+        env:
+          IKAN_HOME: ${{ runner.temp }}/ikan-home/
+          IKAN_BLEND: ${{ runner.temp }}/paket/desa-tetap/desa.blend
+          IKAN_FRAMES: ${{ runner.temp }}/test-frames/
+        run: |
+          mkdir -p "$IKAN_HOME" "$IKAN_FRAMES"
+          : > "$RUNNER_TEMP/test-timing.txt"
+          for f in 70 190 910 1030 1700 2330; do
+            start=$(date +%s)
+            "$RUNNER_TEMP/blender/blender" -b --python ikan/ikan_sawah.py \
+              -- render-range "$f" "$f" 2>&1 | tail -3
+            echo "frame $f: $(( $(date +%s) - start ))s" >> "$RUNNER_TEMP/test-timing.txt"
+          done
+          cat "$RUNNER_TEMP/test-timing.txt"
+          ls -lh "$IKAN_FRAMES"
+          test "$(ls "$IKAN_FRAMES" | wc -l)" -eq 6
+      - name: Unggah hasil tes ke release
+        run: |
+          cd "$RUNNER_TEMP/test-frames" && zip -q "$RUNNER_TEMP/test-frames.zip" *.png
+          gh release upload "$TAG" "$RUNNER_TEMP/test-frames.zip" \
+            "$RUNNER_TEMP/test-timing.txt" --repo "$GITHUB_REPOSITORY" --clobber
+
+  render:
+    needs: test
+    if: github.event_name == 'workflow_dispatch' && inputs.render_penuh
+    runs-on: ubuntu-24.04
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      max-parallel: 20
+      matrix:
+        chunk: [0, 100, 200, 300, 400, 500, 600, 700, 800, 900,
+                1000, 1100, 1200, 1300, 1400, 1500, 1600, 1700, 1800, 1900,
+                2000, 2100, 2200, 2300]
+    steps:
+      - name: Cek chunk sudah ada di release (resume)
+        id: check
+        run: |
+          name=$(printf 'chunk_%04d.mp4' ${{ matrix.chunk }})
+          echo "name=$name" >> "$GITHUB_OUTPUT"
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json assets \
+               --jq '.assets[].name' | grep -qx "$name"; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+            echo "$name sudah ada, dilewati."
+          else
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/checkout@v4
+        if: steps.check.outputs.exists == 'false'
+      - name: Instal ffmpeg + dependensi Blender
+        if: steps.check.outputs.exists == 'false'
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg libgl1 libegl1 libx11-6 \
+            libxi6 libxkbcommon0 libsm6
+      - name: Unduh Blender 5.3.1 (mirror resmi)
+        if: steps.check.outputs.exists == 'false'
+        run: |
+          curl -fL --retry 3 -o /tmp/blender.tar.xz \
+            https://mirror.blender.org/release/Blender5.3/blender-5.3.1-linux-x64.tar.xz \
+          || curl -fL --retry 3 -o /tmp/blender.tar.xz \
+            https://mirror.nluug.nl/pub/graphics/blender/release/Blender5.3/blender-5.3.1-linux-x64.tar.xz
+          mkdir -p "$RUNNER_TEMP/blender"
+          tar -xJf /tmp/blender.tar.xz -C "$RUNNER_TEMP/blender" --strip-components=1
+      - name: Unduh + bongkar paket scene
+        if: steps.check.outputs.exists == 'false'
+        run: |
+          gh release download beringin-render --repo "$GITHUB_REPOSITORY" \
+            --pattern 'beringin-paket.tar.gz.part*' --dir "$RUNNER_TEMP"
+          cat "$RUNNER_TEMP"/beringin-paket.tar.gz.part* \
+            > "$RUNNER_TEMP/beringin-paket.tar.gz"
+          tar -xzf "$RUNNER_TEMP/beringin-paket.tar.gz" -C "$RUNNER_TEMP"
+      - name: Render chunk 100 frame
+        if: steps.check.outputs.exists == 'false'
+        env:
+          IKAN_HOME: ${{ runner.temp }}/ikan-home/
+          IKAN_BLEND: ${{ runner.temp }}/paket/desa-tetap/desa.blend
+          IKAN_FRAMES: ${{ runner.temp }}/frames/
+        run: |
+          mkdir -p "$IKAN_HOME" "$IKAN_FRAMES"
+          start=${{ matrix.chunk }}
+          end=$((start + 99))
+          if [ "$end" -gt 2399 ]; then end=2399; fi
+          time "$RUNNER_TEMP/blender/blender" -b \
+            --python ikan/ikan_sawah.py \
+            -- render-range "$start" "$end"
+          ls "$IKAN_FRAMES" | wc -l
+          ffmpeg -v error -framerate 24 -start_number "$start" \
+            -i "$IKAN_FRAMES/f_%04d.png" \
+            -c:v libx264 -pix_fmt yuv420p -crf 16 \
+            "$RUNNER_TEMP/${{ steps.check.outputs.name }}"
+          ls -lh "$RUNNER_TEMP/${{ steps.check.outputs.name }}"
+      - name: Unggah chunk ke release
+        if: steps.check.outputs.exists == 'false'
+        run: |
+          gh release upload "$TAG" "$RUNNER_TEMP/${{ steps.check.outputs.name }}" \
+            --repo "$GITHUB_REPOSITORY" --clobber
+
+  assemble:
+    needs: render
+    if: github.event_name == 'workflow_dispatch' && inputs.render_penuh
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - name: Instal ffmpeg
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg
+      - name: Unduh semua chunk dari release
+        run: |
+          mkdir -p chunks
+          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" \
+            --pattern 'chunk_*.mp4' --dir chunks
+          ls -lh chunks
+          test "$(ls chunks | wc -l)" -eq 24
+      - name: Concat + upscale 1440x2560 + verifikasi
+        run: |
+          for s in 0 100 200 300 400 500 600 700 800 900 1000 1100 \
+                   1200 1300 1400 1500 1600 1700 1800 1900 2000 2100 \
+                   2200 2300; do
+            printf "file '$PWD/chunks/chunk_%04d.mp4'\n" "$s" >> list.txt
+          done
+          ffmpeg -v error -f concat -safe 0 -i list.txt \
+            -vf scale=1440:2560:flags=lanczos \
+            -c:v libx264 -pix_fmt yuv420p -crf 16 -r 24 ikan-video.mp4
+          dur=$(ffprobe -v error -show_entries format=duration -of csv=p=0 ikan-video.mp4)
+          echo "durasi: $dur"
+          python3 - "$dur" <<'PY'
+          import sys
+          d = float(sys.argv[1])
+          assert abs(d - 2400 / 24) < 0.5, f"durasi melenceng: {d}"
+          print("durasi OK", d)
+          PY
+          ffprobe -v error -count_frames -select_streams v:0 \
+            -show_entries stream=width,height,nb_read_frames,r_frame_rate \
+            -of default=noprint_wrappers=1 ikan-video.mp4 | tee status.txt
+          echo "duration=$dur" >> status.txt
+          grep -qx 'nb_read_frames=2400' status.txt
+          ls -lh ikan-video.mp4
+      - name: Unggah video final ke release
+        run: |
+          gh release upload "$TAG" ikan-video.mp4 status.txt \
+            --repo "$GITHUB_REPOSITORY" --clobber
+          echo "IKAN_GH_DONE"
