@@ -1,0 +1,178 @@
+name: Render Bebek Sawah V2
+
+# Final render 3580 frame 1440x2560 (BebekSawahShort) di GitHub Actions.
+# Hasil chunk + final diunggah sebagai release asset tag bebek-sawah-render
+# (bukan artifact, supaya tidak kena kuota storage artifact).
+# Chunk yang asset-nya sudah ada di release dilewati -> run ulang = resume.
+
+on:
+  push:
+    branches: [bebek-sawah-render-v2]
+    paths:
+      - "bebek-sawah/**"
+      - ".github/workflows/render-bebek-sawah-v2.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: render-bebek-sawah-v2
+  cancel-in-progress: false
+
+env:
+  GH_TOKEN: ${{ github.token }}
+  TAG: bebek-sawah-render-v2
+  SCALE: "1.3333333333333333"
+  CONC: "2"
+
+jobs:
+  setup:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Buat release penampung bila belum ada
+        run: |
+          gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1 \
+            || gh release create "$TAG" --repo "$GITHUB_REPOSITORY" \
+                 --title "Bebek Sawah V2 render chunks" \
+                 --notes "Chunk render BebekSawahShort 1440x2560 + video final (tanpa audio/caption)."
+
+  test:
+    needs: setup
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: bebek-sawah/remotion
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: bebek-sawah/remotion/package-lock.json
+      - name: Dependensi Chrome headless
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq libnss3 libatk1.0-0 libatk-bridge2.0-0 \
+            libcups2 libdrm2 libxkbcommon0 libxcomposite1 libxdamage1 \
+            libxfixes3 libxrandr2 libgbm1 libasound2t64 libpango-1.0-0 \
+            libcairo2 fonts-noto-core ffmpeg
+      - run: npm ci --no-audit --no-fund
+      - name: tsc
+        run: npx tsc --noEmit
+      - name: Tes render 60 frame
+        env:
+          REMOTION_TMP: ${{ github.workspace }}/bebek-sawah/remotion/.remotion-tmp
+        run: |
+          mkdir -p .remotion-tmp/empty-public
+          time node scripts/bebek-render.mjs "$RUNNER_TEMP/test-60.mp4" 0 59 "$SCALE" "$CONC"
+          ffprobe -v error -show_entries stream=width,height,nb_frames \
+            -show_entries format=duration -of default=noprint_wrappers=1 \
+            "$RUNNER_TEMP/test-60.mp4"
+      - name: Unggah hasil tes ke release
+        run: gh release upload "$TAG" "$RUNNER_TEMP/test-60.mp4" --repo "$GITHUB_REPOSITORY" --clobber
+
+  render:
+    needs: test
+    runs-on: ubuntu-24.04
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      matrix:
+        chunk: [0, 358, 716, 1074, 1432, 1790, 2148, 2506, 2864, 3222]
+    defaults:
+      run:
+        working-directory: bebek-sawah/remotion
+    steps:
+      - name: Cek chunk sudah ada di release (resume)
+        id: check
+        working-directory: ${{ github.workspace }}
+        run: |
+          name=$(printf 'chunk_%04d.mp4' ${{ matrix.chunk }})
+          echo "name=$name" >> "$GITHUB_OUTPUT"
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json assets \
+               --jq '.assets[].name' | grep -qx "$name"; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+            echo "$name sudah ada, dilewati."
+          else
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/checkout@v4
+        if: steps.check.outputs.exists == 'false'
+      - uses: actions/setup-node@v4
+        if: steps.check.outputs.exists == 'false'
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: bebek-sawah/remotion/package-lock.json
+      - name: Dependensi Chrome headless
+        if: steps.check.outputs.exists == 'false'
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq libnss3 libatk1.0-0 libatk-bridge2.0-0 \
+            libcups2 libdrm2 libxkbcommon0 libxcomposite1 libxdamage1 \
+            libxfixes3 libxrandr2 libgbm1 libasound2t64 libpango-1.0-0 \
+            libcairo2 fonts-noto-core
+      - run: npm ci --no-audit --no-fund
+        if: steps.check.outputs.exists == 'false'
+      - name: Render chunk
+        if: steps.check.outputs.exists == 'false'
+        env:
+          REMOTION_TMP: ${{ github.workspace }}/bebek-sawah/remotion/.remotion-tmp
+        run: |
+          mkdir -p .remotion-tmp/empty-public
+          start=${{ matrix.chunk }}
+          end=$((start + 357))
+          time node scripts/bebek-render.mjs "$RUNNER_TEMP/${{ steps.check.outputs.name }}" \
+            "$start" "$end" "$SCALE" "$CONC"
+          ls -lh "$RUNNER_TEMP/${{ steps.check.outputs.name }}"
+      - name: Unggah chunk ke release
+        if: steps.check.outputs.exists == 'false'
+        run: |
+          gh release upload "$TAG" "$RUNNER_TEMP/${{ steps.check.outputs.name }}" \
+            --repo "$GITHUB_REPOSITORY" --clobber
+
+  assemble:
+    needs: render
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - name: Instal ffmpeg
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg
+      - name: Unduh semua chunk dari release
+        run: |
+          mkdir -p chunks
+          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" \
+            --pattern 'chunk_*.mp4' --dir chunks
+          ls -lh chunks
+          test "$(ls chunks | wc -l)" -eq 10
+      - name: Concat + verifikasi
+        run: |
+          for f in chunks/chunk_0000.mp4 chunks/chunk_0358.mp4 chunks/chunk_0716.mp4 \
+                   chunks/chunk_1074.mp4 chunks/chunk_1432.mp4 chunks/chunk_1790.mp4 \
+                   chunks/chunk_2148.mp4 chunks/chunk_2506.mp4 chunks/chunk_2864.mp4 \
+                   chunks/chunk_3222.mp4; do
+            echo "file '$PWD/$f'" >> list.txt
+          done
+          ffmpeg -v error -f concat -safe 0 -i list.txt -c copy bebek-sawah-video.mp4
+          dur=$(ffprobe -v error -show_entries format=duration -of csv=p=0 bebek-sawah-video.mp4)
+          echo "durasi concat copy: $dur"
+          python3 - "$dur" <<'PY'
+          import sys
+          d = float(sys.argv[1])
+          assert abs(d - 119.333) < 0.5, f"durasi melenceng: {d}"
+          print("durasi OK", d)
+          PY
+          ffprobe -v error -count_frames -select_streams v:0 \
+            -show_entries stream=width,height,nb_read_frames,r_frame_rate \
+            -of default=noprint_wrappers=1 bebek-sawah-video.mp4 | tee status.txt
+          echo "duration=$dur" >> status.txt
+          ls -lh bebek-sawah-video.mp4
+      - name: Unggah video final ke release
+        run: |
+          gh release upload "$TAG" bebek-sawah-video.mp4 status.txt \
+            --repo "$GITHUB_REPOSITORY" --clobber
+          echo "BEBEK_SAWAH_V2_GH_DONE"
