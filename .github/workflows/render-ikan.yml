@@ -103,7 +103,7 @@ jobs:
 
   render:
     needs: test
-    if: github.event_name == 'workflow_dispatch' && inputs.render_penuh
+if: (github.event_name == 'workflow_dispatch' && inputs.render_penuh) || contains(github.event.head_commit.message, '[render-penuh]')
     runs-on: ubuntu-24.04
     timeout-minutes: 350
     strategy:
@@ -179,7 +179,7 @@ jobs:
 
   assemble:
     needs: render
-    if: github.event_name == 'workflow_dispatch' && inputs.render_penuh
+if: (github.event_name == 'workflow_dispatch' && inputs.render_penuh) || contains(github.event.head_commit.message, '[render-penuh]')
     runs-on: ubuntu-24.04
     timeout-minutes: 120
     steps:
