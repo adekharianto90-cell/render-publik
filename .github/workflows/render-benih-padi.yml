@@ -57,7 +57,7 @@ jobs:
           sudo apt-get install -y -qq libnss3 libatk1.0-0 libatk-bridge2.0-0 \
             libcups2 libdrm2 libxkbcommon0 libxcomposite1 libxdamage1 \
             libxfixes3 libxrandr2 libgbm1 libasound2t64 libpango-1.0-0 \
-            libcairo2 fonts-noto-core
+            libcairo2 fonts-noto-core ffmpeg
       - run: npm ci --no-audit --no-fund
       - name: tsc
         run: npx tsc --noEmit
@@ -138,6 +138,10 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     steps:
+      - name: Instal ffmpeg
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg
       - name: Unduh semua chunk dari release
         run: |
           mkdir -p chunks
