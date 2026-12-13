@@ -124,6 +124,7 @@ jobs:
           mkdir -p .remotion-tmp/empty-public
           start=${{ matrix.chunk }}
           end=$((start + 274))
+          if [ "$end" -gt 2745 ]; then end=2745; fi
           time node scripts/ayam-render.mjs "$RUNNER_TEMP/${{ steps.check.outputs.name }}" \
             "$start" "$end" "$SCALE" "$CONC"
           ls -lh "$RUNNER_TEMP/${{ steps.check.outputs.name }}"
