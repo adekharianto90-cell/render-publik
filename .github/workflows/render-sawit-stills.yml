@@ -1,0 +1,32 @@
+name: Render Sawit Stills
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  still:
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        idx: [0, 1, 2, 3, 4, 5]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: sawit-render
+      - name: Unduh Blender 5.3.1
+        run: |
+          curl -sL -o blender.tar.xz https://mirror.blender.org/release/Blender5.3/blender-5.3.1-linux-x64.tar.xz
+          tar -xf blender.tar.xz
+          mv blender-5.3.1-linux-x64 blender
+      - name: Unduh scene dari release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release download sawit-stills --pattern sawit_scene.blend --clobber
+      - name: Render still ${{ matrix.idx }}
+        run: ./blender/blender -b sawit_scene.blend --python sawit/render_stills.py -- ${{ matrix.idx }} stills
+      - name: Unggah still ke release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload sawit-stills stills/*.png --clobber
+      - run: echo "SAWIT_STILLS_DONE"
