@@ -16,7 +16,7 @@ jobs:
           ref: sawit-render
       - name: Unduh Blender 5.3.1
         run: |
-          curl -sL -o blender.tar.xz https://mirror.blender.org/release/Blender5.3/blender-5.3.1-linux-x64.tar.xz
+          curl -sL -o blender.tar.xz https://ftp.nluug.nl/pub/graphics/blender/release/Blender5.3/blender-5.3.1-linux-x64.tar.xz
           tar -xf blender.tar.xz
           mv blender-5.3.1-linux-x64 blender
       - name: Unduh scene dari release
