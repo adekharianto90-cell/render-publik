@@ -1,0 +1,1 @@
+Retry 13 Des 2026 18:56 WIB: run #1 gagal hanya di chunk_2475.mp4 (frame 2475-2745); 9/10 chunk sudah ada di release ayam-cabai-render dan akan di-skip resume. Commit ini hanya pemicu workflow.
