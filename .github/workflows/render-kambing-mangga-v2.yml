@@ -46,7 +46,7 @@ jobs:
         working-directory: kambing-mangga/remotion
     steps:
       - uses: actions/checkout@v4
-      with:
+          with:
         ref: kambing-mangga-render
       - uses: actions/setup-node@v4
         with:
@@ -102,8 +102,8 @@ jobs:
           fi
       - uses: actions/checkout@v4
         if: steps.check.outputs.exists == 'false'
-        with:
-          ref: kambing-mangga-render
+          with:
+            ref: kambing-mangga-render
       - uses: actions/setup-node@v4
         if: steps.check.outputs.exists == 'false'
         with:
