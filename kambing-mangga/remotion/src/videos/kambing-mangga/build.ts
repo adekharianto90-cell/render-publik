@@ -1399,11 +1399,20 @@ export const goatProp = (variant: number): THREE.Group => {
     add(new THREE.SphereGeometry(0.16, 10, 8), patchM, sx * 0.26, 0.36, 0.15, 0.32, 1.35, 0.62, 0.15, 0, sx * 0.55, head);
     add(new THREE.SphereGeometry(0.032, 8, 6), eyeM, sx * 0.135, 0.48, 0.34, 1, 1, 1, 0, 0, 0, head);
   }
+  // kaki dua ruas (paha/betis atas + betis bawah + kuku) dengan sendi lutut/
+  // hock bernama "<leg>Knee" — perbaikan 14 Des: kaki silinder kaku lama
+  // membuat kambing terbaca meluncur, tidak melangkahkan kaki. world.ts
+  // menjalankan siklus langkah 4 ketukan: ayun bahu/pinggul + tekuk lutut
+  // saat kaki terangkat, lurus saat menapak.
   const legPos: [string, number, number][] = [["legFL", -0.17, 0.38], ["legFR", 0.17, 0.38], ["legBL", -0.17, -0.4], ["legBR", 0.17, -0.4]];
   for (const [name, lx, lz] of legPos) {
     const leg = new THREE.Group(); leg.name = name; leg.position.set(lx, 0.52, lz); g.add(leg);
-    add(new THREE.CylinderGeometry(0.055, 0.04, 0.5, 8), coatM, 0, -0.25, 0, 1, 1, 1, 0, 0, 0, leg);
-    add(new THREE.BoxGeometry(0.09, 0.07, 0.13), hoofM, 0, -0.485, 0.02, 1, 1, 1, 0, 0, 0, leg); // dasar kuku tepat y=0
+    add(new THREE.SphereGeometry(0.075, 9, 7), coatM, 0, 0, 0, 0.9, 1.15, 1.1, 0, 0, 0, leg); // bola bahu/pinggul: kaki tidak terlepas dari badan
+    add(new THREE.CylinderGeometry(0.06, 0.042, 0.28, 8), coatM, 0, -0.13, 0, 1, 1, 1, 0, 0, 0, leg); // ruas atas
+    const knee = new THREE.Group(); knee.name = name + "Knee"; knee.position.set(0, -0.26, 0); leg.add(knee);
+    add(new THREE.SphereGeometry(0.048, 8, 6), coatM, 0, 0, 0, 1, 1, 1, 0, 0, 0, knee); // bola lutut/hock
+    add(new THREE.CylinderGeometry(0.04, 0.03, 0.24, 8), coatM, 0, -0.11, 0, 1, 1, 1, 0, 0, 0, knee); // ruas bawah
+    add(new THREE.BoxGeometry(0.09, 0.07, 0.13), hoofM, 0, -0.225, 0.02, 1, 1, 1, 0, 0, 0, knee); // dasar kuku tepat y=0 saat lurus
   }
   return g;
 };

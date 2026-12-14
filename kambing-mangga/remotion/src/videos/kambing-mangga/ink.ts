@@ -24,6 +24,7 @@
 // measured EW 3.7 / 3.2 / 2.6 / 1.5 / 1.1 px at 3 / 12 / 25 / 90 / 200 m (silhouettes) and 2.3 -> 0.9 px (creases).
 import * as THREE from "three";
 import { Pass } from "postprocessing";
+import { RIPPLE, RIPPLE_N } from "./build";
 
 /** Layer for things that must never be outlined (camera-facing sprites, sky, clouds, smoke). */
 export const NOINK = 3;
@@ -61,18 +62,44 @@ void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }`;
 
 // world-only normal pass (scene.overrideMaterial); works for Mesh and InstancedMesh. Cut-out materials
 // (map + alphaTest, e.g. the sign board, the church clock) keep their shape: see onBeforeRender in the constructor.
+// PERBAIKAN 14 Des (teguran pengguna: outline mangga tidak ikut bergoyang):
+// material angin (riceSway di build.ts, ditandai __sway) menggeser vertex di
+// render utama, tapi pass normal/depth ini dulu menggambar geometri TANPA
+// geseran itu — outline tertinggal diam sementara buah/daun bergoyang.
+// Sekarang displacement yang PERSIS sama diterapkan di sini untuk material
+// __sway (uniform uSway per objek dari onBeforeRender, uTime/uSrc berbagi
+// objek RIPPLE yang sama dengan render utama), jadi outline menempel.
 const NORMAL_VERT = /* glsl */ `
 #include <common>
 uniform mat3 cutUv;
+uniform float uTime;
+uniform vec4 uSrc[${RIPPLE_N}];
+uniform float uSway;
 varying vec3 vN;
 varying vec3 vV;
 varying vec2 vCut;
+float rippleAt(vec2 p) {
+  float r = 0.0;
+  for (int i = 0; i < ${RIPPLE_N}; i++) {
+    float d = distance(p, uSrc[i].xy);
+    r += uSrc[i].z * sin(d * 9.0 - uTime * 7.0 + uSrc[i].w) * exp(-d * 0.85);
+  }
+  return r;
+}
 void main() {
   #include <beginnormal_vertex>
   #include <defaultnormal_vertex>
   vN = transformedNormal;
   vCut = (cutUv * vec3(uv, 1.0)).xy;
   #include <begin_vertex>
+  if (uSway > 0.5) {
+    float hf = clamp((position.y - 0.02) / 0.45, 0.0, 1.0); hf *= hf;
+    float ph = position.x * 1.7 + position.z * 2.3;
+    float wind = sin(uTime * 3.4 + ph) + 0.6 * sin(uTime * 5.3 + ph * 1.7);
+    float rip = clamp(rippleAt(position.xz), -1.2, 1.2);
+    transformed.x += (0.055 * wind + 0.045 * rip) * hf;
+    transformed.z += (0.035 * cos(uTime * 2.7 + ph) + 0.03 * rip) * hf;
+  }
   #include <project_vertex>
   vV = mvPosition.xyz;
 }`;
@@ -260,7 +287,8 @@ export class InkPass extends Pass {
 
     this.normalMat = new THREE.ShaderMaterial({
       vertexShader: NORMAL_VERT, fragmentShader: NORMAL_FRAG, side: THREE.DoubleSide,
-      uniforms: { tCut: { value: null }, cut: { value: 0 }, cutUv: { value: new THREE.Matrix3() } },
+      uniforms: { tCut: { value: null }, cut: { value: 0 }, cutUv: { value: new THREE.Matrix3() },
+        uTime: RIPPLE.uTime, uSrc: RIPPLE.uSrc, uSway: { value: 0 } },
     });
     // per object: copy the original material's cut-out (map + alphaTest) so alpha-tested world planes keep their shape
     this.normalMat.onBeforeRender = (_r, _s, _c, _g, object, group) => {
@@ -270,6 +298,7 @@ export class InkPass extends Pass {
       const u = this.normalMat.uniforms;
       const map = src && src.alphaTest > 0 ? src.map : null;
       u.tCut.value = map; u.cut.value = map ? src.alphaTest : 0;
+      u.uSway.value = src && (src as unknown as { __sway?: boolean }).__sway ? 1 : 0;
       if (map) { map.updateMatrix(); (u.cutUv.value as THREE.Matrix3).copy(map.matrix); }
       this.normalMat.uniformsNeedUpdate = true;
     };

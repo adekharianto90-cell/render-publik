@@ -403,11 +403,33 @@ export class World {
       const head = gt.getObjectByName("head");
       const tail = gt.getObjectByName("tail");
       const legs = ["legFL", "legFR", "legBL", "legBR"].map((n) => gt.getObjectByName(n));
+      const knees = ["legFLKnee", "legFRKnee", "legBLKnee", "legBRKnee"].map((n) => gt.getObjectByName(n));
       const graze = Math.max(0, Math.sin(t * 1.6 + i * 2.2)) ** 2; // kepala turun merumput, tahan, naik
       const chew = Math.sin(t * 9 + i * 1.7) * 0.06;
       if (tail) tail.rotation.z = Math.sin(t * 8 + i * 2.4) * 0.5;
       const setLegs = (walk: number) => {
         legs.forEach((l, k) => { if (l) l.rotation.x = (k % 2 === 0 ? walk : -walk); });
+        knees.forEach((l) => { if (l) l.rotation.x = 0; });
+      };
+      // Siklus langkah kambing asli (perbaikan 14 Des, teguran pengguna:
+      // "kambing jalannya tidak melangkahkan kaki"): jalan 4 ketukan urutan
+      // menyamping FL -> BR -> FR -> BL, tiap kaki bergantian terangkat
+      // (lutut/hock menekuk, kuku terangkat) lalu menapak lurus mendorong.
+      // phase = siklus langkah (1 = satu putaran penuh 4 kaki), amp = ayun
+      // bahu/pinggul (rad). Mengembalikan bob badan untuk dipakai pemanggil.
+      const walkCycle = (phase: number, amp: number): number => {
+        const offs = [0, 0.5, 0.75, 0.25]; // FL, FR, BL, BR
+        legs.forEach((l, k) => {
+          if (!l) return;
+          const th = Math.PI * 2 * (phase + offs[k]);
+          l.rotation.x = -amp * Math.sin(th); // ayun maju-mundur dari bahu/pinggul
+          const knee = knees[k];
+          if (knee) {
+            const lift = Math.max(0, Math.cos(th)); // terangkat saat kaki bergerak maju
+            knee.rotation.x = amp * 1.25 * lift * lift * (k >= 2 ? 0.8 : 1); // tekuk lutut/hock
+          }
+        });
+        return amp * 0.055 * Math.abs(Math.sin(Math.PI * 2 * phase)); // badan naik-turun tiap langkah
       };
       gt.visible = true;
       const baseScale = i === 0 ? 1.08 : 1;
@@ -416,6 +438,7 @@ export class World {
         gt.scale.setScalar(baseScale * 0.8);
         gt.position.set(...coopSpot(i));
         gt.rotation.y = Math.PI / 2 + Math.sin(t * 1.6 + i * 2.1) * 0.08;
+        gt.rotation.z = 0;
         if (head) head.rotation.x = 0.55 + chew;
         setLegs(0);
         return;
@@ -440,10 +463,17 @@ export class World {
         const A = pts[seg], Bp = pts[seg + 1];
         const x = A[0] + (Bp[0] - A[0]) * k, y = A[1] + (Bp[1] - A[1]) * k, z = A[2] + (Bp[2] - A[2]) * k;
         const walking = u > 0 && u < 1;
-        gt.position.set(x, y + (walking ? Math.abs(Math.sin(t * 7.5 + i)) * 0.03 : 0), z);
+        // fase langkah dari jarak tempuh jalur (langkah tidak meluncur:
+        // kaki menapak seirama kecepatan badan), stride ±0,55 m/siklus
+        let pathLen = 0;
+        for (let s2 = 0; s2 < 4; s2++) pathLen += Math.hypot(pts[s2 + 1][0] - pts[s2][0], pts[s2 + 1][2] - pts[s2][2]);
+        const phase = (u * pathLen) / 0.55 + i * 0.37;
+        const bob = walking ? walkCycle(phase, 0.55) : (setLegs(0), 0);
+        gt.position.set(x, y + bob, z);
         gt.rotation.y = walking ? Math.atan2(Bp[0] - x, Bp[2] - z) : Math.PI * 0.82 + Math.sin(t * 0.7 + i) * 0.3;
-        if (head) head.rotation.x = walking ? Math.sin(t * 7.5 + i) * 0.14 : 0.15 + graze * 0.85;
-        setLegs(walking ? Math.sin(t * 7.5 + i) * 0.5 : 0);
+        gt.rotation.z = walking ? Math.sin(Math.PI * 2 * phase) * 0.035 : 0; // badan bergoyang mengikuti langkah
+        if (head) head.rotation.x = walking ? 0.08 + Math.sin(Math.PI * 4 * phase) * 0.07 : 0.15 + graze * 0.85; // kepala mengangguk halus
+        if (!walking) gt.rotation.z = 0;
         return;
       }
       if (id === 4 && i === 1) {
@@ -452,7 +482,8 @@ export class World {
         gt.position.set(TWIST_GOAT[0] + Math.sin(t * 1.4) * 0.06, 0, TWIST_GOAT[2]);
         gt.rotation.y = Math.atan2(TWIST_TREE[0] - TWIST_GOAT[0], TWIST_TREE[2] - TWIST_GOAT[2]);
         if (head) head.rotation.x = -0.42 + Math.max(0, Math.sin(t * 3.6)) ** 3 * 0.34 + chew;
-        setLegs(0);
+        walkCycle(t * 0.45, 0.09); // geser berat badan: kaki melangkah kecil, tidak meluncur
+        gt.rotation.z = Math.sin(t * 1.4) * 0.02;
         return;
       }
       // merumput di bawah pohon Lastri, bergeser pelan dalam lingkaran tali
@@ -461,10 +492,14 @@ export class World {
       const [hx, hz] = homes[i];
       const wx = hx + Math.sin(t * 0.75 + i * 2.3) * 0.2;
       const wz = hz + Math.cos(t * 0.65 + i * 1.9) * 0.18;
-      gt.position.set(wx, Math.abs(Math.sin(t * 5 + i * 1.3)) * 0.012, wz);
+      // berpindah sambil merumput = melangkah pelan (dulu kaki diam, badan
+      // meluncur — teguran pengguna 14 Des); fase lambat seirama geseran
+      const gPhase = t * 0.3 + i * 0.41;
+      const gBob = walkCycle(gPhase, 0.24);
+      gt.position.set(wx, gBob, wz);
       gt.rotation.y = Math.atan2(Math.cos(t * 0.75 + i * 2.3), -Math.sin(t * 0.65 + i * 1.9)) + Math.PI / 2;
+      gt.rotation.z = Math.sin(Math.PI * 2 * gPhase) * 0.018;
       if (head) head.rotation.x = 0.12 + graze * 0.88 + chew;
-      setLegs(0);
     });
     // tali: hero ke batang mangga hero; twist ke batang Sardi (hanya shot 4)
     {
