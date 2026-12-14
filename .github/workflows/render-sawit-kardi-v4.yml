@@ -1,0 +1,237 @@
+name: Render Sawit Pak Kardi V4
+
+# Render penuh sawit Pak Kardi: 2575 frame @24fps, Blender Cycles CPU.
+# Scene = sawit_v4.blend mandiri prosedural (1,6 MB) di release asset tag
+# sawit-render-v4, TIDAK ada di repo. Hasil chunk + final juga release
+# asset (bukan artifact). Chunk yang asset-nya sudah ada dilewati,
+# jadi run ulang = resume.
+# Push biasa hanya menjalankan job test (ukur dtk/frame 720 + 1440).
+# Render penuh hanya via workflow_dispatch render_penuh=true.
+# resolusi 720 = render 720x1280 lalu upscale lanczos 1440x2560 saat
+# assemble (pola Beringin). resolusi 1440 = render native 1440x2560.
+# Audio VO + subtitle final digabung lokal sesudahnya.
+
+on:
+  push:
+    branches: [sawit-render]
+    paths:
+      - "sawit/**"
+      - ".github/workflows/render-sawit-kardi-v4.yml"
+  workflow_dispatch:
+    inputs:
+      render_penuh:
+        description: "Render penuh 2575 frame (still sudah disetujui pengguna)"
+        type: boolean
+        default: false
+      resolusi:
+        description: "720 = render 720x1280 upscale 1440; 1440 = native"
+        type: choice
+        options: ["720", "1440"]
+        default: "720"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: render-sawit-v4
+  cancel-in-progress: false
+
+env:
+  GH_TOKEN: ${{ github.token }}
+  TAG: sawit-render-v4
+  TOTAL: "2575"
+
+jobs:
+  setup:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Buat release penampung bila belum ada
+        run: |
+          gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1 \
+            || gh release create "$TAG" --repo "$GITHUB_REPOSITORY" \
+                 --title "Sawit Pak Kardi render chunks" \
+                 --notes "Paket scene sawit_v4.blend + chunk render Pak Kardi + video final (tanpa audio)."
+      - name: Pastikan paket scene ada di release
+        run: |
+          assets=$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json assets \
+            --jq '.assets[].name')
+          echo "$assets" | grep -qx "sawit_v4.blend" \
+            || { echo "sawit_v4.blend belum diunggah ke release $TAG"; exit 1; }
+
+  test:
+    needs: setup
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: sawit-render
+      - name: Instal ffmpeg + dependensi Blender
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg libgl1 libegl1 libx11-6 \
+            libxi6 libxkbcommon0 libsm6
+      - name: Unduh Blender 5.3.1 (NLUUG; mirror.blender.org 403)
+        run: |
+          curl -fL --retry 3 -o /tmp/blender.tar.xz \
+            https://ftp.nluug.nl/pub/graphics/blender/release/Blender5.3/blender-5.3.1-linux-x64.tar.xz
+          tar -xJf /tmp/blender.tar.xz
+          ./blender-5.3.1-linux-x64/blender --version
+      - name: Unduh paket scene dari release
+        run: |
+          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" \
+            --pattern 'sawit_v4.blend' --dir "$RUNNER_TEMP"
+          ls -lh "$RUNNER_TEMP/sawit_v4.blend"
+      - name: Tes ukur frame 720x1280 dan 1440x2560, 16 sampel
+        run: |
+          mkdir -p "$RUNNER_TEMP/test-frames-v4"
+          : > "$RUNNER_TEMP/test-timing-v4.txt"
+          for f in 60 600 1200 1800 2100 2350; do
+            start=$(date +%s)
+            ./blender-5.3.1-linux-x64/blender -b "$RUNNER_TEMP/sawit_v4.blend" \
+              --python sawit/render_range.py -- "$f" "$f" 720 1280 16 \
+              "$RUNNER_TEMP/test-frames-v4" 2>&1 | tail -2
+            echo "720 frame $f: $(( $(date +%s) - start ))s" >> "$RUNNER_TEMP/test-timing-v4.txt"
+          done
+          for f in 1200 2100; do
+            start=$(date +%s)
+            ./blender-5.3.1-linux-x64/blender -b "$RUNNER_TEMP/sawit_v4.blend" \
+              --python sawit/render_range.py -- "$f" "$f" 1440 2560 16 \
+              "$RUNNER_TEMP/test-frames-v4-1440" 2>&1 | tail -2
+            echo "1440 frame $f: $(( $(date +%s) - start ))s" >> "$RUNNER_TEMP/test-timing-v4.txt"
+          done
+          cat "$RUNNER_TEMP/test-timing-v4.txt"
+          test "$(ls "$RUNNER_TEMP/test-frames-v4" | wc -l)" -eq 6
+          test "$(ls "$RUNNER_TEMP/test-frames-v4-1440" | wc -l)" -eq 2
+      - name: Unggah hasil tes ke release
+        run: |
+          cd "$RUNNER_TEMP" && zip -q test-frames-v4.zip test-frames-v4/*.png test-frames-v4-1440/*.png
+          gh release upload "$TAG" "$RUNNER_TEMP/test-frames-v4.zip" \
+            "$RUNNER_TEMP/test-timing-v4.txt" --repo "$GITHUB_REPOSITORY" --clobber
+
+  render:
+    needs: test
+    if: github.event_name == 'workflow_dispatch' && inputs.render_penuh
+    runs-on: ubuntu-24.04
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      max-parallel: 26
+      matrix:
+        chunk: [1, 101, 201, 301, 401, 501, 601, 701, 801, 901, 1001,
+                1101, 1201, 1301, 1401, 1501, 1601, 1701, 1801, 1901,
+                2001, 2101, 2201, 2301, 2401, 2501]
+    steps:
+      - name: Cek chunk sudah ada di release (resume)
+        id: check
+        run: |
+          name=$(printf 'chunk%s_%04d.mp4' "${{ inputs.resolusi }}" ${{ matrix.chunk }})
+          echo "name=$name" >> "$GITHUB_OUTPUT"
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json assets \
+               --jq '.assets[].name' | grep -qx "$name"; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+            echo "$name sudah ada, dilewati."
+          else
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/checkout@v4
+        if: steps.check.outputs.exists == 'false'
+        with:
+          ref: sawit-render
+      - name: Instal ffmpeg + dependensi Blender
+        if: steps.check.outputs.exists == 'false'
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg libgl1 libegl1 libx11-6 \
+            libxi6 libxkbcommon0 libsm6
+      - name: Unduh Blender 5.3.1 (NLUUG; mirror.blender.org 403)
+        if: steps.check.outputs.exists == 'false'
+        run: |
+          curl -fL --retry 3 -o /tmp/blender.tar.xz \
+            https://ftp.nluug.nl/pub/graphics/blender/release/Blender5.3/blender-5.3.1-linux-x64.tar.xz
+          tar -xJf /tmp/blender.tar.xz
+      - name: Unduh paket scene dari release
+        if: steps.check.outputs.exists == 'false'
+        run: |
+          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" \
+            --pattern 'sawit_v4.blend' --dir "$RUNNER_TEMP"
+      - name: Render chunk 100 frame
+        if: steps.check.outputs.exists == 'false'
+        run: |
+          mkdir -p "$RUNNER_TEMP/frames"
+          start=${{ matrix.chunk }}
+          end=$((start + 99))
+          if [ "$end" -gt 2575 ]; then end=2575; fi
+          count=$((end - start + 1))
+          if [ "${{ inputs.resolusi }}" = "1440" ]; then rx=1440; ry=2560;
+          else rx=720; ry=1280; fi
+          time ./blender-5.3.1-linux-x64/blender -b "$RUNNER_TEMP/sawit_v4.blend" \
+            --python sawit/render_range.py -- "$start" "$end" "$rx" "$ry" 16 \
+            "$RUNNER_TEMP/frames"
+          test "$(ls "$RUNNER_TEMP/frames" | wc -l)" -eq "$count"
+          ffmpeg -v error -framerate 24 -start_number "$start" \
+            -i "$RUNNER_TEMP/frames/f_%04d.png" -frames:v "$count" \
+            -c:v libx264 -pix_fmt yuv420p -crf 16 \
+            "$RUNNER_TEMP/${{ steps.check.outputs.name }}"
+          ls -lh "$RUNNER_TEMP/${{ steps.check.outputs.name }}"
+      - name: Unggah chunk ke release
+        if: steps.check.outputs.exists == 'false'
+        run: |
+          gh release upload "$TAG" "$RUNNER_TEMP/${{ steps.check.outputs.name }}" \
+            --repo "$GITHUB_REPOSITORY" --clobber
+
+  assemble:
+    needs: render
+    if: github.event_name == 'workflow_dispatch' && inputs.render_penuh
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - name: Instal ffmpeg
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg
+      - name: Unduh semua chunk dari release
+        run: |
+          mkdir -p chunks
+          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" \
+            --pattern "chunk${{ inputs.resolusi }}_*.mp4" --dir chunks
+          ls -lh chunks
+          test "$(ls chunks | wc -l)" -eq 26
+      - name: Concat filter + upscale bila 720 + verifikasi
+        run: |
+          inputs=""; filter=""; i=0
+          for s in 1 101 201 301 401 501 601 701 801 901 1001 1101 1201 \
+                   1301 1401 1501 1601 1701 1801 1901 2001 2101 2201 2301 2401 2501; do
+            f=$(printf 'chunks/chunk%s_%04d.mp4' "${{ inputs.resolusi }}" "$s")
+            inputs="$inputs -i $f"
+            filter="${filter}[$i:v]"
+            i=$((i + 1))
+          done
+          if [ "${{ inputs.resolusi }}" = "720" ]; then
+            scale=",scale=1440:2560:flags=lanczos"
+          else
+            scale=""
+          fi
+          ffmpeg -v error $inputs \
+            -filter_complex "${filter}concat=n=26:v=1:a=0${scale}[v]" \
+            -map "[v]" -c:v libx264 -pix_fmt yuv420p -crf 16 -r 24 \
+            sawit-video-v4.mp4
+          dur=$(ffprobe -v error -show_entries format=duration -of csv=p=0 sawit-video-v4.mp4)
+          echo "durasi: $dur"
+          python3 - "$dur" <<'PY'
+          import sys
+          d = float(sys.argv[1])
+          assert abs(d - 2575 / 24) < 0.5, f"durasi melenceng: {d}"
+          print("durasi OK", d)
+          PY
+          ffprobe -v error -count_frames -select_streams v:0 \
+            -show_entries stream=width,height,nb_read_frames,r_frame_rate \
+            -of default=noprint_wrappers=1 sawit-video-v4.mp4 | tee status-v4.txt
+          echo "duration=$dur" >> status-v4.txt
+          grep -qx 'nb_read_frames=2575' status-v4.txt
+          ls -lh sawit-video-v4.mp4
+      - name: Unggah video final ke release
+        run: |
+          gh release upload "$TAG" sawit-video-v4.mp4 status-v4.txt \
+            --repo "$GITHUB_REPOSITORY" --clobber
+          echo "SAWIT_V4_GH_DONE"
