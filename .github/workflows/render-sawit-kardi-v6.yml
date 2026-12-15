@@ -237,7 +237,7 @@ jobs:
           test "$(ls "$RUNNER_TEMP/frames" | wc -l)" -eq "$count"
           ffmpeg -v error -framerate 24 -start_number "$start" \
             -i "$RUNNER_TEMP/frames/f_%04d.png" -frames:v "$count" \
-            -c:v libx264 -pix_fmt yuv620p -crf 16 \
+            -c:v libx264 -pix_fmt yuv420p -crf 16 \
             "$RUNNER_TEMP/${{ steps.check.outputs.name }}"
           ls -lh "$RUNNER_TEMP/${{ steps.check.outputs.name }}"
       - name: Unggah chunk ke release
@@ -280,7 +280,7 @@ jobs:
           fi
           ffmpeg -v error $inputs \
             -filter_complex "${filter}concat=n=26:v=1:a=0${scale}[v]" \
-            -map "[v]" -c:v libx264 -pix_fmt yuv620p -crf 16 -r 24 \
+            -map "[v]" -c:v libx264 -pix_fmt yuv420p -crf 16 -r 24 \
             sawit-video-v6.mp4
           dur=$(ffprobe -v error -show_entries format=duration -of csv=p=0 sawit-video-v6.mp4)
           echo "durasi: $dur"
