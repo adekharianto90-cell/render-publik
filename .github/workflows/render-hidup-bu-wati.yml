@@ -1,0 +1,156 @@
+name: Render Hidup Bu Wati
+
+# Render penuh Hidup Bu Wati: 2222 frame @24fps, Blender Cycles CPU.
+# Scene slim_desa_wati.blend di release asset tag hidup-bu-wati-render;
+# script animasi di repo main hidup-bu-wati/. Chunk asset sudah ada =
+# dilewati (resume). Render 720x1280 upscale lanczos 1440x2560 assemble.
+# Audio + subtitle digabung lokal sesudahnya.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/render-hidup-bu-wati.yml"
+  workflow_dispatch:
+    inputs:
+      render_penuh:
+        description: "Render penuh 2222 frame"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: render-hidup-bu-wati
+  cancel-in-progress: false
+
+env:
+  GH_TOKEN: ${{ github.token }}
+  TAG: hidup-bu-wati-render
+  TOTAL: "2222"
+  CHUNK: "100"
+
+jobs:
+  setup:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Buat release penampung bila belum ada
+        run: |
+          gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1 \
+            || gh release create "$TAG" --repo "$GITHUB_REPOSITORY" \
+                 --title "Hidup Bu Wati render chunks" \
+                 --notes "Scene slim_desa_wati.blend + chunk render + video tanpa audio."
+      - name: Pastikan scene + ui ada di release
+        run: |
+          assets=$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name')
+          for f in slim_desa_wati.blend.part00 slim_desa_wati.blend.part01 \
+                   slim_desa_wati.blend.part02 ui_chat.png ui_grid0.png ui_analytics.png \
+                   ui_video_tidur.png ui_tutup.png ui_profil_baru.png \
+                   ui_tv_katalog.png ui_tv_live.png; do
+            echo "$assets" | grep -qx "$f" \
+              || { echo "$f belum diunggah ke release $TAG"; exit 1; }
+          done
+
+  render:
+    needs: setup
+    if: github.event_name == 'workflow_dispatch' && inputs.render_penuh
+    runs-on: ubuntu-24.04
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      max-parallel: 20
+      matrix:
+        start: [1, 101, 201, 301, 401, 501, 601, 701, 801, 901, 1001, 1101, 1201, 1301, 1401, 1501, 1601, 1701, 1801, 1901, 2001, 2101, 2201]
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: main
+      - name: Cek chunk sudah ada (resume)
+        id: cek
+        run: |
+          end=$(( ${{ matrix.start }} + CHUNK - 1 )); [ $end -gt $TOTAL ] && end=$TOTAL
+          echo "end=$end" >> "$GITHUB_OUTPUT"
+          nama=$(printf "chunk-%04d.mp4" ${{ matrix.start }})
+          echo "nama=$nama" >> "$GITHUB_OUTPUT"
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name' | grep -qx "$nama"; then
+            echo "ada=true" >> "$GITHUB_OUTPUT"; echo "$nama sudah ada, lewati"
+          else
+            echo "ada=false" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Instal ffmpeg + dependensi Blender
+        if: steps.cek.outputs.ada == 'false'
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg libgl1 libegl1 libx11-6 libxi6 libxkbcommon0 libsm6
+      - name: Unduh Blender 5.3.1 (NLUUG)
+        if: steps.cek.outputs.ada == 'false'
+        run: |
+          curl -fL --retry 3 -o /tmp/blender.tar.xz https://ftp.nluug.nl/pub/graphics/blender/release/Blender5.3/blender-5.3.1-linux-x64.tar.xz
+          tar -xJf /tmp/blender.tar.xz
+          ./blender-5.3.1-linux-x64/blender --version
+      - name: Unduh scene + ui dari release
+        if: steps.cek.outputs.ada == 'false'
+        run: |
+          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern 'slim_desa_wati.blend.part*' --dir "$RUNNER_TEMP"
+          cat "$RUNNER_TEMP"/slim_desa_wati.blend.part00 "$RUNNER_TEMP"/slim_desa_wati.blend.part01 "$RUNNER_TEMP"/slim_desa_wati.blend.part02 > "$RUNNER_TEMP/slim_desa_wati.blend"
+          echo "444ed1e657f4d724a6bf55811ec85ee8  $RUNNER_TEMP/slim_desa_wati.blend" | md5sum -c -
+          mkdir -p hidup-bu-wati/ui
+          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern 'ui_*.png' --dir hidup-bu-wati/ui
+          ls hidup-bu-wati/ui
+      - name: Render chunk (restart Blender tiap 25 frame, anti OOM)
+        if: steps.cek.outputs.ada == 'false'
+        env:
+          WATI_BLEND: ${{ runner.temp }}/slim_desa_wati.blend
+        run: |
+          mkdir -p "$RUNNER_TEMP/frames"
+          s=${{ matrix.start }}; end=${{ steps.cek.outputs.end }}
+          while [ $s -le $end ]; do
+            e=$(( s + 24 )); [ $e -gt $end ] && e=$end
+            echo "render $s-$e"
+            ./blender-5.3.1-linux-x64/blender -b --factory-startup -noaudio \
+              --python hidup-bu-wati/animasi.py -- render $s $e "$RUNNER_TEMP/frames" 16 720
+            s=$(( e + 1 ))
+          done
+          ls "$RUNNER_TEMP/frames" | wc -l
+      - name: Encode + unggah chunk ke release
+        if: steps.cek.outputs.ada == 'false'
+        run: |
+          ffmpeg -y -framerate 24 -start_number ${{ matrix.start }} \
+            -i "$RUNNER_TEMP/frames/f%05d.png" \
+            -frames:v $(( ${{ steps.cek.outputs.end }} - ${{ matrix.start }} + 1 )) \
+            -c:v libx264 -pix_fmt yuv420p -crf 14 -preset medium \
+            "$RUNNER_TEMP/${{ steps.cek.outputs.nama }}"
+          gh release upload "$TAG" "$RUNNER_TEMP/${{ steps.cek.outputs.nama }}" \
+            --repo "$GITHUB_REPOSITORY" --clobber
+
+  assemble:
+    needs: render
+    if: github.event_name == 'workflow_dispatch' && inputs.render_penuh
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - name: Instal ffmpeg
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+      - name: Unduh semua chunk + gabung + upscale 1440x2560
+        run: |
+          mkdir -p "$RUNNER_TEMP/chunks"
+          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" \
+            --pattern 'chunk-*.mp4' --dir "$RUNNER_TEMP/chunks"
+          ls "$RUNNER_TEMP/chunks"
+          : > "$RUNNER_TEMP/list.txt"
+          for f in $(ls "$RUNNER_TEMP/chunks" | sort); do
+            echo "file '$RUNNER_TEMP/chunks/$f'" >> "$RUNNER_TEMP/list.txt"
+          done
+          ffmpeg -y -f concat -safe 0 -i "$RUNNER_TEMP/list.txt" \
+            -vf "scale=1440:2560:flags=lanczos" -c:v libx264 -pix_fmt yuv420p \
+            -crf 16 -preset medium -r 24 "$RUNNER_TEMP/hidup-bu-wati-video.mp4"
+          ffprobe -v error -show_entries format=duration \
+            -show_entries stream=width,height,nb_frames \
+            -of default=noprint_wrappers=1 "$RUNNER_TEMP/hidup-bu-wati-video.mp4"
+      - name: Unggah video gabungan ke release
+        run: |
+          gh release upload "$TAG" "$RUNNER_TEMP/hidup-bu-wati-video.mp4" \
+            --repo "$GITHUB_REPOSITORY" --clobber
+          echo "HIDUP_BU_WATI_GH_DONE"
