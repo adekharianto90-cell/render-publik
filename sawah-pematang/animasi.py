@@ -337,7 +337,9 @@ shot("07c_ikan_hilang", "ikan_hilang", s_ikan_joko, (-7.9, 0.7, 2.2), (-10.8, 3.
 shot("08a_joko_kaget", "joko_tanya", s_joko_tanya, (-8.6, 0.9, 1.5), (-11.2, 2.5, 0.8), 46)
 # chunk 09-10: Rahmat bercerita, sawah + air bersih
 shot("09a_rahmat_cerita", "tunjuk", s_tunjuk, (-7.9, 1.7, 1.75), (-10.8, 3.55, 0.55), 44)
-shot("09b_sawah_muda", "sawah_pan", s_sawah_atas, (-6.0, -3.0, 5.5), (-18, 8, 0), 36)
+# kamera lama (-6,-3,5.5) di dalam kanopi beringin (-4,-2, r~5.5, z s.d. 7.5)
+# -> hitam; pindah ke selatan kanopi, pan naik melewati atas kanopi
+shot("09b_sawah_muda", "sawah_pan", s_sawah_atas, (-11.0, -9.0, 6.5), (-19, 6, 0), 36)
 shot("09c_rahmat_senyum", "tunjuk", s_tunjuk, (-9.0, 5.9, 1.6), (-11.2, 3.4, 0.85), 44)
 shot("10a_air_bersih", "ikan_tunggu", s_ikan, (-8.8, 1.65, 1.35), (-10.3, 3.35, 0.08), 46)
 shot("10b_berdua_senyum", "berdua", s_berdua, (-6.6, 1.15, 2.05), (-11.1, 3.2, 0.8), 42)
