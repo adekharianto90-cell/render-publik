@@ -28,7 +28,8 @@ scene = bpy.context.scene
 scene.render.engine = 'CYCLES'
 scene.cycles.use_adaptive_sampling = True
 scene.cycles.use_denoising = True
-scene.cycles.max_bounces = 3
+scene.cycles.max_bounces = 4
+scene.cycles.transparent_max_bounces = 8
 scene.view_settings.view_transform = 'Standard'
 scene.render.fps = FPS
 
@@ -52,9 +53,12 @@ scene.camera = cam
 
 # ---------- air mengalir: material arus bergerak ----------
 def material_air_mengalir():
-    """Ganti AM_AirHijauKeruh jadi air berarus: pita noise memanjang
-    searah saluran (Y) yang digeser tiap frame (mapping), kilau voronoi
-    ikut bergerak, riak halus dari bump noise. Arus ke selatan (-Y)."""
+    """Ganti AM_AirHijauKeruh jadi air berarus TEMBUS PANDANG (koreksi
+    Yang Mulia 19 Des: ikan di bawah permukaan tapi tetap terlihat):
+    pita noise memanjang searah saluran (Y) yang digeser tiap frame
+    (mapping), kilau voronoi ikut bergerak, riak halus dari bump noise,
+    lalu dicampur Transparent BSDF dominan agar ikan terendam terbaca
+    jelas dari atas/samping. Arus ke selatan (-Y)."""
     m = bpy.data.materials.get("AM_AirHijauKeruh")
     if not m:
         return None
@@ -74,9 +78,9 @@ def material_air_mengalir():
     noise.inputs["Roughness"].default_value = 0.75
     ramp = nt.nodes.new("ShaderNodeValToRGB"); ramp.location = (-220, 120)
     ramp.color_ramp.elements[0].position = 0.25
-    ramp.color_ramp.elements[0].color = (0.14, 0.42, 0.42, 1)   # teal dalam
+    ramp.color_ramp.elements[0].color = (0.30, 0.62, 0.60, 1)   # teal jernih
     ramp.color_ramp.elements[1].position = 0.78
-    ramp.color_ramp.elements[1].color = (0.27, 0.60, 0.57, 1)   # hijau keruh terang
+    ramp.color_ramp.elements[1].color = (0.52, 0.80, 0.74, 1)   # hijau jernih terang
     vor = nt.nodes.new("ShaderNodeTexVoronoi"); vor.location = (-480, -180)
     vor.feature = 'DISTANCE_TO_EDGE'
     vor.inputs["Scale"].default_value = 7.0
@@ -86,10 +90,18 @@ def material_air_mengalir():
     ramp2.color_ramp.elements[1].position = 0.16
     ramp2.color_ramp.elements[1].color = (0.0, 0.0, 0.0, 1)
     mix = nt.nodes.new("ShaderNodeMixRGB"); mix.location = (60, 60)
-    mix.blend_type = 'ADD'; mix.inputs[0].default_value = 0.14
+    mix.blend_type = 'ADD'; mix.inputs[0].default_value = 0.10
     bump = nt.nodes.new("ShaderNodeBump"); bump.location = (120, -220)
     bump.inputs["Strength"].default_value = 0.16
     bump.inputs["Distance"].default_value = 0.06
+    # tembus pandang: fac MixShader 0,30 = 70% shader pertama
+    # (transparan), 30% permukaan berarus berkilau, jadi ikan di
+    # bawah permukaan tetap terbaca bentuk + geraknya
+    transp = nt.nodes.new("ShaderNodeBsdfTransparent")
+    transp.location = (380, -220)
+    transp.inputs["Color"].default_value = (0.82, 0.95, 0.92, 1)
+    mixsh = nt.nodes.new("ShaderNodeMixShader"); mixsh.location = (520, 0)
+    mixsh.inputs[0].default_value = 0.30
     L = nt.links.new
     L(tc.outputs["Object"], mp.inputs["Vector"])
     L(mp.outputs["Vector"], noise.inputs["Vector"])
@@ -101,8 +113,55 @@ def material_air_mengalir():
     L(mix.outputs["Color"], bs.inputs["Base Color"])
     L(noise.outputs["Fac"], bump.inputs["Height"])
     L(bump.outputs["Normal"], bs.inputs["Normal"])
-    L(bs.outputs["BSDF"], out.inputs["Surface"])
+    L(transp.outputs["BSDF"], mixsh.inputs[1])
+    L(bs.outputs["BSDF"], mixsh.inputs[2])
+    L(mixsh.outputs["Shader"], out.inputs["Surface"])
     return mp
+
+# ---------- saluran diperdalam: ikan terendam penuh di bawah permukaan --
+# Permukaan air saluran z=0,06, dasar lama z atas 0,02 (kedalaman cuma
+# 4 cm) sehingga ikan lama z 0,10-0,11 melayang DI ATAS air. Dasar
+# diturunkan 0,26 (atas -0,24), tepi pematang dipanjangkan ke bawah
+# (atas tetap 0,10, bawah -0,26), batu gugus cerita ikut turun agar
+# tidak melayang; ikan berenang z sekitar -0,11 (sirip atas 0,045,
+# di bawah permukaan 0,06) dan terlihat lewat air tembus pandang.
+PERMUKAAN_AIR = 0.06
+IKAN_Z = -0.10
+_dasar = bpy.data.objects.get("dasar_saluran")
+if _dasar:
+    _dasar.location.z -= 0.26
+for _nama in ("pematang_saluran", "pematang_saluran.001"):
+    _p = bpy.data.objects.get(_nama)
+    if _p:
+        _p.scale.z *= 3.29            # tinggi 0,14 -> 0,46
+        _p.location.z = -0.03         # atas 0,20, bawah -0,26
+for _nama in ("pematang_sawah", "pematang_sawah.001"):
+    _p = bpy.data.objects.get(_nama)
+    if _p:
+        _p.scale.z *= 1.44            # tinggi 0,18 -> 0,26
+        _p.location.z = 0.11          # atas 0,24, bawah -0,02
+Z_PEMATANG = 0.20                     # kaki karakter menapak pematang
+# bidang tanah_desa z=0 menutupi saluran yang diperdalam + ikan di
+# bawahnya: lubangi strip saluran (boolean) agar ikan terendam terlihat
+_tanah = bpy.data.objects.get("tanah_desa")
+if _tanah:
+    bpy.ops.mesh.primitive_cube_add(location=(-10.0, 3.0, 0.0))
+    _cut = bpy.context.object; _cut.name = "pemotong_saluran"
+    _cut.scale = (0.95, 29.0, 0.3)
+    bpy.context.view_layer.objects.active = _tanah
+    _mod = _tanah.modifiers.new("lubang_saluran", "BOOLEAN")
+    _mod.operation = 'DIFFERENCE'; _mod.object = _cut
+    try:
+        _mod.solver = 'EXACT'
+    except Exception:
+        pass
+    bpy.ops.object.modifier_apply(modifier=_mod.name)
+    bpy.data.objects.remove(_cut, do_unlink=True)
+for _o in bpy.data.objects:
+    if _o.name.startswith("batu_scan") and _o.type == 'MESH':
+        _c = _o.matrix_world.translation
+        if -12.0 < _c.x < -8.5 and 2.0 < _c.y < 6.5:
+            _o.location.z -= 0.26
 
 ARUS = material_air_mengalir()
 
@@ -118,12 +177,17 @@ def mat_simple(nama, warna, rough=0.4, emit=0.0):
         bs.inputs["Emission Strength"].default_value = emit
     return m
 
+# slim blend menyimpan busa/awan/daun dari sesi slim (busa lama besar
+# seperti bilah putih diam di air) — hapus, buat baru yang benar
+for _o in list(bpy.data.objects):
+    if _o.name.startswith(("busa_arus", "awan_", "awan_gumpal", "daun_jatuh")):
+        bpy.data.objects.remove(_o, do_unlink=True)
 BUSA = []
 rng = random.Random(11)
 m_busa = mat_simple("AM_BusaArus", (0.62, 0.85, 0.83), 0.25, 0.03)
 for i in range(18):
     bpy.ops.mesh.primitive_uv_sphere_add(segments=10, ring_count=6,
-        location=(-10.0 + rng.uniform(-0.55, 0.55), rng.uniform(-8, 16), 0.085))
+        location=(-10.0 + rng.uniform(-0.55, 0.55), rng.uniform(-8, 16), 0.065))
     o = bpy.context.object; o.name = f"busa_arus_{i:02d}"
     o.scale = (rng.uniform(0.005, 0.011), rng.uniform(0.028, 0.065), 0.004)
     o.data.materials.append(m_busa)
@@ -174,7 +238,40 @@ SAYAP = [o for o in bpy.data.objects if o.name.startswith("burung_sayap")]
 SAYAP_BASE = [(o, tuple(o.rotation_euler)) for o in SAYAP]
 BERINGIN_KANOPI = bpy.data.objects.get("beringin_kanopi_am")
 
+# daun pisang bergoyang sepoi-sepoi (koreksi Yang Mulia 19 Des): semua
+# mesh pisang bermaterial daun, origin di pangkal rumpun, rotasi halus
+# fase berbeda per daun. Batang/jantung/buah tetap.
+PISANG_DAUN = []
+for _o in bpy.data.objects:
+    if "pisang" in _o.name.lower() and _o.type == 'MESH' and any(
+            sl.material and "Daun" in sl.material.name
+            for sl in _o.material_slots):
+        PISANG_DAUN.append((_o, tuple(_o.rotation_euler),
+                            _o.matrix_world.translation.x,
+                            _o.matrix_world.translation.y))
+print("PISANG_DAUN_GOyang", len(PISANG_DAUN), flush=True)
+
 ikan = bpy.data.objects["ikan_kecil_saluran"]
+# ikan dicerahkan agar terbaca di bawah air tembus pandang (tidak
+# tersamar warna dasar saluran): perak terang, punggung teal cerah,
+# garis/sirip oranye menyala tipis
+for _nama_mat, _warna, _emit in (
+        ("AM_IkanPerak", (0.78, 0.88, 0.86), 0.06),
+        ("AM_IkanPunggung", (0.10, 0.45, 0.50), 0.05),
+        ("AM_IkanOranye", (1.0, 0.48, 0.08), 0.22),
+        ("AM_IkanSirip", (1.0, 0.58, 0.16), 0.18)):
+    _m = bpy.data.materials.get(_nama_mat)
+    if _m and _m.use_nodes:
+        for _nd in _m.node_tree.nodes:
+            if _nd.type == 'BSDF_PRINCIPLED':
+                _nd.inputs["Base Color"].default_value = (*_warna, 1)
+                _nd.inputs["Emission Color"].default_value = (*_warna, 1)
+                _nd.inputs["Emission Strength"].default_value = _emit
+            if _nd.type == 'VALTORGB':
+                _nd.color_ramp.elements[0].color = (*_warna, 1)
+                _nd.color_ramp.elements[1].color = (
+                    min(1, _warna[0] * 1.15), min(1, _warna[1] * 1.15),
+                    min(1, _warna[2] * 1.15), 1)
 riak = bpy.data.objects["riak_saluran"]
 RIAK_CINCIN = list(riak.children)
 
@@ -207,7 +304,7 @@ def aset(ikan_on=False, burung=False, kunang=False):
         for o in [r] + list(r.children_recursive):
             o.hide_render = not on
 
-def taruh(r, x, y, rotz_deg, z=0.10):
+def taruh(r, x, y, rotz_deg, z=0.20):
     r.location = (x, y, z); r.rotation_euler = (0, 0, math.radians(rotz_deg))
 
 def pose_diam(r):
@@ -245,6 +342,29 @@ def pose_melambai(r):
 
 RAHMAT = (-11.2, 3.55); JOKO = (-11.2, 2.62)
 
+# cangkul bersandar di pematang dekat Rahmat (disebut narator beat 9),
+# hanya tampil shot 09a-09c
+def buat_cangkul():
+    root_c = bpy.data.objects.new("cangkul_rahmat", None)
+    scene.collection.objects.link(root_c)
+    root_c.location = (-11.08, 4.32, Z_PEMATANG)
+    root_c.rotation_euler = (math.radians(24), 0, math.radians(-20))
+    m_kayu = mat_simple("AM_KayuCangkul", (0.45, 0.30, 0.16), 0.85)
+    m_besi = mat_simple("AM_BesiCangkul", (0.32, 0.34, 0.38), 0.45)
+    bpy.ops.mesh.primitive_cylinder_add(radius=0.022, depth=1.05,
+                                        location=(0, 0, 0.52))
+    gagang = bpy.context.object; gagang.name = "cangkul_gagang"
+    gagang.data.materials.append(m_kayu); gagang.parent = root_c
+    gagang.location = (0, 0, 0.52)
+    bpy.ops.mesh.primitive_cube_add(location=(0, -0.10, 1.02))
+    mata = bpy.context.object; mata.name = "cangkul_mata"
+    mata.scale = (0.11, 0.16, 0.015)
+    mata.rotation_euler = (math.radians(38), 0, 0)
+    mata.data.materials.append(m_besi); mata.parent = root_c
+    mata.location = (0, -0.10, 1.02)
+    return root_c
+CANGKUL = buat_cangkul()
+
 # ---------- shot list: (nama, jenis, setup, kamera loc/target/lens) ----------
 # jenis animasi karakter/ikan: jalan, diam, sari, joko_tanya, tunjuk,
 # ikan_muncul, ikan_putar, berdua, pulang, penutup, sawah_atas, saluran_cu
@@ -270,10 +390,10 @@ def s_saluran_cu():
 def s_sari():
     hanya({"rahmat", "sari"}); aset()
     taruh(root("rahmat"), *RAHMAT, 90); pose_diam(root("rahmat"))
-    s = root("sari"); taruh(s, -13.15, 0.1, 100, z=0.0); pose_bingung(s)
+    s = root("sari"); taruh(s, -13.15, 0.1, 100, z=0.04); pose_bingung(s)
 def s_sari_cu():
     hanya({"sari"}); aset()
-    s = root("sari"); taruh(s, -13.15, 0.1, 55, z=0.0); pose_bingung(s)
+    s = root("sari"); taruh(s, -13.15, 0.1, -25, z=0.04); pose_bingung(s)  # 3/4 ke kamera, ekspresi heran terbaca
 def s_joko_datang():
     hanya({"rahmat", "joko"}); aset()
     taruh(root("rahmat"), *RAHMAT, 90); pose_diam(root("rahmat"))
@@ -282,13 +402,20 @@ def s_joko_tanya():
     hanya({"rahmat", "joko"}); aset()
     r = root("rahmat"); taruh(r, *RAHMAT, 90); pose_diam(r)
     G._parts(r)["kepala"].rotation_euler = (math.radians(6), 0, math.radians(-42))
-    j = root("joko"); taruh(j, -11.2, 2.15, 145); pose_bertanya(j)
+    j = root("joko"); taruh(j, -11.2, 2.15, 100); pose_bertanya(j)  # wajah 3/4 ke kamera
 def s_tunjuk():
     hanya({"rahmat", "joko"}); aset(ikan_on=True)
     r = root("rahmat"); taruh(r, *RAHMAT, 90); pose_menunjuk(r)
     j = root("joko"); taruh(j, *JOKO, 90); pose_diam(j)
 def s_ikan():
     hanya(set()); aset(ikan_on=True)
+def s_batu():
+    hanya(set()); aset()   # batu + air saja, ikan belum muncul
+def s_warga():
+    hanya({"rahmat", "joko", "sari"}); aset(ikan_on=True, kunang=True)
+    r = root("rahmat"); taruh(r, *RAHMAT, 90); pose_diam(r)
+    j = root("joko"); taruh(j, *JOKO, 90); pose_diam(j)
+    taruh(root("sari"), -8.8, 5.6, 0)   # warga lewat pematang timur
 def s_ikan_joko():
     hanya({"rahmat", "joko"}); aset(ikan_on=True, kunang=True)
     r = root("rahmat"); taruh(r, *RAHMAT, 90); pose_menunjuk(r)
@@ -313,7 +440,7 @@ def s_penutup():
 # chunk 01: sawah/pematang/padi/air disebut -> zoom out sawah, jalan, padi CU
 shot("01a_sawah_atas", "jalan", s_sawah_atas, (-4.5, -6.5, 9.5), (-16, 6, 0), 34)
 shot("01b_rahmat_jalan", "jalan", s_jalan_awal, (-7.1, 1.1, 2.35), (-11.7, 6.6, 0.7), 40)
-shot("01c_padi_air", "jalan", s_padi_cu, (-8.6, 2.2, 1.5), (-12.6, 5.6, 0.5), 44)
+shot("01c_padi_air", "jalan", s_padi_cu, (-8.4, 1.6, 1.6), (-11.6, 5.4, 0.3), 44)
 # chunk 02: berhenti, pematang CU, saluran CU beriak
 shot("02a_berhenti", "diam", s_berhenti, (-6.9, 1.3, 2.0), (-11.3, 3.65, 0.85), 42)
 shot("02b_saluran_riak", "saluran_cu", s_saluran_cu, (-8.7, 0.9, 1.25), (-10.2, 3.6, 0.05), 46)
@@ -327,7 +454,7 @@ shot("04a_joko_datang", "joko_jalan", s_joko_datang, (-7.6, -0.6, 2.0), (-11.2, 
 shot("04b_joko_tanya", "joko_tanya", s_joko_tanya, (-7.3, 0.4, 1.95), (-11.2, 3.2, 0.85), 42)
 # chunk 05-06: menunjuk batu/saluran, dialog Rahmat
 shot("05a_tunjuk", "tunjuk", s_tunjuk, (-7.9, 1.7, 1.75), (-10.8, 3.55, 0.55), 44)
-shot("05b_batu_cu", "ikan_tunggu", s_ikan, (-8.8, 1.65, 1.35), (-10.3, 3.35, 0.08), 46)
+shot("05b_batu_cu", "saluran_cu", s_batu, (-8.8, 1.65, 1.35), (-10.3, 3.35, 0.08), 46)
 shot("06a_rahmat_bicara", "tunjuk", s_tunjuk, (-9.0, 5.9, 1.6), (-11.2, 3.4, 0.85), 44)
 # chunk 07: ikan muncul melawan arus berputar hilang
 shot("07a_ikan_muncul", "ikan_muncul", s_ikan, (-8.8, 1.65, 1.35), (-10.3, 3.35, 0.08), 46)
@@ -348,12 +475,12 @@ shot("11a_berdua", "berdua", s_berdua, (-6.6, 1.15, 2.05), (-11.1, 3.2, 0.8), 42
 shot("11b_air_riak_cu", "ikan_tunggu", s_ikan, (-9.1, 5.2, 1.2), (-10.25, 3.25, 0.05), 48)
 shot("11c_berdua_sisi", "berdua", s_berdua, (-14.8, 0.6, 2.0), (-11.0, 3.2, 0.8), 42)
 # chunk 12: ikan lagi berputar riak, Rahmat senyum pulang
-shot("12a_ikan_putar", "ikan_putar", s_ikan_putar, (-7.9, 0.7, 2.2), (-10.8, 3.35, 0.45), 42)
+shot("12a_ikan_putar", "ikan_putar", s_ikan_putar, (-8.1, 0.8, 1.85), (-10.7, 3.3, 0.3), 44)
 shot("12b_pulang", "pulang", s_pulang, (-14.6, 0.0, 2.1), (-11.1, 3.05, 0.8), 42)
 shot("12c_joko_lambai", "pulang", s_pulang, (-8.2, 0.8, 1.7), (-11.2, 3.2, 0.8), 44)
 # chunk 13-14: penutup
 shot("13a_dua_sosok", "penutup", s_penutup, (-8.4, -7.8, 4.4), (-12.8, 4.2, 0.4), 34)
-shot("13b_warga_lewat", "berdua", s_berdua, (-6.6, 1.15, 2.05), (-11.1, 3.2, 0.8), 42)
+shot("13b_warga_lewat", "berdua", s_warga, (-14.8, 0.6, 2.0), (-11.0, 3.2, 0.8), 42)
 shot("14a_penutup_ikan", "ikan_putar", s_ikan_putar, (-8.8, 1.65, 1.35), (-10.3, 3.35, 0.08), 46)
 shot("14b_penutup_sawah", "penutup", s_penutup, (-5.5, -9.5, 6.5), (-14, 5, 0), 32)
 
@@ -377,12 +504,17 @@ def hidup(t):
     for o, x0, y0, v in BUSA:
         y = ((y0 - t * v + 8) % 24) - 8
         o.location = (x0 + math.sin(t * 1.7 + y0) * 0.05, y,
-                      0.085 + math.sin(t * 3.1 + y0 * 2) * 0.006)
+                      0.065 + math.sin(t * 3.1 + y0 * 2) * 0.003)
     # padi bergoyang sepoi-sepoi, fase beda per rumpun (gelombang angin)
     for o, base, x, y in PADI:
         g = math.sin(t * 1.9 + x * 0.55 + y * 0.38) * 0.045 \
             + math.sin(t * 3.7 + x * 1.3) * 0.016
         o.rotation_euler = (base[0] + g, base[1] + g * 0.6, base[2])
+    # daun pisang bergoyang kena angin sepoi-sepoi, fase beda per daun
+    for i, (o, base, x, y) in enumerate(PISANG_DAUN):
+        g = math.sin(t * 1.6 + i * 0.83 + x * 0.4 + y * 0.3) * 0.016 \
+            + math.sin(t * 2.9 + i * 1.71) * 0.007
+        o.rotation_euler = (base[0] + g, base[1] + g * 0.7, base[2])
     # kanopi beringin bergoyang halus
     if BERINGIN_KANOPI:
         BERINGIN_KANOPI.rotation_euler = (math.sin(t * 0.9) * 0.006,
@@ -424,91 +556,405 @@ def napas(r, t, amp=1.0):
     d["badan"].location.z = 0.55 + math.sin(t * 2.3) * 0.012 * amp
     d["kepala"].rotation_euler.z += math.sin(t * 0.9) * 0.02 * amp
 
-def ikan_gerak(jenis, t, u):
-    """Ikan berenang melawan arus (ke utara +Y), berputar, hilang."""
+def ikan_gerak(jenis, t, u, nama):
+    """Ikan berenang DI BAWAH permukaan air (z IKAN_Z=-0,11, sirip atas
+    0,045 < permukaan 0,06), terlihat lewat air tembus pandang; riak
+    cincin tetap di permukaan (z 0,07) di atas ikan. Melawan arus ke
+    utara, berputar, hilang di bawah pematang."""
     if jenis == "ikan_tunggu":
-        # melayang di antara batu, ekor bergoyang, sesekali maju-mundur
         ikan.location = (-10.25 + math.sin(t * 1.3) * 0.06,
-                         3.25 + math.sin(t * 0.9) * 0.14, 0.10)
+                         3.25 + math.sin(t * 0.9) * 0.14,
+                         IKAN_Z + math.sin(t * 1.7) * 0.012)
         ikan.rotation_euler = (0, 0, math.radians(180) + math.sin(t * 2.2) * 0.22)
     elif jenis in ("ikan_muncul", "ikan_orbit"):
-        # muncul dari bawah batu selatan, berenang ke utara melawan arus
+        # muncul dari bawah batu selatan, tetap terendam, ke utara
         e = min(1.0, u * 1.25); e = e * e * (3 - 2 * e)
         ikan.location = (-10.3 + math.sin(u * 9) * 0.10,
-                         2.45 + e * 1.15, 0.045 + e * 0.06)
+                         2.45 + e * 1.15, IKAN_Z - 0.05 + e * 0.05)
         ikan.rotation_euler = (0, 0, math.radians(180) + math.sin(t * 6) * 0.30)
     elif jenis == "ikan_putar":
         ang = u * math.tau * 1.15
         ikan.location = (-10.25 + math.sin(ang) * 0.34,
-                         3.25 + math.cos(ang) * 0.34 - 0.1, 0.11)
+                         3.25 + math.cos(ang) * 0.34 - 0.1,
+                         IKAN_Z + math.sin(u * math.tau * 2) * 0.012)
         ikan.rotation_euler = (0, 0, -ang + math.radians(90))
     elif jenis == "ikan_hilang":
         e = min(1.0, u * 1.3); e = e * e
-        ikan.location = (-10.25 - e * 0.95, 3.25 + e * 0.3, 0.11 - e * 0.10)
+        ikan.location = (-10.25 - e * 1.15, 3.25 + e * 0.3,
+                         IKAN_Z - e * 0.03)
         ikan.rotation_euler = (0, 0, math.radians(90) + math.sin(t * 6) * 0.25)
     else:
-        ikan.location = (-10.25, 3.25, 0.10)
+        ikan.location = (-10.25, 3.25, IKAN_Z)
         ikan.rotation_euler = (0, 0, math.radians(180) + math.sin(t * 2.2) * 0.2)
-    riak.location = (ikan.location.x, ikan.location.y, 0.075)
+    riak.location = (ikan.location.x, ikan.location.y, PERMUKAAN_AIR + 0.01)
 
-def gerak(jenis, t, u):
+# ---------- gerak ekspresif seperti Bebek + jalan santai ----------
+# Koreksi Yang Mulia 19 Des 01:32-01:33: karakter terlihat berlari
+# cepat dan harus ekspresif seperti video Bebek. Jalan: cadence santai
+# ~1 langkah/detik, ayunan wajar, maju sebanding panjang langkah.
+# Rahmat kaki 0,55 m, ayun 22 derajat -> langkah 0,41 m, fase
+# sin(t*3,14) = 1 langkah/dtk, maju 0,41 m/dtk. Joko skala 0,68,
+# langkah 0,28 m, fase sin(t*3,6) = 1,15 langkah/dtk, maju 0,32.
+# Ekspresif: ekspresi berubah per beat, gestur bermakna ber-envelope
+# (muncul-tahan-turun mengikuti kata narator), tidak diam membeku,
+# tidak berjoget/goyang ritmis terus.
+def _ss(x):
+    x = max(0.0, min(1.0, x)); return x * x * (3 - 2 * x)
+
+def bump(u, c, w=0.30):
+    """Envelope gestur: naik halus, tahan, turun halus di sekitar c."""
+    return _ss((u - (c - w)) / (w * 0.7)) * (1 - _ss((u - (c + w * 0.3)) / (w * 0.7)))
+
+def pose_jalan_santai(r, fase, ayun_kaki=22, ayun_lengan=17):
+    G.pose_berdiri(r); d = G._parts(r)
+    d["kaki_kiri"].rotation_euler = (math.radians(ayun_kaki * fase), 0, 0)
+    d["kaki_kanan"].rotation_euler = (math.radians(-ayun_kaki * fase), 0, 0)
+    d["lengan_kiri"].rotation_euler = (math.radians(-ayun_lengan * fase), 0, math.radians(6))
+    d["lengan_kanan"].rotation_euler = (math.radians(ayun_lengan * fase), 0, math.radians(-6))
+    d["badan"].location = (0, 0, 0.55 + 0.012 * abs(fase))
+    d["badan"].rotation_euler = (math.radians(4), 0, math.radians(2.5 * fase))
+
+def kepala(r, tunduk=0, miring=0, toleh=0):
+    G._parts(r)["kepala"].rotation_euler = (
+        math.radians(tunduk), 0, math.radians(miring + toleh))
+
+def condong(r, derajat):
+    G._parts(r)["badan"].rotation_euler.x = math.radians(derajat)
+
+def tangan_dada(r, k=1.0):
+    """Tangan kanan ke dada (haru/terharu), k = kekuatan envelope."""
+    d = G._parts(r)
+    d["lengan_kanan"].location = (0.27 - 0.09 * k, -0.16 * k, 0.38 + 0.05 * k)
+    d["lengan_kanan"].rotation_euler = (math.radians(-58 * k), math.radians(-32 * k), 0)
+
+def tangan_mulut(r, k=1.0):
+    """Tangan kanan ke mulut (kaget/heran)."""
+    d = G._parts(r)
+    d["lengan_kanan"].location = (0.27 - 0.11 * k, -0.28 * k, 0.38 + 0.14 * k)
+    d["lengan_kanan"].rotation_euler = (math.radians(-128 * k), math.radians(-20 * k), 0)
+
+def garuk_kepala(r, k=1.0):
+    d = G._parts(r)
+    d["lengan_kanan"].location = (0.27 + 0.03 * k, -0.10 * k, 0.38 + 0.06 * k)
+    d["lengan_kanan"].rotation_euler = (math.radians(-168 * k), math.radians(-40 * k), 0)
+
+def angkat_tangan(r, k=1.0, sisi="kanan"):
+    """Tangan terangkat bertanya/menyapa."""
+    d = G._parts(r); sx = 1 if sisi == "kanan" else -1
+    d["lengan_" + sisi].location = (0.27 * sx + 0.03 * sx * k, -0.12 * k, 0.38 + 0.04 * k)
+    d["lengan_" + sisi].rotation_euler = (math.radians(-152 * k), math.radians(-16 * sx * k), 0)
+
+def angkat_dua_tangan(r, k=1.0):
+    """Dua tangan terangkat senang/tertawa (aturan Bebek)."""
+    d = G._parts(r)
+    for sisi, sx in (("kiri", -1), ("kanan", 1)):
+        d["lengan_" + sisi].location = (0.30 * sx, -0.06 * k, 0.38 + 0.02 * k)
+        d["lengan_" + sisi].rotation_euler = (
+            math.radians(-14 * k), math.radians(128 * sx * k), 0)
+
+def bahu_angkat(r, k=1.0):
+    """Mengangkat bahu heran: dua lengan terbuka ke samping."""
+    d = G._parts(r)
+    for sisi, sx in (("kiri", -1), ("kanan", 1)):
+        d["lengan_" + sisi].rotation_euler = (
+            math.radians(-28 * k), math.radians(58 * sx * k), 0)
+
+def tunjuk_air(r, k=1.0):
+    d = G._parts(r)
+    d["lengan_kanan"].location = (0.27 + 0.01 * k, -0.10 * k, 0.38 + 0.02 * k)
+    d["lengan_kanan"].rotation_euler = (math.radians(-74 * k), math.radians(-6 * k), 0)
+
+def lambai(r, t, k=1.0):
+    d = G._parts(r)
+    d["lengan_kanan"].location = (0.30, -0.06 * k, 0.38 + 0.04 * k)
+    d["lengan_kanan"].rotation_euler = (
+        math.radians(-14 * k), math.radians(-138 * k) + math.sin(t * 5.2) * 0.30 * k, 0)
+
+def jalan_rahmat(r, t, arah=-1):
+    fase = math.sin(t * 3.14)
+    pose_jalan_santai(r, fase)
+    r.location.y += arah * t * 0.41
+    r.location.z = Z_PEMATANG + abs(math.cos(t * 3.14)) * 0.014
+
+def jalan_joko(j, t, arah=1):
+    fase = math.sin(t * 3.6)
+    pose_jalan_santai(j, fase, ayun_kaki=23, ayun_lengan=18)
+    j.location.y += arah * t * 0.32
+    j.location.z = Z_PEMATANG + abs(math.cos(t * 3.6)) * 0.012
+
+def gerak(jenis, t, u, nama=""):
     r, j, s = root("rahmat"), root("joko"), root("sari")
     if jenis == "jalan":
-        fase = math.sin(t * 5.4)
-        G.pose_jalan(r, fase); G.set_expr(r, "senyum")
-        r.location.y -= t * 0.62
-        r.location.z = 0.10 + abs(math.cos(t * 5.4)) * 0.025
-        G._parts(r)["kepala"].rotation_euler = (math.radians(6), 0, math.sin(t * 0.8) * 0.08)
+        jalan_rahmat(r, t)
+        G.set_expr(r, "senyum")
+        # menoleh melihat sawah/padi/air bergantian, santai
+        if nama == "01a_sawah_atas":
+            kepala(r, tunduk=4, toleh=-26 * bump(u, 0.35) + 20 * bump(u, 0.8))
+        elif nama == "01c_padi_air":
+            kepala(r, tunduk=14 * bump(u, 0.45), toleh=24 * bump(u, 0.45))
+            if bump(u, 0.5) > 0.05:   # tangan menyapu ke arah padi
+                d = G._parts(r)
+                k = bump(u, 0.5)
+                d["lengan_kanan"].rotation_euler = (
+                    math.radians(-46 * k), math.radians(-24 * k), 0)
+        else:
+            kepala(r, tunduk=6, toleh=-18 * bump(u, 0.5))
     elif jenis == "joko_jalan":
-        fase = math.sin(t * 6.2)
-        G.pose_jalan(j, fase); G.set_expr(j, "kaget")
-        j.location.y += t * 0.55
-        j.location.z = 0.10 + abs(math.cos(t * 6.2)) * 0.03
+        jalan_joko(j, t)
+        G.set_expr(j, "kaget" if u < 0.35 else "senyum")
+        kepala(j, tunduk=-6, miring=-8 * bump(u, 0.6))
+        if bump(u, 0.55) > 0.05:      # melambai menyapa sekali
+            lambai(j, t, bump(u, 0.55))
         pose_diam(r); napas(r, t)
+        G.set_expr(r, "kaget" if u < 0.3 else "senyum")
+        kepala(r, tunduk=8, toleh=-38 * _ss(u * 2.2))   # menoleh ke Joko
+        if bump(u, 0.75) > 0.05:
+            angguk = bump(u, 0.75)
+            kepala(r, tunduk=8 + 10 * angguk, toleh=-38)
     elif jenis == "pulang":
-        fase = math.sin(t * 5.4)
-        G.pose_jalan(r, fase); G.set_expr(r, "senyum")
-        r.location.y -= t * 0.60
-        r.location.z = 0.10 + abs(math.cos(t * 5.4)) * 0.025
-        G._parts(r)["kepala"].rotation_euler = (0, 0, math.radians(-20) + math.sin(t * 1.2) * 0.06)
+        jalan_rahmat(r, t)
+        G.set_expr(r, "senyum")
+        kepala(r, tunduk=2, toleh=-30 * bump(u, 0.4) + 12 * bump(u, 0.85))
+        if bump(u, 0.4) > 0.05:       # melambai balik sebentar
+            lambai(r, t, bump(u, 0.4) * 0.85)
         pose_melambai(j)
-        G._parts(j)["lengan_kanan"].rotation_euler.y = math.radians(-140) + math.sin(t * 7) * 0.35
+        G.set_expr(j, "tertawa" if 0.25 < u < 0.7 else "senyum")
+        lambai(j, t, 1.0)
+        kepala(j, tunduk=-4, miring=-7 * bump(u, 0.5))
+        condong(j, 5 * bump(u, 0.5))
     elif jenis == "sari":
         pose_bingung(s)
-        G._parts(s)["kepala"].rotation_euler.z = math.radians(10) + math.sin(t * 1.6) * 0.10
-        G._parts(s)["lengan_kanan"].rotation_euler.x = math.radians(-165) + math.sin(t * 3.2) * 0.14
+        if nama == "03b_sari_cu":
+            # heran: garuk kepala -> tangan ke mulut -> geleng pelan
+            if u < 0.45:
+                G.set_expr(s, "kaget"); garuk_kepala(s, _ss(u * 3))
+                kepala(s, tunduk=2, miring=13)
+            elif u < 0.75:
+                G.set_expr(s, "kaget"); tangan_mulut(s, bump(u, 0.6, 0.22))
+                kepala(s, tunduk=4, miring=-10)
+            else:
+                G.set_expr(s, "netral"); bahu_angkat(s, bump(u, 0.88, 0.2))
+                kepala(s, tunduk=6, toleh=14 * math.sin((u - 0.75) * 12))
+        else:
+            G.set_expr(s, "kaget")
+            garuk_kepala(s, 0.55 + 0.45 * bump(u, 0.5))
+            kepala(s, tunduk=2, miring=12 - 6 * bump(u, 0.7))
+            condong(s, 6 * bump(u, 0.55))
         napas(s, t)
         if not r.hide_render:
             pose_diam(r); napas(r, t)
+            G.set_expr(r, "senyum")
+            kepala(r, tunduk=16, toleh=10 * bump(u, 0.6))
+            if bump(u, 0.65) > 0.05:
+                tangan_dada(r, bump(u, 0.65))
     elif jenis == "joko_tanya":
         pose_bertanya(j)
-        j.location.z = 0.10 + abs(math.sin(t * 4.4)) * 0.035
-        G._parts(j)["lengan_kanan"].rotation_euler.x = math.radians(-150) + math.sin(t * 4.4) * 0.18
-        pose_diam(r)
-        G._parts(r)["kepala"].rotation_euler = (math.radians(6), 0, math.radians(-42) + math.sin(t * 1.1) * 0.05)
-        napas(r, t, 0.6)
+        if nama == "08a_joko_kaget":
+            # kaget -> heran garuk kepala -> bertanya lagi
+            if u < 0.35:
+                G.set_expr(j, "kaget"); tangan_mulut(j, _ss(u * 3.5))
+                kepala(j, tunduk=-8, miring=-9); condong(j, 9)
+            elif u < 0.7:
+                G.set_expr(j, "kaget"); garuk_kepala(j, bump(u, 0.52, 0.24))
+                kepala(j, tunduk=4, miring=12)
+            else:
+                G.set_expr(j, "senyum"); angkat_tangan(j, _ss((u - 0.7) * 3.5))
+                kepala(j, tunduk=-6, miring=-7)
+        else:
+            G.set_expr(j, "kaget" if u < 0.6 else "senyum")
+            angkat_tangan(j, 0.65 + 0.35 * bump(u, 0.45))
+            kepala(j, tunduk=-10 + 8 * bump(u, 0.7), miring=-9 + 5 * bump(u, 0.8))
+            condong(j, 8 * bump(u, 0.4))
+            if bump(u, 0.82) > 0.05:
+                bahu_angkat(j, bump(u, 0.82, 0.18) * 0.8)
+        j.location.z = Z_PEMATANG
+        pose_diam(r); napas(r, t, 0.6)
+        if nama == "08a_joko_kaget":
+            # Rahmat tertawa lembut: mulut terbuka, tangan terangkat,
+            # kepala goyang, perut bergoyang (aturan Bebek)
+            if 0.3 < u < 0.72:
+                k = bump(u, 0.51, 0.26)
+                G.set_expr(r, "tertawa"); angkat_dua_tangan(r, k)
+                kepala(r, tunduk=-9 * k, miring=6 * math.sin(t * 5.0) * k)
+                d = G._parts(r)
+                d["badan"].scale = (1 + 0.06 * k, 1 + 0.06 * k, 1 - 0.04 * k)
+                d["badan"].location.z = 0.55 + abs(math.sin(t * 5.0)) * 0.016 * k
+            else:
+                G.set_expr(r, "senyum")
+                kepala(r, tunduk=6, toleh=-34)
+                if u >= 0.72:
+                    tangan_dada(r, _ss((u - 0.72) * 3.5))
+        else:
+            G.set_expr(r, "senyum")
+            kepala(r, tunduk=6 + 11 * bump(u, 0.55), toleh=-40 + 8 * bump(u, 0.85))
+            if bump(u, 0.8) > 0.05:
+                tunjuk_air(r, bump(u, 0.8))
     elif jenis == "tunjuk":
-        pose_menunjuk(r)
-        G._parts(r)["lengan_kanan"].rotation_euler.x = math.radians(-72) + math.sin(t * 2.0) * 0.07
-        G._parts(r)["kepala"].rotation_euler.x = math.radians(20) + math.sin(t * 1.4) * 0.05
-        napas(r, t, 0.6)
+        pose_menunjuk(r); napas(r, t, 0.6)
+        if nama == "06a_rahmat_bicara":
+            # bicara: gestur tangan terbuka bergantian, bukan ritmis
+            G.set_expr(r, "senyum")
+            if u < 0.5:
+                tunjuk_air(r, 1.0)
+                kepala(r, tunduk=14, toleh=-16 * bump(u, 0.3))
+            else:
+                k = _ss((u - 0.5) * 3)
+                bahu_angkat(r, k * 0.75)
+                kepala(r, tunduk=4, toleh=-30 * k)
+                condong(r, 5 * k)
+        elif nama == "09a_rahmat_cerita":
+            # bercerita haru: tangan di dada, tunduk, lalu senyum
+            if u < 0.55:
+                G.set_expr(r, "netral" if u < 0.3 else "senyum")
+                tangan_dada(r, _ss(u * 3))
+                kepala(r, tunduk=18 - 8 * bump(u, 0.45), toleh=-14)
+            else:
+                G.set_expr(r, "senyum")
+                tunjuk_air(r, _ss((u - 0.55) * 3))
+                kepala(r, tunduk=12, toleh=6 * bump(u, 0.8))
+        elif nama == "09c_rahmat_senyum":
+            G.set_expr(r, "senyum")
+            tunjuk_air(r, 0.8 + 0.2 * bump(u, 0.4))
+            kepala(r, tunduk=12 + 10 * bump(u, 0.65), toleh=-18 * bump(u, 0.85))
+            if bump(u, 0.88) > 0.05:
+                tangan_dada(r, bump(u, 0.88, 0.16))
+        else:
+            G.set_expr(r, "senyum")
+            tunjuk_air(r, 0.75 + 0.25 * bump(u, 0.45))
+            kepala(r, tunduk=18, toleh=-20 * bump(u, 0.7))
+            condong(r, 6 * bump(u, 0.45))
         if not j.hide_render:
-            pose_diam(j); G.set_expr(j, "kaget"); napas(j, t)
+            pose_diam(j); napas(j, t)
+            if nama == "09a_rahmat_cerita":
+                G.set_expr(j, "senyum")
+                kepala(j, tunduk=10 + 10 * bump(u, 0.6), toleh=22)
+                if bump(u, 0.7) > 0.05:
+                    tangan_dada(j, bump(u, 0.7))
+            elif nama == "06a_rahmat_bicara":
+                G.set_expr(j, "kaget" if u < 0.4 else "senyum")
+                kepala(j, tunduk=12, toleh=26 - 10 * bump(u, 0.75))
+                condong(j, 9 * bump(u, 0.5))
+                if bump(u, 0.8) > 0.05:
+                    kepala(j, tunduk=12 + 11 * bump(u, 0.8), toleh=16)
+            else:
+                G.set_expr(j, "kaget" if u < 0.55 else "senyum")
+                kepala(j, tunduk=16, toleh=8 * bump(u, 0.6))
+                condong(j, 10 * bump(u, 0.45))
+                if bump(u, 0.75) > 0.05:
+                    tangan_mulut(j, bump(u, 0.75) * 0.9)
     elif jenis in ("berdua", "penutup"):
         pose_diam(r); napas(r, t, 0.7)
-        pose_diam(j); G.set_expr(j, "senyum"); napas(j, t + 1.3, 0.7)
-        G._parts(j)["kepala"].rotation_euler.x = math.radians(16) + math.sin(t * 1.1) * 0.06
+        pose_diam(j); napas(j, t + 1.3, 0.7)
+        if nama == "10b_berdua_senyum":
+            G.set_expr(r, "senyum"); G.set_expr(j, "senyum")
+            kepala(r, tunduk=12 + 10 * bump(u, 0.5), toleh=-16 * bump(u, 0.8))
+            kepala(j, tunduk=10 + 12 * bump(u, 0.45), toleh=20)  # angguk paham
+            if bump(u, 0.75) > 0.05:
+                tangan_dada(j, bump(u, 0.75))
+            if bump(u, 0.85) > 0.05:
+                tangan_dada(r, bump(u, 0.85, 0.18))
+        elif nama == "11c_berdua_sisi":
+            G.set_expr(r, "senyum")
+            G.set_expr(j, "kaget" if 0.35 < u < 0.65 else "senyum")
+            kepala(r, tunduk=15, toleh=8 * bump(u, 0.6))
+            kepala(j, tunduk=14 - 8 * bump(u, 0.5), miring=-8 * bump(u, 0.5))
+            if bump(u, 0.5) > 0.05:   # Joko menunjuk ikan muncul
+                tunjuk_air(j, bump(u, 0.5))
+                condong(j, 10 * bump(u, 0.5))
+            if bump(u, 0.8) > 0.05:
+                kepala(r, tunduk=15 + 10 * bump(u, 0.8))
+        elif nama == "13b_warga_lewat":
+            G.set_expr(r, "senyum"); G.set_expr(j, "senyum")
+            kepala(r, tunduk=6, toleh=-34 * bump(u, 0.45) + 10 * bump(u, 0.85))
+            kepala(j, tunduk=4, toleh=-30 * bump(u, 0.5))
+            if bump(u, 0.55) > 0.05:   # melambai kecil ke warga lewat
+                lambai(j, t, bump(u, 0.55) * 0.8)
+            if bump(u, 0.7) > 0.05:
+                kepala(r, tunduk=6 + 10 * bump(u, 0.7), toleh=-20)
+            if not s.hide_render:   # warga lewat pematang timur
+                fase_s = math.sin(t * 3.14)
+                pose_jalan_santai(s, fase_s)
+                G.set_expr(s, "senyum")
+                s.location.y = 5.6 - t * 0.41
+                s.location.z = Z_PEMATANG + abs(math.cos(t * 3.14)) * 0.014
+                kepala(s, tunduk=4, toleh=26 * bump(u, 0.55))
+                if bump(u, 0.55) > 0.05:
+                    lambai(s, t, bump(u, 0.55) * 0.85)
+        elif nama in ("13a_dua_sosok", "14b_penutup_sawah"):
+            G.set_expr(r, "senyum"); G.set_expr(j, "senyum")
+            kepala(r, tunduk=14 + 8 * bump(u, 0.6), toleh=6 * bump(u, 0.85))
+            kepala(j, tunduk=13, miring=-6 * bump(u, 0.5))
+            if bump(u, 0.45) > 0.05:
+                tunjuk_air(j, bump(u, 0.45) * 0.85)
+            if bump(u, 0.8) > 0.05:
+                tangan_dada(r, bump(u, 0.8, 0.2))
+                lambai(j, t, bump(u, 0.85, 0.18) * 0.7)
+        else:  # 11a menunggu berdua, diam tapi ekspresif
+            G.set_expr(r, "senyum")
+            G.set_expr(j, "kaget" if u < 0.3 else "senyum")
+            kepala(r, tunduk=16, toleh=9 * bump(u, 0.55))
+            kepala(j, tunduk=15 - 7 * bump(u, 0.7), miring=-7 * bump(u, 0.4))
+            condong(j, 9 * bump(u, 0.45))
+            if bump(u, 0.72) > 0.05:   # Joko berbisik, tangan ke mulut
+                tangan_mulut(j, bump(u, 0.72) * 0.85)
+                kepala(j, tunduk=8, toleh=24 * bump(u, 0.72))
     elif jenis == "sawah_pan":
-        fase = math.sin(t * 5.4)
-        G.pose_jalan(r, fase); G.set_expr(r, "senyum")
-        r.location.y -= t * 0.62
+        jalan_rahmat(r, t)
+        G.set_expr(r, "senyum")
+        kepala(r, tunduk=5, toleh=-22 * bump(u, 0.4) + 16 * bump(u, 0.82))
+        if bump(u, 0.6) > 0.05:       # tangan menyapu hamparan sawah
+            k = bump(u, 0.6)
+            d = G._parts(r)
+            d["lengan_kanan"].rotation_euler = (
+                math.radians(-52 * k), math.radians(-30 * k), 0)
     else:  # diam / saluran_cu / ikan_*
         if not r.hide_render:
             pose_diam(r); napas(r, t, 0.7)
+            if nama == "02a_berhenti":
+                G.set_expr(r, "netral" if u < 0.55 else "senyum")
+                kepala(r, tunduk=10 + 9 * _ss(u * 1.6), toleh=8 * bump(u, 0.7))
+                condong(r, 5 * _ss(u * 1.6))
+            elif nama == "02c_diam_dekat":
+                G.set_expr(r, "senyum")
+                kepala(r, tunduk=15, toleh=-12 * bump(u, 0.5))
+                if bump(u, 0.55) > 0.05:
+                    tangan_dada(r, bump(u, 0.55))
+            elif nama == "03c_rahmat_diam":
+                G.set_expr(r, "netral" if u < 0.4 else "senyum")
+                kepala(r, tunduk=14 + 10 * bump(u, 0.6), toleh=10 * bump(u, 0.85))
+                if bump(u, 0.8) > 0.05:
+                    tangan_dada(r, bump(u, 0.8, 0.2))
+            else:
+                G.set_expr(r, "senyum")
+                kepala(r, tunduk=16, toleh=9 * bump(u, 0.55))
+                if bump(u, 0.7) > 0.05:
+                    tunjuk_air(r, bump(u, 0.7) * 0.8)
         if not j.hide_render and jenis.startswith("ikan"):
-            pose_bertanya(j)
-            j.location.z = 0.10 + abs(math.sin(t * 4.4)) * 0.03
-    ikan_gerak(jenis, t, u)
+            pose_bertanya(j); napas(j, t)
+            j.location.z = Z_PEMATANG
+            if nama == "07c_ikan_hilang":
+                G.set_expr(j, "kaget")
+                tangan_mulut(j, 0.5 + 0.5 * bump(u, 0.45))
+                kepala(j, tunduk=8, miring=-9)
+                condong(j, 11 * bump(u, 0.45))
+            elif nama in ("12a_ikan_putar", "14a_penutup_ikan"):
+                if 0.3 < u < 0.75:
+                    k = bump(u, 0.52, 0.28)
+                    G.set_expr(j, "tertawa"); angkat_dua_tangan(j, k)
+                    kepala(j, tunduk=-8 * k, miring=6 * math.sin(t * 5.0) * k)
+                    d = G._parts(j)
+                    d["badan"].scale = (1 + 0.06 * k, 1 + 0.06 * k, 1 - 0.04 * k)
+                else:
+                    G.set_expr(j, "senyum")
+                    kepala(j, tunduk=12, toleh=14 * bump(u, 0.85))
+                    if u >= 0.75:
+                        tangan_dada(j, _ss((u - 0.75) * 3.5))
+            else:
+                G.set_expr(j, "kaget" if u < 0.5 else "senyum")
+                kepala(j, tunduk=13, miring=-8 * bump(u, 0.5))
+                condong(j, 9 * bump(u, 0.5))
+    ikan_gerak(jenis, t, u, nama)
+
 
 def kamera_anim(jenis, u, loc, target, lens):
     """Slide cepat lalu hold; ikan kecil dikitari; sawah zoom out atas."""
@@ -523,6 +969,14 @@ def kamera_anim(jenis, u, loc, target, lens):
         pos = pos.lerp(loc, 0.25)
     elif jenis == "sawah_pan":
         pos = loc + Vector((0, u * 3.5, u * 2.2))
+    elif jenis in ("berdua", "penutup"):
+        # tidak ada objek disebut: kamera menyamping mengitari karakter
+        # pelan terbatas (busur ~20 derajat) lalu berhenti
+        ang = (u - 0.5) * math.radians(20) * _ss(min(1.0, u * 1.4))
+        rel = loc - target
+        ca, sa = math.cos(ang), math.sin(ang)
+        pos = target + Vector((rel.x * ca - rel.y * sa,
+                               rel.x * sa + rel.y * ca, rel.z))
     else:
         sisi = Vector((-arah.y, arah.x, 0)) * (0.5 * (1 - e))
         pos = loc - arah * (0.9 * (1 - e)) + sisi + Vector((0, 0, 0.25 * (1 - e)))
@@ -612,10 +1066,13 @@ def render(f0, f1, outdir, samples=16, lebar=720):
             x for x in tl if x[6] <= f <= x[7])
         if nama != aktif:
             aktif = nama; setup(); culling(loc)
+            for _o in [CANGKUL] + list(CANGKUL.children_recursive):
+                _o.hide_render = nama not in (
+                    "09a_rahmat_cerita", "09b_sawah_muda", "09c_rahmat_senyum")
             print("SHOT", nama, s0, s1, flush=True)
         u = (f - s0) / max(1, (s1 - s0)); t = (f - s0) / FPS
         hidup(f / FPS)
-        gerak(jenis, t, u)
+        gerak(jenis, t, u, nama)
         kamera_anim(jenis, u, loc, target, lens)
         scene.frame_set(f)
         scene.render.filepath = os.path.join(outdir, f"f{f:05d}.png")
