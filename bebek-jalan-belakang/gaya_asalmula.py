@@ -506,9 +506,14 @@ def make_character(cfg):
             o.hide_render = expr != "senyum"; o.hide_viewport = o.hide_render
     limbs = {}
     for side, sx in (("kiri",-1),("kanan",1)):
-        arm = empty("lengan_"+side, badan, (0.27*sx,0,0.38))
-        cyl("lengan_stick", arm, (0.04*sx,0,-0.26), 0.027, 0.56, BLACK, rot=(0,math.radians(8*sx),0))
-        sphere("tangan", arm, (0.08*sx,0,-0.54), (0.048,0.048,0.052), BLACK, 14)
+        # pivot bahu di dalam permukaan torso (torso rx 0.27 di z 0.16,
+        # di z 0.36 lebarnya tinggal ~0.20) + bola bahu warna baju yang
+        # menelan pangkal stick, supaya lengan menyatu, tidak melayang
+        # (perintah pengguna 19 Des 2026)
+        arm = empty("lengan_"+side, badan, (0.20*sx,0,0.36))
+        sphere("bahu", badan, (0.20*sx,0,0.36), (0.085,0.08,0.085), shirt, 20)
+        cyl("lengan_stick", arm, (0.015*sx,0,-0.26), 0.027, 0.58, BLACK, rot=(0,math.radians(5*sx),0))
+        sphere("tangan", arm, (0.04*sx,0,-0.55), (0.048,0.048,0.052), BLACK, 14)
         leg = empty("kaki_"+side, root, (0.10*sx,0,0.55))
         cyl("kaki_stick", leg, (0,0,-0.27), 0.028, 0.54, BLACK)
         sphere("telapak", leg, (0,-0.05,-0.545), (0.05,0.10,0.028), BLACK, 14)
@@ -564,7 +569,7 @@ def pose_berdiri(root):
     for k in ("lengan_kiri","lengan_kanan","kaki_kiri","kaki_kanan","kepala","badan"):
         d[k].rotation_euler=(0,0,0)
     d["badan"].location=(0,0,0.55); d["badan"].scale=(1,1,1)
-    d["lengan_kiri"].location=(-0.27,0,0.38); d["lengan_kanan"].location=(0.27,0,0.38)
+    d["lengan_kiri"].location=(-0.20,0,0.36); d["lengan_kanan"].location=(0.20,0,0.36)
     d["kaki_kiri"].location=(-0.10,0,0.55); d["kaki_kanan"].location=(0.10,0,0.55)
     set_expr(root,"senyum")
 def pose_jalan(root, fase=0.6):
@@ -577,14 +582,14 @@ def pose_jalan(root, fase=0.6):
     d["badan"].location=(0,0,0.55+0.02*abs(fase))
 def pose_tertawa(root):
     pose_berdiri(root); d=_parts(root); set_expr(root,"tertawa")
-    d["lengan_kiri"].location=(-0.30,-0.06,0.40); d["lengan_kanan"].location=(0.30,-0.06,0.40)
+    # pivot tetap di bahu, hanya rotasi (bola bahu menutup sambungan)
     d["lengan_kiri"].rotation_euler=(math.radians(-14),math.radians(132),0)
     d["lengan_kanan"].rotation_euler=(math.radians(-14),math.radians(-132),0)
     d["kepala"].rotation_euler=(math.radians(-10),0,math.radians(6))
     d["badan"].scale=(1.06,1.06,0.96)
 def pose_menangis(root):
     pose_berdiri(root); d=_parts(root); set_expr(root,"menangis")
-    d["lengan_kiri"].location=(-0.30,-0.28,0.50); d["lengan_kanan"].location=(0.30,-0.28,0.50)
+    # pivot tetap di bahu, hanya rotasi (bola bahu menutup sambungan)
     d["lengan_kiri"].rotation_euler=(math.radians(-118),math.radians(-24),0)
     d["lengan_kanan"].rotation_euler=(math.radians(-118),math.radians(24),0)
     d["kepala"].rotation_euler=(math.radians(14),0,0)
@@ -600,6 +605,117 @@ def pose_duduk(root, tinggi_dudukan=0.45):
     d["kaki_kanan"].location=(0.11,-0.10,tinggi_dudukan+0.06)
     d["kaki_kiri"].rotation_euler=(math.radians(-36),0,0)
     d["kaki_kanan"].rotation_euler=(math.radians(-36),0,0)
+
+# ---------- gerak hidup gaya referensi Asal Mula (19 Des 2026) ----------
+# Perintah pengguna: luwes, lugas, tidak kaku, ekspresif — seperti video
+# pepaya Asal Mula. Prinsip dari frame referensi: seluruh badan ikut
+# bergerak (condong + bob), kepala miring mengikuti aksi dengan jeda
+# (secondary motion), lengan berayun berlawanan kaki, ada antisipasi
+# (merunduk sebelum aksi) dan follow-through, ekspresi wajah berganti
+# mengikuti emosi. Semua fungsi menerima t = detik, dipanggil tiap frame
+# oleh skrip animasi; posisi maju root diatur pemanggil (kontinu antar-shot).
+def _halus(x):  # easing smoothstep 0..1
+    x = max(0.0, min(1.0, x)); return x*x*(3-2*x)
+
+def gerak_diam_hidup(root, t, expr="senyum"):
+    """Berdiri tapi hidup: napas, goyang halus, kepala menoleh pelan."""
+    pose_berdiri(root); d=_parts(root); set_expr(root, expr)
+    napas = math.sin(t*2*math.pi*0.28)
+    d["badan"].location=(0,0,0.55+0.008*napas)
+    d["badan"].scale=(1+0.012*napas,1+0.012*napas,1-0.010*napas)
+    d["badan"].rotation_euler=(0,0,math.radians(1.6*math.sin(t*0.9)))
+    d["kepala"].rotation_euler=(math.radians(2.5*math.sin(t*0.7+1.0)),
+                                0, math.radians(4.0*math.sin(t*0.55)))
+    ayun = math.sin(t*2*math.pi*0.28+0.6)
+    d["lengan_kiri"].rotation_euler=(math.radians(5*ayun),0,math.radians(4))
+    d["lengan_kanan"].rotation_euler=(math.radians(-5*ayun),0,math.radians(-4))
+
+def gerak_jalan(root, t, langkah_per_detik=1.0, expr="senyum", condong=7.0):
+    """Jalan santai ~1 langkah/detik: kaki bergantian, lengan berlawanan,
+    badan bob 2x per siklus + condong ke depan, kepala ikut bergoyang
+    dengan jeda. Maju root = langkah_per_detik * panjang langkah (~0.55)."""
+    pose_berdiri(root); d=_parts(root); set_expr(root, expr)
+    f = t*langkah_per_detik*math.pi  # setengah siklus per langkah
+    s, c = math.sin(f), math.cos(f)
+    d["kaki_kiri"].rotation_euler=(math.radians(34*s),0,0)
+    d["kaki_kanan"].rotation_euler=(math.radians(-34*s),0,0)
+    d["lengan_kiri"].rotation_euler=(math.radians(-30*s),0,math.radians(7))
+    d["lengan_kanan"].rotation_euler=(math.radians(30*s),0,math.radians(-7))
+    d["badan"].location=(0,0,0.55+0.030*abs(c)-0.012)
+    d["badan"].rotation_euler=(math.radians(-condong),0,math.radians(3.5*s))
+    d["kepala"].rotation_euler=(math.radians(condong*0.55+3*math.sin(f-0.7)),
+                                0, math.radians(-4.5*s))
+
+def gerak_bicara(root, t, semangat=1.0):
+    """Bicara ekspresif: kepala mengangguk-miring mengikuti kata, satu
+    lengan bergestur, badan condong ke lawan bicara."""
+    gerak_diam_hidup(root, t, "senyum"); d=_parts(root)
+    kata = math.sin(t*2*math.pi*1.7)
+    d["kepala"].rotation_euler=(math.radians(5*kata*semangat),0,
+                                math.radians(6*math.sin(t*2*math.pi*0.85)*semangat))
+    d["badan"].rotation_euler=(math.radians(-5*semangat),0,math.radians(2*kata))
+    d["lengan_kanan"].rotation_euler=(math.radians(-38-16*kata*semangat),
+                                      math.radians(-18),math.radians(-14))
+    d["lengan_kiri"].rotation_euler=(math.radians(8*kata),0,math.radians(10))
+
+def gerak_tertawa(root, t):
+    """Tertawa: kepala mendongak bergoyang, lengan terangkat, perut
+    bergoyang (squash), badan memantul kecil."""
+    pose_berdiri(root); d=_parts(root); set_expr(root,"tertawa")
+    g = math.sin(t*2*math.pi*2.6)
+    d["kepala"].rotation_euler=(math.radians(-13+6*g),0,math.radians(7*math.sin(t*2*math.pi*1.3)))
+    d["lengan_kiri"].rotation_euler=(math.radians(-20+10*g),math.radians(125),0)
+    d["lengan_kanan"].rotation_euler=(math.radians(-20-10*g),math.radians(-125),0)
+    d["badan"].location=(0,0,0.55+0.018*abs(g))
+    d["badan"].scale=(1.05+0.03*g,1.05+0.03*g,0.95-0.03*g)
+
+def gerak_menangis(root, t):
+    """Menangis: tangan ke mata bergantian mengusap, bahu terguncang,
+    kepala menunduk."""
+    pose_berdiri(root); d=_parts(root); set_expr(root,"menangis")
+    g = math.sin(t*2*math.pi*1.9)
+    d["kepala"].rotation_euler=(math.radians(15+3*g),0,math.radians(3*math.sin(t*2*math.pi*0.95)))
+    d["lengan_kiri"].rotation_euler=(math.radians(-118+9*g),math.radians(-24),0)
+    d["lengan_kanan"].rotation_euler=(math.radians(-118-9*g),math.radians(24),0)
+    d["badan"].location=(0,0,0.55+0.010*g)
+    d["badan"].scale=(1.02,1.02,0.97)
+
+def gerak_kaget(root, t):
+    """Kaget sesaat (t 0..0.8 dtk): antisipasi merunduk lalu melonjak,
+    lengan terangkat, kepala mendongak; sesudahnya kembali diam hidup."""
+    if t > 0.8:
+        gerak_diam_hidup(root, t, "kaget"); return
+    pose_berdiri(root); d=_parts(root); set_expr(root,"kaget")
+    lonjak = math.sin(_halus(t/0.8)*math.pi)
+    d["badan"].location=(0,0,0.55+0.09*lonjak)
+    d["badan"].rotation_euler=(math.radians(9*lonjak),0,0)
+    d["kepala"].rotation_euler=(math.radians(-16*lonjak),0,math.radians(5*lonjak))
+    d["lengan_kiri"].rotation_euler=(math.radians(-30*lonjak),math.radians(105*lonjak),0)
+    d["lengan_kanan"].rotation_euler=(math.radians(-30*lonjak),math.radians(-105*lonjak),0)
+    d["kaki_kiri"].rotation_euler=(math.radians(14*lonjak),0,0)
+    d["kaki_kanan"].rotation_euler=(math.radians(-10*lonjak),0,0)
+
+def gerak_menunjuk(root, t, expr="senyum"):
+    """Menunjuk objek yang disebut narator: lengan lurus ke depan,
+    badan berputar sedikit, kepala menoleh ke arah tunjukan."""
+    gerak_diam_hidup(root, t, expr); d=_parts(root)
+    denyut = math.sin(t*2*math.pi*1.4)
+    d["lengan_kanan"].rotation_euler=(math.radians(-88+5*denyut),0,math.radians(-6))
+    d["badan"].rotation_euler=(math.radians(-4),0,math.radians(-6))
+    d["kepala"].rotation_euler=(math.radians(4),math.radians(-14),math.radians(-4))
+
+def gerak_membungkuk(root, t, dalam=1.0, expr="senyum"):
+    """Membungkuk bekerja (memetik/menanam): badan condong dalam,
+    lengan meraih ke bawah bergantian, kepala mengikuti tangan."""
+    pose_berdiri(root); d=_parts(root); set_expr(root, expr)
+    raih = math.sin(t*2*math.pi*0.8)
+    d["badan"].location=(0,0.06*dalam,0.55-0.10*dalam)
+    d["badan"].rotation_euler=(math.radians(-38*dalam+4*raih),0,math.radians(4*raih))
+    d["kepala"].rotation_euler=(math.radians(26*dalam),0,math.radians(-5*raih))
+    d["lengan_kiri"].rotation_euler=(math.radians(-52*dalam+18*raih),0,math.radians(8))
+    d["lengan_kanan"].rotation_euler=(math.radians(-52*dalam-18*raih),0,math.radians(-8))
+    d["kaki_kiri"].rotation_euler=(math.radians(10),0,0)
+    d["kaki_kanan"].rotation_euler=(math.radians(-14),0,0)
 
 def build_aset_sawah():
     """Aset tetap cerita sawah (18 Des 2026, still pematang): ikan kecil

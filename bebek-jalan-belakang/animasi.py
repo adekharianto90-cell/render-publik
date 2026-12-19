@@ -448,52 +448,44 @@ def napas(r, t, amp=1.0):
 
 def tangan_dada(r, k=1.0):
     d = G._parts(r)
-    d["lengan_kanan"].location = (0.27 - 0.09 * k, -0.16 * k, 0.38 + 0.05 * k)
     d["lengan_kanan"].rotation_euler = (math.radians(-58 * k), math.radians(-32 * k), 0)
 
 def tangan_mulut(r, k=1.0):
     d = G._parts(r)
-    d["lengan_kanan"].location = (0.27 - 0.11 * k, -0.28 * k, 0.38 + 0.14 * k)
     d["lengan_kanan"].rotation_euler = (math.radians(-128 * k), math.radians(-20 * k), 0)
 
 def garuk_kepala(r, k=1.0):
     d = G._parts(r)
-    d["lengan_kanan"].location = (0.27 + 0.03 * k, -0.10 * k, 0.38 + 0.06 * k)
     d["lengan_kanan"].rotation_euler = (math.radians(-168 * k), math.radians(-40 * k), 0)
 
 def angkat_tangan(r, k=1.0, sisi="kanan"):
     d = G._parts(r); sx = 1 if sisi == "kanan" else -1
-    d["lengan_" + sisi].location = (0.27 * sx + 0.03 * sx * k, -0.12 * k, 0.38 + 0.04 * k)
     d["lengan_" + sisi].rotation_euler = (math.radians(-152 * k), math.radians(-16 * sx * k), 0)
 
 def angkat_dua_tangan(r, k=1.0):
     d = G._parts(r)
     for sisi, sx in (("kiri", -1), ("kanan", 1)):
-        d["lengan_" + sisi].location = (0.30 * sx, -0.06 * k, 0.38 + 0.02 * k)
         d["lengan_" + sisi].rotation_euler = (
-            math.radians(-14 * k), math.radians(128 * sx * k), 0)
+            math.radians(-14 * k), math.radians(-128 * sx * k), 0)
 
 def bahu_angkat(r, k=1.0):
     d = G._parts(r)
     for sisi, sx in (("kiri", -1), ("kanan", 1)):
         d["lengan_" + sisi].rotation_euler = (
-            math.radians(-28 * k), math.radians(58 * sx * k), 0)
+            math.radians(-28 * k), math.radians(-58 * sx * k), 0)
 
 def tunjuk(r, k=1.0):
     d = G._parts(r)
-    d["lengan_kanan"].location = (0.27 + 0.01 * k, -0.10 * k, 0.38 + 0.02 * k)
-    d["lengan_kanan"].rotation_euler = (math.radians(-74 * k), math.radians(-6 * k), 0)
+    d["lengan_kanan"].rotation_euler = (math.radians(-88 * k), math.radians(-6 * k), 0)
 
 def lambai(r, t, k=1.0):
     d = G._parts(r)
-    d["lengan_kanan"].location = (0.30, -0.06 * k, 0.38 + 0.04 * k)
     d["lengan_kanan"].rotation_euler = (
         math.radians(-14 * k), math.radians(-138 * k) + math.sin(t * 5.2) * 0.30 * k, 0)
 
 def tangan_dahi(r, k=1.0):
     """Mengintip: tangan kanan menaungi mata memandang jauh."""
     d = G._parts(r)
-    d["lengan_kanan"].location = (0.27 - 0.05 * k, -0.30 * k, 0.38 + 0.20 * k)
     d["lengan_kanan"].rotation_euler = (math.radians(-142 * k), math.radians(-34 * k), 0)
 
 def tertawa_besar(r, t, k=1.0):
@@ -501,9 +493,11 @@ def tertawa_besar(r, t, k=1.0):
     G.set_expr(r, "tertawa"); angkat_dua_tangan(r, k)
     kepala(r, tunduk=-9 * k, miring=7 * math.sin(t * 5.0) * k)
     d = G._parts(r)
-    d["badan"].scale = (1 + 0.06 * k, 1 + 0.06 * k, 1 - 0.04 * k)
-    d["badan"].location.z = 0.55 + abs(math.sin(t * 5.0)) * 0.016 * k
-    condong(r, -4 * k)
+    g = math.sin(t * 2 * math.pi * 2.6)
+    d["badan"].scale = (1 + (0.05 + 0.03 * g) * k, 1 + (0.05 + 0.03 * g) * k,
+                        1 - (0.04 + 0.03 * g) * k)
+    d["badan"].location.z = 0.55 + abs(g) * 0.018 * k
+    condong(r, (-4 + 3 * g) * k)
 
 # ---------- interpolasi monoton (PCHIP): kecepatan kontinu, tanpa mundur
 def pchip(keys):
@@ -883,18 +877,38 @@ def anjing_update(tg):
 # ---------- manusia: jalan santai kontinu, fase dari jarak ----------
 def manusia_pose(r, s, v, tg):
     """Pose dasar berdiri/jalan; gestur ditimpa gerak() sesudahnya.
-    Cadence = v/stride 0,34 m (~0,9 langkah/dtk saat v 0,31)."""
+    Cadence = v/stride 0,34 m (~0,9 langkah/dtk saat v 0,31).
+    Gerak luwes gaya pepaya Asal Mula (Yang Mulia 19 Des 20:15 WIB,
+    prinsip gerak_* gaya_asalmula.py): lengan berayun berlawanan kaki,
+    badan condong + bob, kepala bergoyang dengan jeda; diam pun hidup
+    (napas + goyang halus). Pivot lengan tetap di bahu menyatu."""
     G.pose_berdiri(r); d = G._parts(r)
     amp = min(1.0, abs(v) / 0.31)
     if amp > 0.03:
-        fase = math.sin(math.pi * s / 0.34)
-        d["kaki_kiri"].rotation_euler = (math.radians(17 * fase * amp), 0, 0)
-        d["kaki_kanan"].rotation_euler = (math.radians(-17 * fase * amp), 0, 0)
-        d["lengan_kiri"].rotation_euler = (math.radians(-13 * fase * amp), 0, math.radians(6))
-        d["lengan_kanan"].rotation_euler = (math.radians(13 * fase * amp), 0, math.radians(-6))
-        d["badan"].location = (0, 0, 0.55 + 0.008 * abs(fase) * amp)
-        d["badan"].rotation_euler = (math.radians(3 * amp), 0,
-                                     math.radians(1.8 * fase * amp))
+        ph = math.pi * s / 0.34
+        fase, kos = math.sin(ph), math.cos(ph)
+        d["kaki_kiri"].rotation_euler = (math.radians(30 * fase * amp), 0, 0)
+        d["kaki_kanan"].rotation_euler = (math.radians(-30 * fase * amp), 0, 0)
+        d["lengan_kiri"].rotation_euler = (math.radians(-26 * fase * amp), 0, math.radians(7))
+        d["lengan_kanan"].rotation_euler = (math.radians(26 * fase * amp), 0, math.radians(-7))
+        d["badan"].location = (0, 0, 0.55 + (0.028 * abs(kos) - 0.010) * amp)
+        d["badan"].rotation_euler = (math.radians(6 * amp), 0,
+                                     math.radians(3.5 * fase * amp))
+        d["kepala"].rotation_euler = (
+            math.radians(-3 * amp + 3 * math.sin(ph - 0.7) * amp), 0,
+            math.radians(-4.5 * fase * amp))
+    else:  # diam hidup: napas, goyang halus, lengan ikut bernapas
+        napas_ = math.sin(tg * 2 * math.pi * 0.28)
+        d["badan"].location = (0, 0, 0.55 + 0.008 * napas_)
+        d["badan"].scale = (1 + 0.012 * napas_, 1 + 0.012 * napas_,
+                            1 - 0.010 * napas_)
+        d["badan"].rotation_euler = (0, 0, math.radians(1.6 * math.sin(tg * 0.9)))
+        d["kepala"].rotation_euler = (
+            math.radians(2.5 * math.sin(tg * 0.7 + 1.0)), 0,
+            math.radians(4.0 * math.sin(tg * 0.55)))
+        ayun = math.sin(tg * 2 * math.pi * 0.28 + 0.6)
+        d["lengan_kiri"].rotation_euler = (math.radians(5 * ayun), 0, math.radians(4))
+        d["lengan_kanan"].rotation_euler = (math.radians(-5 * ayun), 0, math.radians(-4))
     return amp
 
 def manusia_update(tg):
