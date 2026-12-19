@@ -90,7 +90,7 @@ jobs:
         if: steps.cek.outputs.ada == 'false'
         run: |
           gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern 'slim_desa_bebek.blend' --dir "$RUNNER_TEMP"
-          echo "6c7ee688c553b081b86e5f0578cc29d6  $RUNNER_TEMP/slim_desa_bebek.blend" | md5sum -c -
+          echo "693dadf150459ff4ff3a56c0731a443e  $RUNNER_TEMP/slim_desa_bebek.blend" | md5sum -c -
       - name: Render chunk (restart Blender tiap 25 frame, anti OOM)
         if: steps.cek.outputs.ada == 'false'
         run: |
