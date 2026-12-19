@@ -10,6 +10,15 @@ burung, kupu-kupu, anjing tidur bernapas, bebek melangkah kaki
 bergantian + main air mengapung + cipratan.
 Gerak diikat ke batas shot bernama di timeline.json (bobot_detik), jadi
 timeline VO boleh menimpa placeholder tanpa menggeser cerita.
+REVISI 20 Des 2026 (penilaian Yang Mulia: tembus, slow, scene kosong,
+kamera tidak seperti Bebek V2): kamera dinamis menempel subjek rapat
+(CU objek disebut, slide cepat lalu hold, orbit prop kecil, menyamping
+~80-90 derajat shot dialog tanpa objek, lanskap zoom-out tetap ada
+hewan/karakter besar), tiap shot ada karakter/hewan besar, lane
+manusia terpisah lateral >=1,2 m dari lane bebek, jarak Lastri-Wiryo
+>=1,35 m, jarak bebek >=0,85 m, jalur diperpanjang ke barat agar
+pengikut tidak bertumpuk di titik awal, cadence/amplitudo gestur dan
+jalan dinaikkan (lugas wajar manusia nyata, tidak berlari/berjoget).
 Mode:
   blender -b <blend> --python animasi.py -- slim
   blender -b <blend> --python animasi.py -- render START END OUTDIR [samples] [lebar]
@@ -227,6 +236,11 @@ PISANG_DAUN = [(o, tuple(o.rotation_euler), o.matrix_world.translation.x,
                        for sl in o.material_slots)]
 SINGKONG_DAUN = bpy.data.objects.get("singkong_daun_menjari")
 BERINGIN_KANOPI = bpy.data.objects.get("beringin_kanopi_am")
+# koridor jalur bebek di petak dibersihkan: bebek tidak tertutup/
+# menembus rumpun padi (penilaian Yang Mulia scene kosong/tembus)
+for _o, _b, _x, _y in PADI:
+    if -20.5 < _x < -10.8 and abs(_y + 14.35) < 0.95:
+        _o.hide_render = True
 print("GOYANG padi", len(PADI), "rumput/bunga", len(RUMPUT),
       "pisang", len(PISANG_DAUN), flush=True)
 
@@ -432,7 +446,8 @@ def _ss(x):
     x = max(0.0, min(1.0, x)); return x * x * (3 - 2 * x)
 
 def bump(u, c, w=0.30):
-    return _ss((u - (c - w)) / (w * 0.7)) * (1 - _ss((u - (c + w * 0.3)) / (w * 0.7)))
+    # envelope cepat: naik tegas, tahan sebentar, turun tegas (tidak slow)
+    return _ss((u - (c - w)) / (w * 0.45)) * (1 - _ss((u - (c + w * 0.25)) / (w * 0.45)))
 
 def kepala(r, tunduk=0, miring=0, toleh=0):
     G._parts(r)["kepala"].rotation_euler = (
@@ -443,8 +458,8 @@ def condong(r, derajat):
 
 def napas(r, t, amp=1.0):
     d = G._parts(r)
-    d["badan"].location.z = 0.55 + math.sin(t * 2.3) * 0.012 * amp
-    d["kepala"].rotation_euler.z += math.sin(t * 0.9) * 0.02 * amp
+    d["badan"].location.z = 0.55 + math.sin(t * 3.1) * 0.018 * amp
+    d["kepala"].rotation_euler.z += math.sin(t * 1.4) * 0.035 * amp
 
 def tangan_dada(r, k=1.0):
     d = G._parts(r)
@@ -481,7 +496,7 @@ def tunjuk(r, k=1.0):
 def lambai(r, t, k=1.0):
     d = G._parts(r)
     d["lengan_kanan"].rotation_euler = (
-        math.radians(-14 * k), math.radians(-138 * k) + math.sin(t * 5.2) * 0.30 * k, 0)
+        math.radians(-14 * k), math.radians(-138 * k) + math.sin(t * 7.6) * 0.48 * k, 0)
 
 def tangan_dahi(r, k=1.0):
     """Mengintip: tangan kanan menaungi mata memandang jauh."""
@@ -490,14 +505,15 @@ def tangan_dahi(r, k=1.0):
 
 def tertawa_besar(r, t, k=1.0):
     """Mulut terbuka, tangan terangkat, kepala goyang, perut bergoyang."""
-    G.set_expr(r, "tertawa"); angkat_dua_tangan(r, k)
-    kepala(r, tunduk=-9 * k, miring=7 * math.sin(t * 5.0) * k)
+    G.set_expr(r, "tertawa")
+    angkat_dua_tangan(r, k * (0.92 + 0.14 * math.sin(t * 2 * math.pi * 3.2)))
+    kepala(r, tunduk=-11 * k, miring=11 * math.sin(t * 7.2) * k)
     d = G._parts(r)
-    g = math.sin(t * 2 * math.pi * 2.6)
-    d["badan"].scale = (1 + (0.05 + 0.03 * g) * k, 1 + (0.05 + 0.03 * g) * k,
-                        1 - (0.04 + 0.03 * g) * k)
-    d["badan"].location.z = 0.55 + abs(g) * 0.018 * k
-    condong(r, (-4 + 3 * g) * k)
+    g = math.sin(t * 2 * math.pi * 3.2)
+    d["badan"].scale = (1 + (0.075 + 0.045 * g) * k, 1 + (0.075 + 0.045 * g) * k,
+                        1 - (0.055 + 0.040 * g) * k)
+    d["badan"].location.z = 0.55 + abs(g) * 0.034 * k
+    condong(r, (-6 + 5 * g) * k)
 
 # ---------- interpolasi monoton (PCHIP): kecepatan kontinu, tanpa mundur
 def pchip(keys):
@@ -564,20 +580,23 @@ class Jalur:
 # pinggir saluran -> main air/berenang -> menyeberang saluran +
 # aspal di selatan anjing -> halaman -> kandang samping rumah Lastri
 JALUR_BEBEK = Jalur([
-    (-18.5, -14.4, -0.085), (-15.2, -14.5, -0.07),    # petak cekung, air z -0,07
-    (-12.6, -14.2, 0.04), (-11.2, -13.9, 0.10),       # naik lereng/pematang, titik pilihan
-    (-10.85, -14.05, 0.04),                           # langkah ke tepi saluran
-    (-11.2, -14.9, 0.10),                             # memutar jalan belakang
-    (-10.85, -15.6, 0.02), (-10.0, -16.2, -0.13),    # turun main air
-    (-10.0, -17.3, -0.13), (-9.4, -17.75, -0.13),    # berenang menyeberang
+    (-25.5, -14.7, -0.085), (-22.0, -14.55, -0.085),  # petak cekung barat (pengikut tidak bertumpuk)
+    (-18.5, -14.4, -0.085), (-15.4, -13.9, -0.07),    # keluar petak ke pematang
+    (-13.75, -12.15, -0.02), (-12.3, -12.7, 0.04),    # tepi selatan kebun singkong
+    (-11.45, -13.70, 0.10),                           # titik pilihan jalan pintas
+    (-10.95, -14.20, 0.04), (-11.0, -14.80, 0.08),    # belokan membulat ke tepi saluran
+    (-11.2, -15.20, 0.10),                            # memutar jalan belakang
+    (-10.85, -15.6, 0.02), (-10.0, -16.2, -0.13),     # turun main air
+    (-10.0, -17.3, -0.13), (-9.4, -17.75, -0.13),     # berenang menyeberang
     (-8.8, -17.8, 0.10),                              # naik pematang timur
     (0.0, -17.9, 0.02),                               # aspal selatan anjing
-    (4.8, -17.75, 0.02),                              # halaman rumah Lastri
+    (3.2, -16.95, 0.02),                              # halaman, utara tanaman besar
     (6.45, -17.55, 0.04),                             # gerbang barat kandang
-    (7.3, -17.55, 0.06), (7.3, -18.55, 0.06),         # dalam kandang berbaris
+    (7.0, -17.60, 0.06), (7.3, -17.95, 0.06),
+    (7.3, -18.55, 0.06),                              # dalam kandang berbaris
 ])
-S_BERHENTI = JALUR_BEBEK.cum[3]
-S_AIR0, S_AIR1 = JALUR_BEBEK.cum[6], JALUR_BEBEK.cum[10]
+S_BERHENTI = JALUR_BEBEK.cum[6]
+S_AIR0, S_AIR1 = JALUR_BEBEK.cum[10], JALUR_BEBEK.cum[14]
 
 # ---------- shot list: (nama, jenis, setup, kamera loc/target/lens) ----------
 SHOTS = []
@@ -587,9 +606,9 @@ def shot(nama, jenis, setup, loc, target, lens=42):
 def s_rombongan():
     hanya(set()); aset(burung=True)
 def s_singkong():
-    hanya(set()); aset(burung=True)
+    hanya({"lastri", "wiryo"}); aset(burung=True)
 def s_saluran():
-    hanya(set()); aset()
+    hanya({"lastri", "wiryo"}); aset()
 def s_lastri():
     hanya({"lastri"}); aset()
 def s_wiryo():
@@ -599,9 +618,9 @@ def s_mengikuti():
 def s_anjing():
     hanya(set()); aset()
 def s_tua():
-    hanya({"lastri"}); aset()
+    hanya({"lastri", "wiryo"}); aset()
 def s_main_air():
-    hanya({"lastri"}); aset()
+    hanya({"lastri", "wiryo"}); aset()
 def s_kandang():
     hanya({"wiryo", "lastri"}); aset()
 def s_kaget():
@@ -609,39 +628,43 @@ def s_kaget():
 def s_penutup():
     hanya({"lastri", "wiryo"}); aset(burung=True, kunang=True)
 
-# kamera kata pemicu: objek disebut -> langsung CU, hard cut 3,1-3,8 dtk
-shot("01a_sawah_gembala_sore", "rombongan", s_rombongan, (-15.5, -20.5, 9.0), (-17.0, -14.4, 0.2), 36)
-shot("01b_bebek_keluar_petak", "rombongan", s_rombongan, (-10.5, -18.0, 5.5), (-16.0, -14.5, 0.3), 40)
-shot("01c_bebek_baris_cu", "bebek_cu", s_rombongan, (0, 0, 0), (0, 0, 0), 46)
-shot("02a_singkong", "singkong", s_singkong, (-9.5, -18.0, 3.2), (-13.5, -12.0, 0.6), 42)
-shot("02b_daun_singkong_cu", "singkong_cu", s_singkong, (-10.8, -14.5, 2.6), (-14.4, -6.2, 1.2), 48)
-shot("03a_saluran", "saluran", s_saluran, (-8.2, -16.8, 1.5), (-10.4, -13.6, 0.05), 46)
-shot("03b_riak_saluran_cu", "saluran_orbit", s_saluran, (-8.4, -17.6, 1.6), (-11.4, -14.2, 0.1), 48)
-shot("04a_lastri_heran", "lastri_heran", s_lastri, (-6.0, -15.6, 1.75), (-8.72, -12.4, 0.85), 46)
-shot("04b_lastri_tertawa", "lastri_tertawa", s_lastri, (-6.2, -16.0, 1.8), (-9.4, -12.8, 0.6), 42)
-shot("05a_wiryo_senyum", "wiryo_senyum", s_wiryo, (-6.1, -16.8, 1.75), (-8.85, -13.6, 0.85), 46)
-shot("05b_wiryo_diam_lastri_tanya", "wiryo_diam", s_wiryo, (-5.8, -17.0, 1.95), (-9.0, -13.0, 0.8), 42)
-shot("06a_lastri_mengikuti", "mengikuti", s_mengikuti, (-6.3, -18.6, 2.2), (-10.0, -14.6, 0.5), 40)
-shot("06b_lastri_mengintip", "mengintip", s_mengikuti, (-6.0, -17.4, 1.7), (-8.8, -14.8, 0.85), 46)
-shot("07a_anjing_tidur_aspal", "anjing", s_anjing, (-2.7, -17.3, 1.35), (0.0, -14.2, 0.25), 48)
-shot("07b_pilihan_jalan_pintas", "pilihan", s_mengikuti, (3.5, -21.0, 5.0), (-4.5, -14.2, 0.2), 36)
-shot("08a_bebek_tua_berhenti", "tua_berhenti", s_tua, (-8.4, -17.0, 1.45), (-11.2, -13.9, 0.35), 46)
-shot("08b_bebek_tua_menoleh_anjing", "tua_menoleh", s_tua, (-14.7, -17.2, 1.7), (-10.6, -13.8, 0.4), 42)
-shot("08c_rombongan_memutar_belakang", "membelok", s_tua, (-7.4, -19.2, 2.0), (-11.0, -14.8, 0.3), 42)
-shot("09a_bebek_main_air", "main_air", s_main_air, (-7.6, -20.0, 1.8), (-10.3, -16.4, 0.2), 44)
-shot("09b_bebek_berenang_riak_orbit", "minum_orbit", s_main_air, (-8.0, -14.6, 1.35), (-10.1, -16.9, 0.15), 48)
-shot("09c_bebek_naik_pematang", "naik_pematang", s_main_air, (-6.8, -20.6, 1.9), (-9.6, -17.6, 0.3), 44)
-shot("10a_menyeberang_saluran_selatan", "menyeberang", s_kandang, (-5.5, -21.0, 2.0), (-8.6, -17.8, 0.3), 42)
-shot("10b_setapak_aspal_selatan", "setapak", s_kandang, (2.5, -22.0, 2.4), (-4.5, -17.9, 0.3), 42)
-shot("10c_kandang_seng_bambu_cu", "kandang_cu", s_kandang, (2.8, -21.8, 1.6), (7.3, -16.4, 0.95), 46)
-shot("11a_antre_halaman", "antre", s_kandang, (0.8, -22.4, 2.6), (6.2, -17.8, 0.35), 42)
-shot("11b_menuju_gerbang", "masuk", s_kandang, (1.8, -21.6, 2.0), (6.6, -17.6, 0.35), 44)
-shot("11c_masuk_berbaris", "dalam_kandang", s_kandang, (2.6, -20.8, 2.2), (7.0, -17.8, 0.35), 44)
-shot("12a_lastri_kaget", "kaget", s_kaget, (1.9, -21.3, 1.75), (4.55, -18.6, 0.9), 46)
-shot("12b_lastri_tertawa_besar", "tertawa_besar", s_kaget, (1.4, -21.8, 1.9), (5.2, -18.2, 0.8), 42)
-shot("13a_sejak_hari_itu_teras", "menunggu", s_penutup, (0.8, -25.8, 2.6), (5.6, -20.2, 0.6), 42)
-shot("13b_bebek_pulang_halaman", "lewat_sore", s_penutup, (0.2, -23.8, 2.6), (6.0, -18.6, 0.4), 40)
-shot("13c_penutup_rumah_sore", "penutup_atas", s_penutup, (-0.5, -26.0, 4.2), (6.4, -18.8, 0.0), 38)
+# kamera kata pemicu Bebek V2: objek disebut -> langsung CU rapat,
+# slide cepat lalu hold, prop kecil dikitari, dialog tanpa objek
+# menyamping ~80-90 derajat, lanskap zoom-out tetap ada subjek besar.
+# loc/target di sini perkiraan tengah shot (culling); posisi persis
+# dihitung dinamis menempel subjek di kamera_anim().
+shot("01a_sawah_gembala_sore", "rombongan", s_rombongan, (-14.0, -18.5, 1.7), (-16.5, -14.3, 0.25), 52)
+shot("01b_bebek_keluar_petak", "rombongan", s_rombongan, (-16.5, -17.5, 1.4), (-14.8, -14.0, 0.25), 54)
+shot("01c_bebek_baris_cu", "bebek_cu", s_rombongan, (-12.5, -16.5, 1.2), (-14.5, -13.9, 0.25), 56)
+shot("02a_singkong", "singkong", s_singkong, (-14.5, -16.5, 1.6), (-13.8, -11.8, 0.35), 50)
+shot("02b_daun_singkong_cu", "singkong_cu", s_singkong, (-15.5, -14.0, 1.3), (-13.7, -11.7, 0.35), 56)
+shot("03a_saluran", "saluran", s_saluran, (-8.6, -15.5, 1.4), (-11.4, -13.9, 0.2), 54)
+shot("03b_riak_saluran_cu", "saluran_orbit", s_saluran, (-9.2, -16.2, 1.2), (-11.3, -13.9, 0.15), 56)
+shot("04a_lastri_heran", "lastri_heran", s_lastri, (-7.3, -14.2, 1.6), (-8.45, -11.2, 0.85), 50)
+shot("04b_lastri_tertawa", "lastri_tertawa", s_lastri, (-7.3, -14.2, 1.6), (-8.45, -11.2, 0.85), 50)
+shot("05a_wiryo_senyum", "wiryo_senyum", s_wiryo, (-5.2, -14.6, 1.7), (-8.5, -12.0, 0.85), 48)
+shot("05b_wiryo_diam_lastri_tanya", "wiryo_diam", s_wiryo, (-5.6, -15.0, 1.7), (-8.5, -12.0, 0.85), 48)
+shot("06a_lastri_mengikuti", "mengikuti", s_mengikuti, (-6.2, -16.8, 1.8), (-8.45, -13.6, 0.8), 52)
+shot("06b_lastri_mengintip", "mengintip", s_mengikuti, (-7.2, -16.6, 1.6), (-8.45, -13.9, 0.85), 52)
+shot("07a_anjing_tidur_aspal", "anjing", s_anjing, (-1.6, -17.0, 1.25), (0.0, -14.2, 0.25), 56)
+shot("07b_pilihan_jalan_pintas", "pilihan", s_mengikuti, (-1.8, -17.4, 1.7), (0.0, -14.2, 0.3), 52)
+shot("08a_bebek_tua_berhenti", "tua_berhenti", s_tua, (-9.6, -16.6, 1.3), (-11.2, -13.9, 0.3), 56)
+shot("08b_bebek_tua_menoleh_anjing", "tua_menoleh", s_tua, (-8.6, -15.2, 1.25), (-11.2, -13.9, 0.3), 56)
+shot("08c_rombongan_memutar_belakang", "membelok", s_tua, (-8.6, -17.6, 1.7), (-11.0, -14.9, 0.3), 52)
+shot("09a_bebek_main_air", "main_air", s_main_air, (-7.6, -18.6, 1.5), (-10.0, -16.4, 0.2), 54)
+shot("09b_bebek_berenang_riak_orbit", "minum_orbit", s_main_air, (-7.8, -18.8, 1.2), (-9.9, -17.1, 0.15), 56)
+shot("09c_bebek_naik_pematang", "naik_pematang", s_main_air, (-5.8, -20.2, 1.5), (-7.6, -17.85, 0.3), 54)
+shot("10a_menyeberang_saluran_selatan", "menyeberang", s_kandang, (-1.8, -20.0, 1.6), (-5.2, -17.9, 0.3), 52)
+shot("10b_setapak_aspal_selatan", "setapak", s_kandang, (0.6, -20.2, 1.6), (-2.8, -17.9, 0.3), 52)
+shot("10c_kandang_seng_bambu_cu", "kandang_cu", s_kandang, (-3.2, -20.6, 1.8), (2.5, -17.7, 0.5), 50)
+shot("11a_antre_halaman", "antre", s_kandang, (-0.6, -20.8, 1.7), (3.0, -17.7, 0.4), 52)
+shot("11b_menuju_gerbang", "masuk", s_kandang, (1.6, -20.6, 1.7), (5.2, -17.65, 0.4), 52)
+shot("11c_masuk_berbaris", "dalam_kandang", s_kandang, (4.4, -20.9, 2.3), (7.0, -17.8, 0.35), 52)
+shot("12a_lastri_kaget", "kaget", s_kaget, (3.4, -22.6, 1.7), (4.6, -19.9, 0.85), 48)
+shot("12b_lastri_tertawa_besar", "tertawa_besar", s_kaget, (3.2, -22.8, 1.7), (4.6, -19.9, 0.85), 48)
+shot("13a_sejak_hari_itu_teras", "menunggu", s_penutup, (1.8, -24.6, 1.8), (4.4, -20.6, 0.7), 52)
+shot("13b_bebek_pulang_halaman", "lewat_sore", s_penutup, (1.2, -22.8, 1.9), (4.8, -19.2, 0.5), 52)
+shot("13c_penutup_rumah_sore", "penutup_atas", s_penutup, (2.6, -25.6, 3.2), (5.6, -19.6, 0.4), 48)
 
 def timeline():
     tj = os.path.join(BASE, "timeline.json")
@@ -666,33 +689,32 @@ def T(nama, frac=0.0):
 # melambat saat heran/mengikuti, berhenti di 08, membelok-main air-
 # kandang, diam di dalam. Penutup 13 = lompatan waktu "sejak hari itu".
 _S_KEYS = [
-    (T("01a_sawah_gembala_sore"), 0.0),
-    (T("01c_bebek_baris_cu", 1), 3.2),
-    (T("02b_daun_singkong_cu", 1), 4.4),
-    (T("03b_riak_saluran_cu", 1), 5.6),
-    (T("04b_lastri_tertawa", 1), 6.6),
-    (T("05b_wiryo_diam_lastri_tanya", 1), 7.1),
+    (T("01a_sawah_gembala_sore"), 7.0),
+    (T("01c_bebek_baris_cu", 1), 10.2),
+    (T("02b_daun_singkong_cu", 1), 12.9),
+    (T("03b_riak_saluran_cu", 1), 14.9),
+    (T("04b_lastri_tertawa", 1), S_BERHENTI),
     (T("06b_lastri_mengintip", 1), S_BERHENTI),
     (T("08b_bebek_tua_menoleh_anjing", 1), S_BERHENTI),
-    (T("08c_rombongan_memutar_belakang", 1), 9.1),
-    (T("09a_bebek_main_air", 1), 10.3),
-    (T("09b_bebek_berenang_riak_orbit", 1), 11.4),
-    (T("09c_bebek_naik_pematang", 1), 12.9),
-    (T("10a_menyeberang_saluran_selatan", 1), 15.0),
-    (T("10b_setapak_aspal_selatan", 1), 17.2),
-    (T("10c_kandang_seng_bambu_cu", 1), 19.2),
-    (T("11a_antre_halaman", 1), 21.4),
-    (T("11b_menuju_gerbang", 1), 23.8),
-    (T("11c_masuk_berbaris", 1), 26.0),
-    (T("12a_lastri_kaget", 1), 27.8),
+    (T("08c_rombongan_memutar_belakang", 1), 17.6),
+    (T("09a_bebek_main_air", 1), 19.5),
+    (T("09b_bebek_berenang_riak_orbit", 1), 20.9),
+    (T("09c_bebek_naik_pematang", 1), 22.7),
+    (T("10a_menyeberang_saluran_selatan", 1), 25.0),
+    (T("10b_setapak_aspal_selatan", 1), 27.3),
+    (T("10c_kandang_seng_bambu_cu", 1), 29.6),
+    (T("11a_antre_halaman", 1), 31.9),
+    (T("11b_menuju_gerbang", 1), 34.2),
+    (T("11c_masuk_berbaris", 1), 36.9),
+    (T("12a_lastri_kaget", 1), 37.8),
     (T("12b_lastri_tertawa_besar", 1), JALUR_BEBEK.total),
 ]
 _s_bebek = pchip(_S_KEYS)
 _S13_KEYS = [
-    (T("13a_sejak_hari_itu_teras"), 23.0),
-    (T("13a_sejak_hari_itu_teras", 1), 25.6),
-    (T("13b_bebek_pulang_halaman", 1), 28.1),
-    (T("13c_penutup_rumah_sore", 1), JALUR_BEBEK.total),
+    (T("13a_sejak_hari_itu_teras"), 29.8),
+    (T("13a_sejak_hari_itu_teras", 1), 32.3),
+    (T("13b_bebek_pulang_halaman", 1), 35.3),
+    (T("13c_penutup_rumah_sore", 1), 37.9),
 ]
 _s_bebek13 = pchip(_S13_KEYS)
 T13 = T("13a_sejak_hari_itu_teras")
@@ -702,56 +724,61 @@ def s_pemimpin(tg):
 
 # jarak antar bebek memampat saat berhenti/antre/masuk (tidak tumpang tindih)
 _JARAK_KEYS = [
-    (T("01a_sawah_gembala_sore"), 0.82),
-    (T("07a_anjing_tidur_aspal"), 0.82),
-    (T("08b_bebek_tua_menoleh_anjing", 1), 0.70),
-    (T("09c_bebek_naik_pematang", 1), 0.76),
-    (T("11c_masuk_berbaris", 1), 0.64),
-    (T("12b_lastri_tertawa_besar", 1), 0.64),
+    (T("01a_sawah_gembala_sore"), 0.94),
+    (T("07a_anjing_tidur_aspal"), 0.94),
+    (T("08b_bebek_tua_menoleh_anjing", 1), 0.96),
+    (T("09c_bebek_naik_pematang", 1), 0.94),
+    (T("11c_masuk_berbaris", 1), 0.90),
+    (T("12b_lastri_tertawa_besar", 1), 0.90),
 ]
 _jarak = pchip(_JARAK_KEYS)
 def jarak_bebek(tg):
-    return 0.82 if tg >= T13 else _jarak(tg)
+    return 0.92 if tg >= T13 else _jarak(tg)
 
 # Lastri + Wiryo mengikuti rombongan: pematang timur kering ke selatan,
 # lalu setapak selatan menyeberang aspal (di selatan anjing) ke halaman
 # kandang samping rumah Lastri. Posisi fungsi waktu absolut kontinu.
 JALUR_LASTRI = Jalur([
-    (-8.72, -12.4, 0.10), (-8.72, -17.7, 0.10),
-    (0.0, -17.95, 0.02), (4.55, -18.6, 0.02),
+    (-8.45, -11.2, 0.10), (-8.45, -16.9, 0.10),
+    (-6.5, -19.05, 0.02), (0.0, -19.15, 0.02),
+    (3.2, -19.35, 0.02), (5.05, -19.55, 0.02),
 ])
 _LASTRI_KEYS = [
     (T("01a_sawah_gembala_sore"), 0.0),
     (T("04b_lastri_tertawa", 1), 0.0),
-    (T("06b_lastri_mengintip", 1), 2.0),
-    (T("08c_rombongan_memutar_belakang", 1), 3.6),
-    (T("09c_bebek_naik_pematang", 1), 5.8),
-    (T("10b_setapak_aspal_selatan", 1), 8.6),
-    (T("11c_masuk_berbaris", 1), 12.2),
-    (T("12a_lastri_kaget", 1), 14.6),
+    (T("06a_lastri_mengikuti"), 0.2),
+    (T("06b_lastri_mengintip", 1), 2.6),
+    (T("08c_rombongan_memutar_belakang", 1), 7.9),
+    (T("09c_bebek_naik_pematang", 1), 10.4),
+    (T("10b_setapak_aspal_selatan", 1), 11.6),
+    (T("11c_masuk_berbaris", 1), 14.2),
+    (T("12a_lastri_kaget", 1), 17.8),
     (T("12b_lastri_tertawa_besar", 1), JALUR_LASTRI.total),
 ]
 _s_lastri = pchip(_LASTRI_KEYS)
 JALUR_WIRYO = Jalur([
-    (-8.85, -13.6, 0.10), (-8.85, -17.7, 0.10),
-    (0.0, -18.15, 0.02), (4.2, -19.4, 0.02),
+    (-8.55, -12.75, 0.10), (-8.55, -18.4, 0.10),
+    (-6.0, -20.35, 0.02), (0.0, -20.5, 0.02), (3.65, -20.35, 0.02),
 ])
 _WIRYO_KEYS = [
     (T("01a_sawah_gembala_sore"), 0.0),
-    (T("06b_lastri_mengintip", 1), 0.0),
-    (T("08c_rombongan_memutar_belakang", 1), 1.6),
-    (T("09c_bebek_naik_pematang", 1), 3.8),
-    (T("10b_setapak_aspal_selatan", 1), 6.6),
-    (T("11c_masuk_berbaris", 1), 10.2),
+    (T("05b_wiryo_diam_lastri_tanya", 1), 0.0),
+    (T("06b_lastri_mengintip", 1), 1.4),
+    (T("08c_rombongan_memutar_belakang", 1), 4.6),
+    (T("09c_bebek_naik_pematang", 1), 6.9),
+    (T("10b_setapak_aspal_selatan", 1), 9.6),
+    (T("11c_masuk_berbaris", 1), 12.6),
+    (T("12a_lastri_kaget", 1), 16.0),
     (T("12b_lastri_tertawa_besar", 1), JALUR_WIRYO.total),
 ]
 _s_wiryo = pchip(_WIRYO_KEYS)
-_WIRYO_X_KEYS = [   # menepi ke rumput timur saat Lastri melewatinya
+_WIRYO_X_KEYS = [   # menepi jauh ke timur saat Lastri melewatinya (>=1,35 m)
     (T("01a_sawah_gembala_sore"), 0.0),
-    (T("06a_lastri_mengikuti", 0.4), 0.0),
-    (T("06a_lastri_mengikuti", 0.8), 0.53),
-    (T("07b_pilihan_jalan_pintas", 1), 0.53),
-    (T("08c_rombongan_memutar_belakang", 1), 0.0),
+    (T("05b_wiryo_diam_lastri_tanya", 1), 0.0),
+    (T("06a_lastri_mengikuti", 0.45), 1.35),
+    (T("08c_rombongan_memutar_belakang", 1), 1.35),
+    (T("09c_bebek_naik_pematang", 1), 0.0),
+    (T("10b_setapak_aspal_selatan", 1), 0.0),
     (T("12b_lastri_tertawa_besar", 1), 0.0),
 ]
 _x_wiryo = pchip(_WIRYO_X_KEYS)
@@ -765,9 +792,12 @@ for i in range(8):
     r = bpy.data.objects[f"bebek_{i+1:02d}"]
     r.rotation_mode = 'QUATERNION'
     anak = {c.name.split('.')[0]: c for c in r.children}
+    sayap = [c for c in r.children if c.name.startswith("bebek_sayap")]
     BESEK.append((r, anak["bebek_kepala"], tuple(anak["bebek_kepala"].location),
-                  anak["bebek_kaki_kiri"], anak["bebek_kaki_kanan"]))
+                  anak["bebek_kaki_kiri"], anak["bebek_kaki_kanan"], sayap))
 KEPALA_TUA_YAW = [0.0]   # diisi gerak() shot menoleh (derajat ke timur/anjing)
+KEPAK_SAYAP = [0.0]      # diisi gerak(): 0..1 kepak sayap rombongan
+LEWATI_RIAK = [False]    # mode cek jarak: riak tidak perlu dihitung
 POS_BEBEK = [(0.0, 0.0)] * 8
 DI_AIR = [False] * 8
 
@@ -776,13 +806,13 @@ def bebek_update(tg):
     v_lead = _turunan(s_pemimpin, tg)
     jarak = jarak_bebek(tg)
     pusat_riak = []
-    for i, (r, kepala_b, kepala_base, kaki_l, kaki_r) in enumerate(BESEK):
+    for i, (r, kepala_b, kepala_base, kaki_l, kaki_r, sayap_b) in enumerate(BESEK):
         s_i = s_lead - i * jarak
         (x, y, z), heading = JALUR_BEBEK.pos(s_i)
         # selang-seling lateral kecil seperti baris still (tidak tumpang tindih)
-        lat = 0.07 if i % 2 else -0.05
-        if s_i > JALUR_BEBEK.cum[12]:
-            lat *= 0.4    # antre gerbang lebih rapat ke tengah
+        lat = 0.11 if i % 2 else -0.09
+        if s_i > JALUR_BEBEK.cum[16]:
+            lat *= 0.35   # antre gerbang lebih rapat ke tengah, tidak kena pagar
         a = math.radians(heading)
         x += lat * math.cos(a); y += lat * math.sin(a)
         di_air = S_AIR0 + 0.35 < s_i < S_AIR1 - 0.35
@@ -790,17 +820,17 @@ def bebek_update(tg):
         POS_BEBEK[i] = (x, y)
         # fase langkah dari jarak tempuh: stride cocok kecepatan,
         # tidak berlari, tidak mengulang titik yang sama
-        fase = math.pi * s_i / 0.25
-        amp = min(1.0, abs(v_lead) / 0.45)
+        fase = math.pi * s_i / 0.28
+        amp = min(1.0, abs(v_lead) / 0.50)
         if di_air:
             amp *= 0.18   # kaki mengayuh pelan di bawah air
-        ayun = math.radians(30) * math.sin(fase) * amp
+        ayun = math.radians(42) * math.sin(fase) * amp
         kaki_l.rotation_euler = (ayun, 0, 0)
         kaki_r.rotation_euler = (-ayun, 0, 0)
         # badan goyang wajar (roll) + angguk kecil; mengapung naik-turun
-        roll = math.sin(fase) * 0.055 * amp
-        pitch = math.sin(fase * 2) * 0.02 * amp
-        bob = abs(math.cos(fase)) * 0.008 * amp
+        roll = math.sin(fase) * 0.095 * amp
+        pitch = math.sin(fase * 2) * 0.038 * amp
+        bob = abs(math.cos(fase)) * 0.017 * amp
         if di_air:
             bob += math.sin(tg * 2.2 + i * 1.7) * 0.012
             roll += math.sin(tg * 1.9 + i * 2.3) * 0.03
@@ -813,24 +843,33 @@ def bebek_update(tg):
         # air/tepi; pemimpin menoleh ke anjing jalan depan di 08b
         celup = 0.0
         if di_air or S_AIR0 - 0.4 < s_i < S_AIR1 + 0.4:
-            cyc = (tg * 0.42 + i * 0.37) % 1.0
+            cyc = (tg * 0.62 + i * 0.37) % 1.0
             celup = bump(cyc, 0.5, 0.34)
-        yaw = math.sin(tg * 0.8 + i * 2.1) * 7
+        elif abs(v_lead) < 0.08:
+            # menunggu/berhenti: mematuk tanah + menoleh, tidak diam membeku
+            cyc = (tg * 0.55 + i * 0.43) % 1.0
+            celup = bump(cyc, 0.5, 0.30) * 0.85
+        yaw = math.sin(tg * 1.35 + i * 2.1) * 13
         if i == 0:
             yaw += KEPALA_TUA_YAW[0]
         kepala_b.rotation_euler = (
-            math.radians(6 * math.sin(fase + i) * amp + 40 * celup),
+            math.radians(11 * math.sin(fase + i) * amp + 44 * celup),
             0, math.radians(yaw))
         kepala_b.location = (kepala_base[0],
-                             kepala_base[1] - 0.02 * math.sin(fase) * amp
-                             - 0.05 * celup,
-                             kepala_base[2] - 0.10 * celup)
+                             kepala_base[1] - 0.035 * math.sin(fase) * amp
+                             - 0.06 * celup,
+                             kepala_base[2] - 0.12 * celup)
+        kepak = KEPAK_SAYAP[0] * bump((tg * 0.5 + i * 0.21) % 1.0, 0.5, 0.32)
+        for sw in sayap_b:
+            sisi = 1 if sw.location.x > 0 else -1
+            sw.rotation_euler = (0, sisi * kepak * 0.30 * math.sin(tg * 13 + i), 0)
         if di_air:
             pusat_riak.append((x, y, 0.85 + 0.7 * celup,
                                math.sin(a) * v_lead, -math.cos(a) * v_lead))
     # riak arus menghantam batu saluran (shot saluran + latar)
     pusat_riak.append((-10.25, -14.0, 0.55, 0.0, -0.16))
-    riak_asli_update(tg, pusat_riak)
+    if not LEWATI_RIAK[0]:
+        riak_asli_update(tg, pusat_riak)
     # cipratan di sekitar bebek yang menunduk minum/main air
     air_idx = [i for i in range(8) if DI_AIR[i]]
     for j, o in enumerate(CIPRATAN):
@@ -846,7 +885,7 @@ def bebek_update(tg):
         o.location = (x + rad * math.cos(ang), y + rad * math.sin(ang) - 0.18,
                       PERMUKAAN_AIR + 0.02 + 0.16 * math.sin(cyc * math.pi))
         sk = 1.0 - 0.55 * cyc
-        o.scale = (0.014 * sk, 0.014 * sk, 0.02 * sk)
+        o.scale = (0.008 * sk, 0.008 * sk, 0.012 * sk)
 
 # ---------- anjing tidur: napas + telinga gerak kecil ----------
 ANJING = bpy.data.objects["anjing_kampung"]
@@ -861,54 +900,57 @@ _anjing_telinga = [(c, tuple(c.rotation_euler))
 _anjing_kepala = [c for c in ANJING.children
                   if c.name.startswith("anjing_kepala")][0]
 
+_anjing_ekor = [c for c in ANJING.children if c.name.startswith("anjing_ekor")]
 def anjing_update(tg):
-    napas_a = math.sin(tg * 1.55)          # napas tidur pelan
-    _anjing_badan.scale = (_anjing_badan_base[0] * (1 + 0.018 * napas_a),
+    napas_a = math.sin(tg * 2.1)           # napas tidur terbaca
+    _anjing_badan.scale = (_anjing_badan_base[0] * (1 + 0.030 * napas_a),
                            _anjing_badan_base[1],
-                           _anjing_badan_base[2] * (1 + 0.045 * napas_a))
-    _anjing_kepala.rotation_euler = (math.sin(tg * 1.55 + 0.4) * 0.02, 0,
-                                     math.sin(tg * 0.31) * 0.03)
+                           _anjing_badan_base[2] * (1 + 0.075 * napas_a))
+    _anjing_kepala.rotation_euler = (math.sin(tg * 2.1 + 0.4) * 0.035, 0,
+                                     math.sin(tg * 0.5) * 0.05)
+    for ek in _anjing_ekor:   # ekor mengibas pelan dalam tidur
+        ek.rotation_euler = (0, 0, math.sin(tg * 2.6) * 0.22)
     for k, (o, base) in enumerate(_anjing_telinga):
         # kedutan telinga sesekali (envelope sempit berkala)
-        kedut = bump((tg * 0.14 + k * 0.47) % 1.0, 0.5, 0.10)
-        o.rotation_euler = (base[0] + math.sin(tg * 26 + k) * 0.16 * kedut,
+        kedut = bump((tg * 0.22 + k * 0.47) % 1.0, 0.5, 0.12)
+        o.rotation_euler = (base[0] + math.sin(tg * 30 + k) * 0.26 * kedut,
                             base[1], base[2])
 
 # ---------- manusia: jalan santai kontinu, fase dari jarak ----------
 def manusia_pose(r, s, v, tg):
     """Pose dasar berdiri/jalan; gestur ditimpa gerak() sesudahnya.
-    Cadence = v/stride 0,34 m (~0,9 langkah/dtk saat v 0,31).
+    Cadence = v/stride 0,27 m (~1,6 langkah/dtk saat v 0,43, lugas).
     Gerak luwes gaya pepaya Asal Mula (Yang Mulia 19 Des 20:15 WIB,
     prinsip gerak_* gaya_asalmula.py): lengan berayun berlawanan kaki,
     badan condong + bob, kepala bergoyang dengan jeda; diam pun hidup
     (napas + goyang halus). Pivot lengan tetap di bahu menyatu."""
     G.pose_berdiri(r); d = G._parts(r)
-    amp = min(1.0, abs(v) / 0.31)
+    amp = min(1.0, abs(v) / 0.42)
     if amp > 0.03:
-        ph = math.pi * s / 0.34
+        ph = math.pi * s / 0.27
         fase, kos = math.sin(ph), math.cos(ph)
-        d["kaki_kiri"].rotation_euler = (math.radians(30 * fase * amp), 0, 0)
-        d["kaki_kanan"].rotation_euler = (math.radians(-30 * fase * amp), 0, 0)
-        d["lengan_kiri"].rotation_euler = (math.radians(-26 * fase * amp), 0, math.radians(7))
-        d["lengan_kanan"].rotation_euler = (math.radians(26 * fase * amp), 0, math.radians(-7))
-        d["badan"].location = (0, 0, 0.55 + (0.028 * abs(kos) - 0.010) * amp)
-        d["badan"].rotation_euler = (math.radians(6 * amp), 0,
-                                     math.radians(3.5 * fase * amp))
+        d["kaki_kiri"].rotation_euler = (math.radians(42 * fase * amp), 0, 0)
+        d["kaki_kanan"].rotation_euler = (math.radians(-42 * fase * amp), 0, 0)
+        d["lengan_kiri"].rotation_euler = (math.radians(-38 * fase * amp), 0, math.radians(9))
+        d["lengan_kanan"].rotation_euler = (math.radians(38 * fase * amp), 0, math.radians(-9))
+        d["badan"].location = (0, 0, 0.55 + (0.048 * abs(kos) - 0.016) * amp)
+        d["badan"].rotation_euler = (math.radians(9 * amp), 0,
+                                     math.radians(6 * fase * amp))
         d["kepala"].rotation_euler = (
-            math.radians(-3 * amp + 3 * math.sin(ph - 0.7) * amp), 0,
-            math.radians(-4.5 * fase * amp))
+            math.radians(-4 * amp + 5 * math.sin(ph - 0.7) * amp), 0,
+            math.radians(-7.5 * fase * amp))
     else:  # diam hidup: napas, goyang halus, lengan ikut bernapas
-        napas_ = math.sin(tg * 2 * math.pi * 0.28)
-        d["badan"].location = (0, 0, 0.55 + 0.008 * napas_)
-        d["badan"].scale = (1 + 0.012 * napas_, 1 + 0.012 * napas_,
-                            1 - 0.010 * napas_)
-        d["badan"].rotation_euler = (0, 0, math.radians(1.6 * math.sin(tg * 0.9)))
+        napas_ = math.sin(tg * 2 * math.pi * 0.42)
+        d["badan"].location = (0, 0, 0.55 + 0.015 * napas_)
+        d["badan"].scale = (1 + 0.020 * napas_, 1 + 0.020 * napas_,
+                            1 - 0.016 * napas_)
+        d["badan"].rotation_euler = (0, 0, math.radians(3.2 * math.sin(tg * 1.5)))
         d["kepala"].rotation_euler = (
-            math.radians(2.5 * math.sin(tg * 0.7 + 1.0)), 0,
-            math.radians(4.0 * math.sin(tg * 0.55)))
-        ayun = math.sin(tg * 2 * math.pi * 0.28 + 0.6)
-        d["lengan_kiri"].rotation_euler = (math.radians(5 * ayun), 0, math.radians(4))
-        d["lengan_kanan"].rotation_euler = (math.radians(-5 * ayun), 0, math.radians(-4))
+            math.radians(4.5 * math.sin(tg * 1.15 + 1.0)), 0,
+            math.radians(7.5 * math.sin(tg * 0.95)))
+        ayun = math.sin(tg * 2 * math.pi * 0.42 + 0.6)
+        d["lengan_kiri"].rotation_euler = (math.radians(10 * ayun), 0, math.radians(6))
+        d["lengan_kanan"].rotation_euler = (math.radians(-10 * ayun), 0, math.radians(-6))
     return amp
 
 def manusia_update(tg):
@@ -916,7 +958,7 @@ def manusia_update(tg):
     lastri, wiryo = root("lastri"), root("wiryo")
     if tg >= T13:   # sejak hari itu: Lastri menunggu teras rumahnya
         lastri.location = (4.95, -21.6, 0.02)
-        wiryo.location = (4.6, -19.6, 0.02)
+        wiryo.location = (3.35, -20.25, 0.02)
         manusia_pose(lastri, 0.0, 0.0, tg)
         manusia_pose(wiryo, 0.0, 0.0, tg)
         return 0.0, 0.0
@@ -926,7 +968,7 @@ def manusia_update(tg):
     (x_w, y_w, z_w), head_w = JALUR_WIRYO.pos(s_w)
     geser = _x_wiryo(tg)   # Wiryo menepi memberi jalan di pematang
     lastri.location = (x_l, y_l, z_l)
-    wiryo.location = (x_w + geser, y_w, z_w - 0.10 * _ss(geser / 0.53))
+    wiryo.location = (x_w + geser, y_w, z_w - 0.10 * _ss(geser / 1.35))
     amp_l = manusia_pose(lastri, s_l, v_l, tg)
     amp_w = manusia_pose(wiryo, s_w, v_w, tg)
     # arah hadap jalan mengikuti jalur; diam menonton diatur gerak()
@@ -939,34 +981,34 @@ def manusia_update(tg):
 # ---------- hidup global per frame ----------
 def hidup(tg):
     if ARUS:
-        ARUS.inputs["Location"].default_value = (0.0, tg * 0.55, 0.0)
+        ARUS.inputs["Location"].default_value = (0.0, tg * 0.85, 0.0)
     for o, x0, y0, v in BUSA:
         y = ((y0 - tg * v + 20) % 20) - 20
         o.location = (x0 + math.sin(tg * 1.7 + y0) * 0.05, y,
                       0.065 + math.sin(tg * 3.1 + y0 * 2) * 0.003)
     for o, base, x, y in PADI:
-        g = math.sin(tg * 1.9 + x * 0.55 + y * 0.38) * 0.045 \
-            + math.sin(tg * 3.7 + x * 1.3) * 0.016
+        g = math.sin(tg * 2.7 + x * 0.55 + y * 0.38) * 0.068 \
+            + math.sin(tg * 5.1 + x * 1.3) * 0.024
         o.rotation_euler = (base[0] + g, base[1] + g * 0.6, base[2])
     for o, base, x, y in RUMPUT:
-        g = math.sin(tg * 2.3 + x * 0.9 + y * 0.7) * 0.030 \
-            + math.sin(tg * 4.1 + x * 1.7) * 0.010
+        g = math.sin(tg * 3.2 + x * 0.9 + y * 0.7) * 0.046 \
+            + math.sin(tg * 5.6 + x * 1.7) * 0.016
         o.rotation_euler = (base[0] + g, base[1] + g * 0.6, base[2])
     for i, (o, base, x, y) in enumerate(PISANG_DAUN):
-        g = math.sin(tg * 1.6 + i * 0.83 + x * 0.4 + y * 0.3) * 0.016 \
-            + math.sin(tg * 2.9 + i * 1.71) * 0.007
+        g = math.sin(tg * 2.3 + i * 0.83 + x * 0.4 + y * 0.3) * 0.026 \
+            + math.sin(tg * 4.0 + i * 1.71) * 0.012
         o.rotation_euler = (base[0] + g, base[1] + g * 0.7, base[2])
     if SINGKONG_DAUN:   # daun menjari bergoyang halus sepoi-sepoi
         SINGKONG_DAUN.rotation_euler = (
-            math.sin(tg * 1.45) * 0.008 + math.sin(tg * 2.7) * 0.003,
-            math.sin(tg * 1.15 + 1.2) * 0.008, 0)
+            math.sin(tg * 2.1) * 0.014 + math.sin(tg * 3.8) * 0.006,
+            math.sin(tg * 1.7 + 1.2) * 0.014, 0)
     if BERINGIN_KANOPI:
         BERINGIN_KANOPI.rotation_euler = (math.sin(tg * 0.9) * 0.006,
                                           math.sin(tg * 0.7 + 1) * 0.006, 0)
     for r, x0 in AWAN:
-        r.location.x = -40 + ((x0 + 40 + tg * 0.55) % 84)
+        r.location.x = -40 + ((x0 + 40 + tg * 0.9) % 84)
     for i, o in enumerate(DAUN):
-        jatuh = (tg * 0.16 + i * 0.31) % 1.0
+        jatuh = (tg * 0.24 + i * 0.31) % 1.0
         o.location = (-9.6 + math.sin(tg * 1.8 + i * 2.4) * 1.1 + i * 0.3,
                       -12.5 + math.cos(tg * 1.2 + i) * 1.4 + jatuh * 1.2,
                       2.7 - jatuh * 2.55)
@@ -978,7 +1020,7 @@ def hidup(tg):
                        cy + math.cos(tg * 0.41 + i * 1.7) * 1.8,
                        cz + math.sin(tg * 1.9 + i) * 0.22)
         kr.rotation_euler = (0, 0, math.sin(tg * 0.53 + i * 2.4) * 0.9)
-        kepak = math.sin(tg * 17 + i * 2.0) * 0.85
+        kepak = math.sin(tg * 22 + i * 2.0) * 0.95
         for o, sx in sayap:
             o.rotation_euler = (0, kepak * sx, 0)
     for i, (o, base, bs) in enumerate(KUNANG):
@@ -992,18 +1034,27 @@ def hidup(tg):
                            7.5 + math.sin(tg * 1.1) * 0.4)
         BURUNG.rotation_euler = (0, 0, math.radians(-90))
     for i, (o, base) in enumerate(SAYAP_BASE):
-        flap = math.sin(tg * 9 + i) * 0.45
+        flap = math.sin(tg * 12 + i) * 0.55
         o.rotation_euler = (base[0], base[1] + flap * (1 if i % 2 == 0 else -1), base[2])
 
 # ---------- ekspresi + gestur per shot (terbaca medium) ----------
 def gerak(jenis, t, u, nama, tg):
     lastri, wiryo = root("lastri"), root("wiryo")
     KEPALA_TUA_YAW[0] = 0.0
+    KEPAK_SAYAP[0] = 1.0 if jenis in ("membelok", "main_air", "naik_pematang") else 0.0
     # arah hadap dasar diam menonton = 3/4 ke kamera; saat berjalan
     # arah jalur dari manusia_update dipertahankan untuk jenis jalan
     if jenis not in ("mengikuti", "mengintip", "menyeberang", "setapak"):
-        lastri.rotation_euler = (0, 0, math.radians(26))
-        wiryo.rotation_euler = (0, 0, math.radians(22))
+        lastri.rotation_euler = (0, 0, math.radians(24))
+        wiryo.rotation_euler = (0, 0, math.radians(20))
+    if jenis == "wiryo_diam":
+        # kamera menyamping ~80 derajat: badan ikut berputar sebagian
+        yaw_k = 24 - 62 * _ss(min(1.0, u * 1.15))
+        lastri.rotation_euler = (0, 0, math.radians(yaw_k))
+        wiryo.rotation_euler = (0, 0, math.radians(yaw_k - 6))
+        # langkah kecil gelisah bertanya (jarak antar karakter tetap >=1,35 m)
+        lastri.location.x += math.sin(u * math.pi * 3) * 0.13
+        lastri.location.z += abs(math.sin(u * math.pi * 3)) * 0.035
     G.set_expr(lastri, "senyum"); G.set_expr(wiryo, "senyum")
     if jenis == "lastri_heran":
         # heran: alis naik mulut O, garuk kepala -> tangan ke mulut
@@ -1011,21 +1062,29 @@ def gerak(jenis, t, u, nama, tg):
         if u < 0.5:
             garuk_kepala(lastri, _ss(u * 3))
             kepala(lastri, tunduk=2, miring=13, toleh=-6)
+        elif u < 0.78:
+            tangan_mulut(lastri, bump(u, 0.64, 0.20))
+            kepala(lastri, tunduk=4, miring=-12, toleh=-8)
         else:
-            tangan_mulut(lastri, bump(u, 0.72, 0.26))
-            kepala(lastri, tunduk=4, miring=-10, toleh=-8)
+            tunjuk(lastri, _ss((u - 0.78) * 4.5))
+            kepala(lastri, tunduk=6, miring=8, toleh=-24)
         condong(lastri, 7 * bump(u, 0.55)); napas(lastri, t)
     elif jenis == "lastri_tertawa":
         if u < 0.72:
             tertawa_besar(lastri, t, bump(u, 0.36, 0.40))
-            kepala(lastri, tunduk=-9, miring=7 * math.sin(t * 5.0), toleh=-14)
+            kepala(lastri, tunduk=-9, miring=11 * math.sin(t * 7.2), toleh=-14)
         else:
             G.set_expr(lastri, "senyum"); tunjuk(lastri, _ss((u - 0.72) * 3.5))
             kepala(lastri, tunduk=6, toleh=-26)
     elif jenis == "wiryo_senyum":
+        lastri.rotation_euler = (0, 0, math.radians(48))
+        wiryo.rotation_euler = (0, 0, math.radians(44))
         # bahagia senyum lebar + blush, diam tidak menjawab, angguk pelan
         tangan_dada(wiryo, 0.55 + 0.45 * bump(u, 0.5))
-        kepala(wiryo, tunduk=5 + 9 * bump(u, 0.62), miring=6, toleh=-14)
+        kepala(wiryo, tunduk=5 + 11 * bump(u, 0.42, 0.20) + 11 * bump(u, 0.72, 0.20),
+               miring=7, toleh=-14)
+        lastri.location.x += math.sin(u * math.pi * 2) * 0.12
+        lastri.location.z += abs(math.sin(u * math.pi * 2)) * 0.03
         napas(wiryo, t, 0.7)
         G.set_expr(lastri, "kaget" if u < 0.45 else "senyum")
         kepala(lastri, tunduk=2, miring=-11, toleh=18)
@@ -1107,7 +1166,7 @@ def gerak(jenis, t, u, nama, tg):
     elif jenis in ("menyeberang", "setapak"):
         # mengikuti rombongan menyeberang saluran/aspal selatan anjing
         G.set_expr(lastri, "senyum")
-        tunjuk(lastri, bump(u, 0.5, 0.36) * 0.85)
+        tangan_dada(lastri, 0.5 + 0.5 * bump(u, 0.5, 0.36))
         kepala(lastri, tunduk=8, miring=-7, toleh=-20)
         kepala(wiryo, tunduk=6 + 8 * bump(u, 0.65), miring=5, toleh=-16)
     elif jenis in ("kandang_cu", "antre", "masuk", "dalam_kandang"):
@@ -1129,9 +1188,14 @@ def gerak(jenis, t, u, nama, tg):
         # frame bergetar +-0,3 dtk di kamera_anim (hanya momen ini)
         if u < 0.68:
             G.set_expr(lastri, "kaget")
-            tangan_mulut(lastri, _ss(u * 4))
-            kepala(lastri, tunduk=-10, miring=-8, toleh=-12)
-            condong(lastri, -9 * _ss(u * 3))
+            # lompat kaget kecil + dua tangan terangkat, lalu tangan ke mulut
+            lastri.location.z += bump(u, 0.20, 0.16) * 0.15
+            if u < 0.34:
+                angkat_dua_tangan(lastri, _ss(u * 5))
+            else:
+                tangan_mulut(lastri, _ss((u - 0.34) * 4))
+            kepala(lastri, tunduk=-12, miring=-10, toleh=-12)
+            condong(lastri, -12 * _ss(u * 3))
         else:
             G.set_expr(lastri, "senyum")
             tangan_dada(lastri, _ss((u - 0.68) * 3))
@@ -1140,11 +1204,11 @@ def gerak(jenis, t, u, nama, tg):
         kepala(wiryo, tunduk=5 + 9 * bump(u, 0.75), miring=6, toleh=-16)
     elif jenis == "tertawa_besar":
         tertawa_besar(lastri, t, 0.35 + 0.65 * bump(u, 0.45, 0.48))
-        kepala(lastri, tunduk=-9, miring=7 * math.sin(t * 5.0), toleh=-8)
+        kepala(lastri, tunduk=-9, miring=11 * math.sin(t * 7.2), toleh=-8)
         if 0.2 < u < 0.75:   # Wiryo ikut tertawa kecil
             k = bump(u, 0.48, 0.34)
             G.set_expr(wiryo, "tertawa"); angkat_tangan(wiryo, k)
-            kepala(wiryo, tunduk=-7 * k, miring=6 * math.sin(t * 4.6) * k, toleh=-12)
+            kepala(wiryo, tunduk=-7 * k, miring=9 * math.sin(t * 6.8) * k, toleh=-12)
             d = G._parts(wiryo)
             d["badan"].scale = (1 + 0.05 * k, 1 + 0.05 * k, 1 - 0.03 * k)
         else:
@@ -1173,68 +1237,126 @@ def gerak(jenis, t, u, nama, tg):
             tangan_dada(wiryo, 0.6)
         napas(wiryo, t, 0.7)
 
-# ---------- kamera kata pemicu ----------
-GETAR_KAGET = {"12a_lastri_kaget": 0.18}   # hanya momen kaget, +-0,3 dtk
+# ---------- kamera kata pemicu Bebek V2 ----------
+GETAR_KAGET = {"12a_lastri_kaget": 0.20}   # hanya momen kaget, +-0,45 dtk
+
+def _titik_bebek(i):
+    x, y = POS_BEBEK[i]
+    return Vector((x, y, 0.30))
+
+def _titik_manusia(nama):
+    lp = root(nama).location
+    return Vector((lp.x, lp.y, 0.85))
+
+def _campur(a, b, k):
+    return a.lerp(b, k)
+
+# jenis -> (anchor, sudut kamera derajat, jarak, tinggi kamera)
+# sudut 0 = kamera di selatan subjek, +90 = di timur, -90 = di barat.
+# Slide cepat: 22% pertama shot sudut menyapu 34 derajat + jarak
+# menyusut 1,30x -> 1,0x, sesudah itu hold (tracking subjek bergerak).
+# Orbit prop kecil: sudut menyapu 75-85 derajat sepanjang shot.
+_KAMERA = {
+    "bebek_cu":      ("bebek1", 55, 4.6, 3.60, "orbit"),
+    "singkong":      ("bebek0", 48, 5.2, 3.80, "slide"),
+    "singkong_cu":   ("bebek1", 48, 4.8, 3.60, "orbit"),
+    "saluran":       ("bebek0", 62, 3.4, 1.35, "slide"),
+    "saluran_orbit": ("bebek0", 92, 2.8, 1.15, "orbit"),
+    "lastri_heran":  ("lastri", 20, 3.6, 1.60, "slide"),
+    "lastri_tertawa": ("lastri", 20, 3.6, 1.60, "slide"),
+    "wiryo_senyum":  ("berdua", 18, 6.4, 1.90, "slide"),
+    "wiryo_diam":    ("berdua", -38, 6.4, 1.90, "samping"),
+    "mengikuti":     ("lastri", -52, 5.6, 1.95, "slide"),
+    "mengintip":     ("lastri", -48, 5.2, 1.85, "slide"),
+    "anjing":        ("anjing", 38, 3.0, 1.20, "orbit"),
+    "tua_berhenti":  ("bebek0", 36, 3.0, 1.25, "slide"),
+    "tua_menoleh":   ("bebek0", 96, 2.9, 1.20, "orbit"),
+    "membelok":      ("bebek2", 52, 4.3, 1.70, "slide"),
+    "main_air":      ("bebek1", 24, 3.8, 1.45, "slide"),
+    "minum_orbit":   ("bebek0", -18, 3.1, 1.30, "orbit"),
+    "naik_pematang": ("bebek0", -48, 5.2, 1.90, "slide"),
+    "menyeberang":   ("bebek0", 35, 7.0, 2.10, "slide"),
+    "setapak":       ("bebek0", 35, 7.2, 2.10, "slide"),
+    "antre":         ("bebek0", -30, 5.0, 2.00, "slide"),
+    "masuk":         ("bebek0", -30, 4.8, 2.00, "slide"),
+    "dalam_kandang": ("bebek0", -58, 3.4, 2.30, "slide"),
+    "kaget":         ("berdua_lastri", 16, 5.4, 1.75, "slide"),
+    "tertawa_besar": ("berdua_lastri", 16, 5.4, 1.75, "slide"),
+}
 
 def kamera_anim(jenis, u, loc, target, lens, nama, tg, dur):
-    loc, target = Vector(loc), Vector(target)
-    if jenis in ("kaget", "tertawa_besar"):
-        lp = root("lastri").location
-        target = Vector((lp.x + 0.6, lp.y + 0.2, 0.85))
-        skala = 1.14 - 0.14 * _ss(min(1.0, u * 1.6))
-        pos = target + Vector((0.4 * skala, -4.2 * skala, 1.05))
-    elif jenis == "bebek_cu":
-        # CU baris bebek mengikuti pemimpin, antrean terlihat di belakang
-        (lx, ly), _h = POS_BEBEK[0], None
-        skala = 1.16 - 0.16 * _ss(min(1.0, u * 1.6))
-        pos = Vector((lx + 2.8 * skala, ly - 3.4 * skala, 2.6))
-        target = Vector((lx - 0.2, ly + 0.55, 0.28))
-    elif jenis in ("saluran_orbit", "anjing_orbit", "minum_orbit"):
-        ang = (u - 0.5) * math.radians(52)   # prop kecil dikitari
-        rel = loc - target
-        ca, sa = math.cos(ang), math.sin(ang)
-        pos = target + Vector((rel.x * ca - rel.y * sa,
-                               rel.x * sa + rel.y * ca, rel.z))
-        pos = pos.lerp(loc, 0.25)
+    if nama == "01a_sawah_gembala_sore":
+        anchor, sudut, jarak, tinggi, mode = _titik_bebek(2), 42, 5.6, 4.60, "slide"
+    elif nama == "01b_bebek_keluar_petak":
+        anchor, sudut, jarak, tinggi, mode = _titik_bebek(0), 42, 5.2, 4.20, "slide"
+    elif jenis == "pilihan":
+        # perbandingan Bebek V2: bebek tua CU -> slide cepat ke anjing
+        # tidur di aspal jalan depan -> hold anjing besar di frame
+        k = _ss((u - 0.14) / 0.24)
+        anchor = _campur(_titik_bebek(0), Vector((0.0, -14.2, 0.30)), k)
+        sudut, jarak, tinggi, mode = 34, 3.6, 1.60, "slide"
     elif jenis == "kandang_cu":
-        # slide CU atap seng gelombang berkarat -> pagar bambu beruas
-        e = _ss(u)
-        pos = loc.lerp(Vector((3.4, -20.9, 1.35)), e)
-        target = target.lerp(Vector((6.6, -17.55, 0.40)), e)
+        # bebek besar foreground, kandang seng/bambu tujuan di belakangnya
+        anchor = _titik_bebek(0)
+        sudut, jarak, tinggi, mode = -30, 6.8, 2.70, "slide"
+    elif jenis == "menunggu":
+        # Lastri teras besar + rombongan pulang di halaman belakangnya
+        anchor = _campur(_titik_manusia("lastri"), _titik_bebek(0), 0.38)
+        sudut, jarak, tinggi, mode = -28, 6.5, 2.10, "slide"
+    elif jenis == "lewat_sore":
+        anchor = _campur(_titik_bebek(0), _titik_manusia("lastri"), 0.34)
+        sudut, jarak, tinggi, mode = -40, 6.5, 2.20, "slide"
     elif jenis == "penutup_atas":
-        # lanskap sore: zoom out dari atas
+        # lanskap sore zoom-out dari atas, manusia+bebek tetap besar
+        anchor = Vector((5.5, -19.7, 0.45))
         e = _ss(u)
-        pos = loc + Vector((-1.0 * e, -2.5 * e, 2.2 * e))
-        target = target.lerp(Vector((6.8, -18.2, 0.0)), e)
-    elif jenis in ("rombongan", "mengikuti", "antre", "masuk", "lewat_sore", "pilihan", "menyeberang", "setapak"):
-        # steady shot jalan: rombongan/karakter melewati frame
-        pos = loc + Vector((0, 0, 0.06 * _ss(min(1.0, u * 1.5))))
-    elif jenis in ("wiryo_diam", "tertawa_besar"):
-        # tak ada objek disebut: kamera menyamping pelan lalu berhenti
-        ang = (u - 0.5) * math.radians(20) * _ss(min(1.0, u * 1.4))
-        rel = loc - target
-        ca, sa = math.cos(ang), math.sin(ang)
-        pos = target + Vector((rel.x * ca - rel.y * sa,
-                               rel.x * sa + rel.y * ca, rel.z))
+        sudut, jarak, tinggi, mode = -26, 5.0 + 2.0 * e, 2.1 + 1.5 * e, "hold"
     else:
-        # objek disebut: langsung CU, slide cepat lalu hold
-        arah = target - loc; arah.normalize()
-        e = 1 - (1 - min(1.0, u * 1.6)) ** 3
-        sisi = Vector((-arah.y, arah.x, 0)) * (0.5 * (1 - e))
-        pos = loc - arah * (0.9 * (1 - e)) + sisi + Vector((0, 0, 0.25 * (1 - e)))
+        kunci, sudut, jarak, tinggi, mode = _KAMERA[jenis]
+        if kunci.startswith("bebek"):
+            anchor = _titik_bebek(int(kunci[-1]))
+        elif kunci == "lastri":
+            anchor = _titik_manusia("lastri")
+        elif kunci == "anjing":
+            anchor = Vector((0.0, -14.2, 0.30))
+        elif kunci == "berdua":
+            anchor = _campur(_titik_manusia("lastri"),
+                             _titik_manusia("wiryo"), 0.5)
+        else:   # berdua_lastri: Lastri dominan, Wiryo tetap masuk frame
+            anchor = _campur(_titik_manusia("lastri"),
+                             _titik_manusia("wiryo"), 0.36)
+    if mode == "orbit":        # prop kecil dikitari ~80 derajat
+        e = _ss(u)
+        sudut_now = sudut - 80 * (1 - e)
+        jarak_now = jarak * (1.16 - 0.16 * e)
+    elif mode == "samping":    # tanpa objek: menyamping ~84 derajat lalu hold
+        e = _ss(min(1.0, u * 1.15))
+        sudut_now = sudut - 60 * (1 - e)
+        jarak_now = jarak * (1.14 - 0.14 * e)
+    elif mode == "slide":      # slide cepat 22% pertama lalu hold/tracking
+        e = 1 - (1 - min(1.0, u / 0.22)) ** 3
+        sudut_now = sudut - 34 * (1 - e)
+        jarak_now = jarak * (1.30 - 0.30 * e)
+    else:
+        sudut_now, jarak_now = sudut, jarak
+    a = math.radians(sudut_now)
+    pos = anchor + Vector((math.sin(a) * jarak_now,
+                           -math.cos(a) * jarak_now, 0))
+    pos.z = tinggi
+    target = anchor
     if nama in GETAR_KAGET:
         dt = (u - GETAR_KAGET[nama]) * dur
-        if abs(dt) < 0.16:
-            env = (1 - abs(dt) / 0.16) ** 1.5
-            pos = pos + Vector((math.sin(tg * 95) * 0.020 * env, 0,
-                                math.cos(tg * 83) * 0.013 * env))
+        if abs(dt) < 0.22:
+            env = (1 - abs(dt) / 0.22) ** 1.5
+            pos = pos + Vector((math.sin(tg * 95) * 0.034 * env, 0,
+                                math.cos(tg * 83) * 0.022 * env))
     cam.location = pos; cam.data.lens = lens
     cam.rotation_euler = (target - pos).to_track_quat('-Z', 'Y').to_euler()
     if nama in GETAR_KAGET:
         dt = (u - GETAR_KAGET[nama]) * dur
-        if abs(dt) < 0.16:
-            env = (1 - abs(dt) / 0.16) ** 1.5
-            cam.rotation_euler.z += math.sin(tg * 90) * 0.010 * env
+        if abs(dt) < 0.22:
+            env = (1 - abs(dt) / 0.22) ** 1.5
+            cam.rotation_euler.z += math.sin(tg * 90) * 0.016 * env
 
 # sembunyikan objek jauh per shot (render ringan, seperti still)
 _HIDE_AWAL = {o.name: o.hide_render for o in bpy.data.objects}
@@ -1305,33 +1427,90 @@ def slim():
           "objek", len(bpy.data.objects), flush=True)
 
 # ---------- render ----------
+def _render_satu(f, tl, aktif_ref, outdir):
+    nama, jenis, setup, loc, target, lens, s0, s1 = next(
+        x for x in tl if x[6] <= f <= x[7])
+    if nama != aktif_ref[0]:
+        aktif_ref[0] = nama; setup(); culling(loc)
+        print("SHOT", nama, s0, s1, flush=True)
+    u = (f - s0) / max(1, (s1 - s0)); t = (f - s0) / FPS
+    tg = f / FPS
+    hidup(tg)
+    manusia_update(tg)
+    gerak(jenis, t, u, nama, tg)
+    setup()   # set_expr di gerak tidak boleh memunculkan aktor tersembunyi
+    bebek_update(tg)
+    anjing_update(tg)
+    kamera_anim(jenis, u, loc, target, lens, nama, tg, (s1 - s0 + 1) / FPS)
+    scene.frame_set(f)
+    scene.render.filepath = os.path.join(outdir, f"f{f:05d}.png")
+    bpy.ops.render.render(write_still=True)
+    print("FRAME", f, nama, flush=True)
+
 def render(f0, f1, outdir, samples=16, lebar=720):
     scene.cycles.samples = samples
     scene.render.resolution_x, scene.render.resolution_y = lebar, int(lebar * 16 / 9)
     os.makedirs(outdir, exist_ok=True)
     tl = timeline(); total = tl[-1][7]
     print("TOTAL_FRAME", total, flush=True)
-    aktif = None
+    aktif = [None]
     for f in range(f0, min(f1, total) + 1):
-        nama, jenis, setup, loc, target, lens, s0, s1 = next(
-            x for x in tl if x[6] <= f <= x[7])
-        if nama != aktif:
-            aktif = nama; setup(); culling(loc if jenis != "bebek_cu"
-                                         else (-8.5, -8.0, 1.5))
-            print("SHOT", nama, s0, s1, flush=True)
-        u = (f - s0) / max(1, (s1 - s0)); t = (f - s0) / FPS
-        tg = f / FPS
-        hidup(tg)
-        manusia_update(tg)
-        gerak(jenis, t, u, nama, tg)
-        setup()   # set_expr di gerak tidak boleh memunculkan aktor tersembunyi
-        bebek_update(tg)
-        anjing_update(tg)
-        kamera_anim(jenis, u, loc, target, lens, nama, tg, (s1 - s0 + 1) / FPS)
-        scene.frame_set(f)
-        scene.render.filepath = os.path.join(outdir, f"f{f:05d}.png")
-        bpy.ops.render.render(write_still=True)
-        print("FRAME", f, nama, flush=True)
+        _render_satu(f, tl, aktif, outdir)
+
+def render_frames(daftar, outdir, samples=8, lebar=540):
+    """Render frame uji tersebar (QA lokal), urutan bebas."""
+    scene.cycles.samples = samples
+    scene.render.resolution_x, scene.render.resolution_y = lebar, int(lebar * 16 / 9)
+    os.makedirs(outdir, exist_ok=True)
+    tl = timeline()
+    aktif = [None]
+    for f in sorted(set(daftar)):
+        _render_satu(f, tl, aktif, outdir)
+
+def cek_jarak():
+    """Bukti anti-tembus: jarak minimum antar aktor sepanjang timeline.
+    Matematika jalur/kunci yang sama dengan animasi (tanpa pose/render)."""
+    tl = timeline()
+    min_ll = (9e9, 0); min_lb = (9e9, 0); min_bb = (9e9, 0)
+    for nama, jenis, setup, loc, target, lens, s0, s1 in tl:
+        for f in range(s0, s1 + 1, 4):
+            u = (f - s0) / max(1, (s1 - s0)); tg = f / FPS
+            if tg >= T13:
+                lp = (4.95, -21.6); wp = (3.35, -20.25)
+            else:
+                (lx, ly, _z), _h = JALUR_LASTRI.pos(_s_lastri(tg))
+                (wx, wy, _z), _h = JALUR_WIRYO.pos(_s_wiryo(tg))
+                if jenis == "wiryo_diam":
+                    lx += math.sin(u * math.pi * 3) * 0.13
+                if jenis == "wiryo_senyum":
+                    lx += math.sin(u * math.pi * 2) * 0.12
+                lp = (lx, ly); wp = (wx + _x_wiryo(tg), wy)
+            d = math.hypot(lp[0] - wp[0], lp[1] - wp[1])
+            if d < min_ll[0]:
+                min_ll = (d, f)
+            s_lead = s_pemimpin(tg); jarak = jarak_bebek(tg)
+            pos = []
+            for i in range(8):
+                s_i = s_lead - i * jarak
+                (x, y, _z), heading = JALUR_BEBEK.pos(s_i)
+                lat = 0.11 if i % 2 else -0.09
+                if s_i > JALUR_BEBEK.cum[16]:
+                    lat *= 0.35
+                a = math.radians(heading)
+                pos.append((x + lat * math.cos(a), y + lat * math.sin(a)))
+            for i in range(8):
+                for hx, hy in (lp, wp):
+                    d = math.hypot(pos[i][0] - hx, pos[i][1] - hy)
+                    if d < min_lb[0]:
+                        min_lb = (d, f)
+                for j in range(i + 1, 8):
+                    d = math.hypot(pos[i][0] - pos[j][0],
+                                   pos[i][1] - pos[j][1])
+                    if d < min_bb[0]:
+                        min_bb = (d, f)
+    print("CEK_JARAK lastri_wiryo %.3f @f%d manusia_bebek %.3f @f%d "
+          "bebek_bebek %.3f @f%d" % (min_ll[0], min_ll[1], min_lb[0],
+          min_lb[1], min_bb[0], min_bb[1]), flush=True)
 
 args = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
 if args and args[0] == "slim":
@@ -1340,6 +1519,11 @@ elif args and args[0] == "render":
     render(int(args[1]), int(args[2]), args[3],
            int(args[4]) if len(args) > 4 else 16,
            int(args[5]) if len(args) > 5 else 720)
+elif args and args[0] == "frames":
+    render_frames([int(x) for x in args[4].split(",")], args[1],
+                  int(args[2]), int(args[3]))
+elif args and args[0] == "cek":
+    cek_jarak()
 elif args and args[0] == "total":
     print("TOTAL_FRAME", timeline()[-1][7])
 print("ANIMASI_SELESAI")
