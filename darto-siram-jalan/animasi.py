@@ -10,6 +10,11 @@ berpindah tegas, swap ekspresi 1 frame, kamera orbit/pan/dolly lambat
 tidak diam total lalu hard cut), lengan menyatu bahu, wajah terbaca
 medium, mulut tertawa tanpa gigi (perintah Yang Mulia 20 Des 13:07).
 Perbaikan cacat still: tetesan percikan kecil membusur (bukan bola),
+PERBAIKAN 20 Des 16:44: ember tidak berkedip (ember_update sesudah
+manusia_update; sebelumnya posisi aktor basi frame pertama tiap restart
+chunk 25 frame), paruh ayam/pipit ujung ke depan, anti-tembus jalur
+karakter/hewan digeser + ayam/pipit hanya tampil di shot-nya, debu
+asap tipis pipih transparan, tangan anak IK memegang grip setang.
 kaki duduk tidak menembus bangku telapak di tanah, anak sepeda utuh
 dalam frame, ayam tidak menutupi ember, gang diberi rumpun rumput/
 bunga/batu/retak tanah agar tidak polos. Anti-tembus semua kecuali
@@ -164,9 +169,49 @@ for i, (px, py) in enumerate(((4.62, -11.2), (4.62, -13.8), (4.62, -15.0))):
         f"rumpun_gang_pot_{i}", (px, py, 0.24), 0.16, 0.30, 300 + i, daun=64))
 
 # bangku teras: sumbu panjang utara-selatan (kaki duduk tidak menembus papan)
+# digeser ke barat x4,12 agar torso Darto duduk tidak menembus pagar timur
 _bangku = bpy.data.objects.get("DS_bangku_teras")
 if _bangku:
     _bangku.rotation_euler = (0, 0, math.pi / 2)
+    _bangku.location.x = 4.12
+
+# --- perbaikan aset permanen (juga diterapkan ke desa tetap) ---
+# paruh cone: ujung cone satuan di +Z; rotasi x negatif membuat ujung
+# menghadap +Y (ke belakang/kepala) = paruh terbalik. Balik tandanya
+# agar ujung paruh ke depan (-Y lokal) sedikit menunduk.
+for _o in bpy.data.objects:
+    if "_paruh" in _o.name and _o.type == 'MESH' and _o.rotation_euler.x < -1.2:
+        _o.rotation_euler.x = -_o.rotation_euler.x
+# bibir ember torus terlalu tebal + permukaan air berhimpit bibir:
+# tipiskan bibir, turunkan air sedikit (tidak berkedip/z-fight)
+for _n in ("DS_ember_darto", "DS_ember_rina"):
+    _bibir = bpy.data.objects.get(_n + "_bibir")
+    if _bibir:
+        _bibir.scale = (0.205, 0.205, 0.16)
+    _air = bpy.data.objects.get(_n + "_air")
+    if _air:
+        _air.location.z = 0.345
+        _air.scale = (0.180, 0.180, 0.02)
+# setang sepeda anak swept-back ke arah pengendara (grip y-0,42 -> -0,08)
+# supaya tangan anak benar-benar mencapai + memegang grip
+def _tube_ulang(nama, a, b):
+    _o = bpy.data.objects.get(nama)
+    if not _o:
+        return
+    _a, _b = Vector(a), Vector(b); _d = _b - _a
+    _o.location = (_a + _b) / 2
+    _o.rotation_mode = 'QUATERNION'
+    _o.rotation_quaternion = Vector((0, 0, 1)).rotation_difference(_d.normalized())
+    _o.scale.z = _d.length / 2
+_tube_ulang("DS_sepeda_anak_tiang_stang", (0, -0.38, 0.62), (0, -0.04, 0.84))
+_tube_ulang("DS_sepeda_anak_stang", (-0.25, -0.02, 0.85), (0.25, -0.02, 0.85))
+for _sx in (-1, 1):
+    _grip = None
+    for _o in bpy.data.objects:
+        if _o.name.startswith("DS_sepeda_anak_grip") and (_o.location.x > 0) == (_sx > 0):
+            _grip = _o
+    if _grip:
+        _grip.location = (0.23 * _sx, -0.02, 0.85)
 
 # ---------- awan jalan, daun jatuh, kupu-kupu, burung jauh ----------
 AWAN = []
@@ -468,7 +513,7 @@ SHOTS = []
 def shot(nama, jenis, setup, loc, target, lens=42):
     SHOTS.append((nama, jenis, setup, loc, target, lens))
 
-def _aset(ayam=True, pipit=True, sepeda=False, gayung_d=True, gayung_r=False,
+def _aset(ayam=False, pipit=False, sepeda=False, gayung_d=True, gayung_r=False,
           ember_r=True):
     for n in ("DS_ayam_coklat", "DS_ayam_putih", "DS_ayam_hitam", "DS_cacing"):
         aset_tampil(n, ayam)
@@ -493,14 +538,14 @@ def s_anak():
 def s_anak_rina():
     hanya({"bu_rina", "anak_ngaji1", "anak_ngaji2"}); _aset(sepeda=True, gayung_d=False)
 def s_ayam():
-    hanya({"darto"}); _aset(sepeda=True)
+    hanya({"darto"}); _aset(ayam=True, sepeda=True)
 def s_pipit():
-    hanya({"darto", "bu_rina"}); _aset(sepeda=True)
+    hanya({"darto", "bu_rina"}); _aset(ayam=True, pipit=True, sepeda=True)
 def s_duduk():
     hanya({"darto", "bu_rina", "anak_ngaji1", "anak_ngaji2"}); _aset(sepeda=True, gayung_d=False)
 def s_dua_siram():
     hanya({"darto", "bu_rina", "anak_ngaji1", "anak_ngaji2"})
-    _aset(sepeda=True, gayung_d=True, gayung_r=True)
+    _aset(ayam=True, pipit=True, sepeda=True, gayung_d=True, gayung_r=True)
 
 # kamera kata pemicu: objek disebut -> langsung CU, hard cut 2,5-3,5 dtk
 shot("01a_atas_desa_zoom_darto", "pembuka_atas", s_darto_rina, (0.6, -15.8, 2.2), (3.9, -11.4, 0.7), 40)
@@ -560,10 +605,10 @@ def T(nama, frac=0.0):
 # ---------- perjalanan absolut (kontinu antar-shot) ----------
 # Bu Rina: pagar rumah (selatan) -> intip semak -> keluar sadar ->
 # mendekat dengar Darto -> ambil ember merah -> siram gangnya.
-JALUR_RINA = Jalur([
-    (4.15, -16.4, 0.02), (4.40, -15.5, 0.02), (4.45, -14.60, 0.02),
-    (4.35, -14.15, 0.02), (4.18, -13.85, 0.02), (4.10, -15.15, 0.02),
-    (4.15, -15.35, 0.02),
+JALUR_RINA = Jalur([  # x <=4,18: rok/kepala tidak menembus pagar x~4,5
+    (4.05, -16.4, 0.02), (4.14, -15.5, 0.02), (4.02, -14.60, 0.02),
+    (4.10, -14.15, 0.02), (4.02, -13.85, 0.02), (4.02, -15.15, 0.02),
+    (4.05, -15.35, 0.02),
 ])
 _RINA_KEYS = [
     (T("01a_atas_desa_zoom_darto"), 0.0),
@@ -579,9 +624,9 @@ _RINA_KEYS = [
 ]
 _s_rina = pchip(_RINA_KEYS)
 # Anak ngaji 2 jalan kaki utara -> selatan di gang, berhenti menonton
-JALUR_ANAK2 = Jalur([
-    (3.85, -6.1, 0.02), (3.86, -8.6, 0.02), (3.87, -11.0, 0.02),
-    (3.88, -12.7, 0.02),
+JALUR_ANAK2 = Jalur([  # berhenti barat-selatan bangku, tidak menutupi/
+    (3.85, -6.1, 0.02), (3.86, -8.6, 0.02), (3.80, -11.0, 0.02),
+    (3.38, -13.90, 0.02),  # menembus Darto duduk (kepala terpisah >0,65 m)
 ])
 _ANAK2_KEYS = [
     (T("01a_atas_desa_zoom_darto"), 0.0),
@@ -623,17 +668,17 @@ def _lerp_pos(keys, tg):
 
 # Pak Darto: menyiram bergerak pelan ke selatan gang -> menonton ->
 # duduk bangku teras -> (sejak itu) menyiram lagi di samping Bu Rina
-_DARTO_KEYS = [
-    (T("01a_atas_desa_zoom_darto"), 4.15, -10.85, -98),
-    (T("05c_gang_lembap_lebar", 1), 4.15, -12.15, -95),
-    (T("06a_anak_sepeda_datang"), 4.22, -12.45, -80),
-    (T("10b_rina_tertawa_sadar", 1), 4.24, -12.55, -88),
-    (T("11a_darto_duduk_bangku"), 4.28, -12.90, -95),
-    (T("13b_rina_ambil_ember", 1), 4.28, -12.90, -95),
+_DARTO_KEYS = [  # x4,05 siram (torso tidak ke pagar), duduk x4,12 di bangku
+    (T("01a_atas_desa_zoom_darto"), 4.05, -10.85, -98),
+    (T("05c_gang_lembap_lebar", 1), 4.05, -12.15, -95),
+    (T("06a_anak_sepeda_datang"), 4.08, -12.45, -80),
+    (T("10b_rina_tertawa_sadar", 1), 4.10, -12.55, -88),
+    (T("11a_darto_duduk_bangku"), 4.12, -12.90, -95),
+    (T("13b_rina_ambil_ember", 1), 4.12, -12.90, -95),
 ]
 _DARTO_KEYS2 = [  # sesudah T14
-    (T14, 4.15, -11.85, -98),
-    (T("15c_penutup_atas_gang", 1), 4.15, -12.35, -95),
+    (T14, 4.05, -11.85, -98),
+    (T("15c_penutup_atas_gang", 1), 4.05, -12.35, -95),
 ]
 
 # ---------- manusia: jalan santai kontinu, fase dari jarak ----------
@@ -643,6 +688,9 @@ def manusia_pose(r, s, v, tg):
     berayun berlawanan kaki, badan condong + bob, kepala bergoyang
     jeda; diam pun hidup (napas)."""
     G.pose_berdiri(r); d = G._parts(r)
+    for _sisi in ("kiri", "kanan"):
+        d["lengan_" + _sisi].scale = (1, 1, 1)
+        d["lengan_" + _sisi].rotation_mode = 'XYZ'
     amp = min(1.0, abs(v) / 0.34)
     if amp > 0.03:
         ph = math.pi * s / 0.34
@@ -717,23 +765,41 @@ def manusia_update(tg, jenis):
     s_s, v_s = _s_sepeda(tg), _turunan(_s_sepeda, tg)
     (x_s, y_s, z_s), _h = JALUR_SEPEDA.pos(s_s)
     turun = _ss((tg - T("07b_debu_diam_cu", 0.5)) / 1.2)
-    anak1.location = (x_s + 0.44 * turun, y_s + 0.35 - 0.1 * turun,
-                      0.40 - 0.38 * turun)
-    anak1.rotation_euler = (0, 0, math.radians(-12 - 58 * turun))
+    anak1.location = (x_s + 0.48 * turun, y_s + 0.22 + 0.03 * turun,
+                      0.37 - 0.35 * turun)
+    anak1.rotation_euler = (0, 0, math.radians(-70 * turun))
     manusia_pose(anak1, s_s, 0, tg + 2.2)
     if turun < 1.0:
-        # duduk sadel: kaki mengayuh pedal, tangan di stang
+        # duduk sadel condong ke depan: kaki mengayuh pedal, tangan
+        # MEMEGANG grip setang swept-back (IK: arah + panjang lengan
+        # dihitung ke posisi grip persis, bukan kira-kira)
         d = G._parts(anak1)
         d["badan"].location = (0, 0.06, 0.62)
+        d["badan"].rotation_euler = (math.radians(-24), 0, 0)
         ph = s_s / 0.17  # engkol: putaran sebanding jarak
         d["kaki_kiri"].location = (-0.11, -0.08, 0.52)
         d["kaki_kanan"].location = (0.11, -0.08, 0.52)
         d["kaki_kiri"].rotation_euler = (math.radians(-24 + 26 * math.sin(ph)), 0, 0)
         d["kaki_kanan"].rotation_euler = (math.radians(-24 - 26 * math.sin(ph)), 0, 0)
-        d["lengan_kiri"].rotation_euler = (math.radians(-64), 0, math.radians(24))
-        d["lengan_kanan"].rotation_euler = (math.radians(-64), 0, math.radians(-24))
-        d["kepala"].rotation_euler = (math.radians(6), 0,
+        skala_anak = anak1.scale.x
+        for sisi, sx in (("kiri", -1), ("kanan", 1)):
+            grip = Vector((x_s + 0.23 * sx, y_s - 0.02, 0.87))
+            # bahu dunia: root + skala*(badan + rotX(-16) pivot lengan)
+            bahu = Vector(anak1.location) + skala_anak * Vector(
+                (0.20 * sx, 0.06 + 0.36 * math.sin(math.radians(24)),
+                 0.62 + 0.36 * math.cos(math.radians(24))))
+            arah = (grip - bahu) / skala_anak  # ruang lokal anak
+            lengan = d["lengan_" + sisi]
+            lengan.rotation_mode = 'QUATERNION'
+            lengan.rotation_quaternion = Vector((0, 0, -1)).rotation_difference(
+                arah.normalized())
+            lengan.scale = (1, 1, arah.length / 0.55)
+        d["kepala"].rotation_euler = (math.radians(14), 0,
                                       math.radians(5 * math.sin(tg * 1.3)))
+    else:
+        d = G._parts(anak1)
+        for sisi in ("kiri", "kanan"):
+            d["lengan_" + sisi].scale = (1, 1, 1)
     return s_s, v_s
 
 # ---------- menyiram: pose tahan + gayung + tetesan kecil membusur ----------
@@ -810,24 +876,29 @@ def gayung_update(gayung, tetes, aktor, tg, aktif):
 # ember mengikuti di samping penyiram (tidak bergeser sendiri:
 # hanya berpindah saat aktor berpindah tempat siram / sejak itu)
 def ember_update(tg):
+    # WAJIB dipanggil SESUDAH manusia_update: sebelumnya di hidup()
+    # sebelum posisi aktor diperbarui, frame pertama tiap restart
+    # chunk memakai posisi aktor basi -> ember biru "berkedip" hilang
+    # 1 frame tiap 25 frame. Ember di barat-selatan penyiram: tidak
+    # menembus pagar timur, tidak menutupi kaki.
     darto, rina = root("darto"), root("bu_rina")
     if tg < T("11a_darto_duduk_bangku"):
-        EMBER_D.location = (darto.location.x + 0.16, darto.location.y - 0.50, 0)
+        EMBER_D.location = (darto.location.x - 0.04, darto.location.y - 0.55, 0)
     elif tg < T14:
-        EMBER_D.location = (3.98, -12.35, 0)
+        EMBER_D.location = (3.78, -12.30, 0)
     else:
-        EMBER_D.location = (darto.location.x + 0.16, darto.location.y - 0.50, 0)
+        EMBER_D.location = (darto.location.x - 0.04, darto.location.y - 0.55, 0)
     if tg < T("13b_rina_ambil_ember", 0.75):
-        EMBER_R.location = (4.32, -15.50, 0)
+        EMBER_R.location = (4.05, -15.55, 0)
     else:
-        EMBER_R.location = (rina.location.x + 0.16, rina.location.y - 0.50, 0)
+        EMBER_R.location = (rina.location.x - 0.04, rina.location.y - 0.55, 0)
 
 # ---------- ayam: melangkah + mengais + mematuk cacing ----------
 AYAM = []
 for nama, titik, hadap_akhir in (
-        ("DS_ayam_coklat", (2.82, -10.42), 38),
-        ("DS_ayam_putih", (3.52, -10.82), -55),
-        ("DS_ayam_hitam", (3.95, -12.15), 60)):
+        ("DS_ayam_coklat", (2.78, -10.38), 38),
+        ("DS_ayam_putih", (3.48, -10.95), -55),
+        ("DS_ayam_hitam", (3.55, -12.15), 60)):
     r = bpy.data.objects[nama]
     kepala_parts, kaki_parts = [], []
     for c in r.children:
@@ -840,7 +911,7 @@ for nama, titik, hadap_akhir in (
                                1 if c.location.x >= 0 else -1))
     AYAM.append(dict(root=r, titik=titik, hadap=hadap_akhir,
                      kepala=kepala_parts, kaki=kaki_parts,
-                     awal=(4.72, titik[1] + 0.55)))
+                     awal=(4.02, titik[1] + 1.05)))  # di dalam gang, bukan menembus pagar
 CACING = bpy.data.objects["DS_cacing"]
 
 def ayam_update(tg):
@@ -854,8 +925,8 @@ def ayam_update(tg):
         r = a["root"]; tx, ty = a["titik"]; ax, ay = a["awal"]
         u = _ss(min(1.0, max(0.0, masuk * 1.25 - i * 0.12)))
         # sesudah masuk: jalan kecil berpindah titik mengais (kontinu)
-        geser_x = 0.16 * math.sin(tg * 0.21 + i * 2.1) * u
-        geser_y = 0.20 * math.sin(tg * 0.17 + i * 1.4) * u
+        geser_x = 0.10 * math.sin(tg * 0.21 + i * 2.1) * u
+        geser_y = 0.12 * math.sin(tg * 0.17 + i * 1.4) * u
         x = ax + (tx - ax) * u + geser_x
         y = ay + (ty - ay) * u + geser_y
         jalan = (1 - u) * masuk + u * 0.35
@@ -876,8 +947,8 @@ def ayam_update(tg):
                           - 0.03 * patuk,
                           base[2] + 0.022 * angkat * jalan)
     # cacing menggeliat di depan paruh ayam coklat
-    CACING.location = (2.54 + 0.03 * math.sin(tg * 2.2),
-                       -10.78 + 0.02 * math.cos(tg * 1.8), 0.045)
+    CACING.location = (2.50 + 0.03 * math.sin(tg * 2.2),
+                       -10.72 + 0.02 * math.cos(tg * 1.8), 0.045)
     CACING.rotation_euler = (0, 0, 0.5 * math.sin(tg * 1.6))
     CACING.hide_render = tg < T("08a_ayam_datang_melangkah")
 
@@ -908,7 +979,7 @@ def pipit_update(tg):
             kepak = -0.25 + 1.05 * lompat * math.sin(tg * 21)
         else:
             u = _ss((tg - turun0 - i * 0.45) / 1.5)
-            awal = (4.38, ty + 0.9, 0.62)
+            awal = (4.02, ty + 1.1, 0.88)  # terbang dari dalam gang, bukan menembus pagar/pot
             x = awal[0] + (tx - awal[0]) * u
             y = awal[1] + (ty - awal[1]) * u
             z = awal[2] + (0.045 - awal[2]) * u + 0.35 * math.sin(u * math.pi) * (1 - u)
@@ -957,15 +1028,19 @@ def sepeda_update(s_s, v_s):
                       -0.05 + dy * math.cos(ph) - dz * math.sin(ph),
                       0.52 + dy * math.sin(ph) + dz * math.cos(ph))
 
-# ---------- debu tanah kering saja ----------
-m_debu = mat_simple("DS_DebuKecil", (0.82, 0.70, 0.52), 1.0, alpha=0.34)
+# ---------- debu tanah kering saja: asap tipis ----------
+# Bukan bola/gumpal: helai pipih memanjang horizontal, sangat
+# transparan, bertumpuk jadi kabut tipis di belakang roda; makin
+# tua makin lebar + makin pudar (3 tingkat alpha), naik perlahan.
+m_debu = [mat_simple(f"DS_DebuAsapTipis{i}", (0.88, 0.80, 0.66), 1.0,
+                     alpha=a) for i, a in enumerate((0.22, 0.14, 0.07))]
 DEBU = []
-for i in range(30):
+for i in range(46):
     o = buat_obj("sphere", f"debu_kecil_{i:02d}", (3.15, -7, 0.2),
-                 (0.1, 0.085, 0.07), m_debu)
+                 (0.2, 0.1, 0.03), m_debu[0])
     DEBU.append((o, rng.random(), rng.uniform(-1, 1)))
 def debu_update(tg, s_s, v_s):
-    """Debu beterbangan HANYA saat sepeda di tanah kering utara
+    """Debu asap tipis HANYA saat sepeda di tanah kering utara
     (y > -9,4); masuk tanah lembap debu berhenti total."""
     (x_s, y_s, _z), _h = JALUR_SEPEDA.pos(s_s)
     kering = _ss((y_s + 9.9) / 0.7) * min(1.0, abs(v_s) / 0.5)
@@ -973,12 +1048,16 @@ def debu_update(tg, s_s, v_s):
         if kering < 0.04:
             o.hide_render = True; continue
         o.hide_render = False
-        t = (tg * 0.85 + fase) % 1.0
-        o.location = (x_s + sebar * (0.12 + 0.38 * t),
-                      y_s + 0.45 + 1.15 * t,          # tertinggal di belakang (utara)
-                      0.10 + 0.55 * t - 0.18 * t * t)
-        s = (0.07 + 0.24 * t) * kering
-        o.scale = (s, s * 0.85, s * 0.7)
+        t = (tg * 0.62 + fase) % 1.0
+        o.location = (x_s + sebar * (0.06 + 0.30 * t)
+                      + 0.10 * math.sin(tg * 1.7 + fase * 20) * t,
+                      y_s + 0.42 + 1.35 * t,          # tertinggal di belakang (utara)
+                      0.07 + 0.34 * t - 0.10 * t * t)
+        s = (0.10 + 0.34 * t) * kering
+        o.scale = (s * 1.9, s * 0.95, s * 0.26)      # pipih memanjang = helai asap
+        o.rotation_euler = (0, 0, sebar * 0.5 + 0.3 * math.sin(fase * 30))
+        o.data.materials.clear()
+        o.data.materials.append(m_debu[0 if t < 0.35 else 1 if t < 0.7 else 2])
 
 # ---------- tanah lembap menggelap + genangan + riak nyata ----------
 LEMBAP = [o for o in bpy.data.objects if o.name.startswith("DS_tanah_lembap")]
@@ -1052,7 +1131,7 @@ def hidup(tg):
     tanah_update(tg)
     ayam_update(tg)
     pipit_update(tg)
-    ember_update(tg)
+    # ember_update TIDAK di sini: sesudah manusia_update di render()
 
 # ---------- ekspresi + gestur per shot (pose-to-pose, swap 1 frame) ----------
 SIRAM_JENIS = ("pembuka_atas", "siram_cu", "rina_tertawa_pagar",
@@ -1320,7 +1399,7 @@ def slim():
                     "busa_parit", "karung_", "egrek_", "tandan_",
                     "brondolan", "tumpukan_tandan", "selokan_",
                     "kebun_singkong", "singkong_", "jalan_belakang",
-                    "busa_arus", "cipratan_", "riak_air_asli",
+                    "busa_arus", "cipratan_", "PJ_", "riak_air_asli",
                     "riak_selokan", "riak_cincin", "sawit_kebun")
     for o in list(bpy.data.objects):
         if o.name.startswith(buang_prefix):
@@ -1391,6 +1470,7 @@ def render(f0, f1, outdir, samples=16, lebar=720):
         tg = f / FPS
         hidup(tg)
         s_s, v_s = manusia_update(tg, jenis)
+        ember_update(tg)
         gerak(jenis, t, u, nama, tg)
         for _o in GIGI_OBJS:
             _o.hide_render = True
