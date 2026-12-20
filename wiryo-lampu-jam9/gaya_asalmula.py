@@ -1,0 +1,1319 @@
+# gaya_asalmula.py — restyle desa-tetap menjadi gaya video Asal Mula
+# Referensi pengguna 18 Des 2026: https://youtube.com/shorts/K5e7VHo-G10
+# Jalankan: blender -b desa_realistis.blend --python gaya_asalmula.py
+# Hasil: desa_gaya_asalmula.blend (file asli TIDAK ditimpa).
+# Karakter: kepala bulat sangat besar putih pucat garis tepi hitam tebal,
+# badan kecil baju motif, lengan+kaki stick hitam. Rig = hierarki Empty
+# (root > badan/kepala/lengan_kiri/kanan/kaki_kiri/kanan) yang bisa
+# di-keyframe; fungsi pose_* di bawah mengatur rotasi pivot + ekspresi.
+import bpy, math, os, re
+from mathutils import Vector
+
+OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "desa_gaya_asalmula.blend")
+RESIDENTS = ["rahmat","sari","darto","yati","budi","wati","lastri","slamet",
+             "lurah","agus","haji","rina","joko"]
+
+# ---------- material prosedural gaya referensi ----------
+def C(c):  # palet ditulis sRGB, Blender butuh linear
+    return tuple(v**2.2 for v in c)
+def mat(name, color, rough=0.85):
+    color = C(color)
+    m = bpy.data.materials.get(name) or bpy.data.materials.new(name)
+    m.use_nodes = True
+    nt = m.node_tree; nt.nodes.clear()
+    out = nt.nodes.new("ShaderNodeOutputMaterial")
+    bsdf = nt.nodes.new("ShaderNodeBsdfPrincipled")
+    bsdf.inputs["Base Color"].default_value = (*color, 1)
+    bsdf.inputs["Roughness"].default_value = rough
+    nt.links.new(bsdf.outputs[0], out.inputs[0])
+    m.diffuse_color = (*color, 1)
+    return m
+
+def mat_noise(name, c1, c2, scale=3.0, rough=0.95):
+    """Warna dasar + bercak noise halus (tanah/dinding/aspal referensi).
+    Koordinat posisi dunia agar skala tekstur seragam di semua objek."""
+    m = mat(name, c1, rough); nt = m.node_tree
+    bsdf = [n for n in nt.nodes if n.type=='BSDF_PRINCIPLED'][0]
+    tc = nt.nodes.new("ShaderNodeNewGeometry")
+    mp = nt.nodes.new("ShaderNodeMapping"); mp.inputs["Scale"].default_value=(scale,scale,scale)
+    nz = nt.nodes.new("ShaderNodeTexNoise"); nz.inputs["Scale"].default_value=2.0
+    nz.inputs["Detail"].default_value=4.0; nz.inputs["Roughness"].default_value=0.75
+    ramp = nt.nodes.new("ShaderNodeValToRGB")
+    ramp.color_ramp.elements[0].position=0.25; ramp.color_ramp.elements[0].color=(*C(c1),1)
+    ramp.color_ramp.elements[1].position=0.75; ramp.color_ramp.elements[1].color=(*C(c2),1)
+    bump = nt.nodes.new("ShaderNodeBump"); bump.inputs["Strength"].default_value=0.35
+    bump.inputs["Distance"].default_value=0.03
+    nt.links.new(tc.outputs["Position"], mp.inputs[0]); nt.links.new(mp.outputs[0], nz.inputs[0])
+    nt.links.new(nz.outputs["Fac"], ramp.inputs[0]); nt.links.new(ramp.outputs[0], bsdf.inputs["Base Color"])
+    nt.links.new(nz.outputs["Fac"], bump.inputs["Height"]); nt.links.new(bump.outputs[0], bsdf.inputs["Normal"])
+    return m
+
+def mat_grain(name, big, grain, dot, grain_scale=26.0, dot_scale=17.0, mix_fac=0.62):
+    """Permukaan BERBUTIR seperti referensi: bercak besar halus + butiran
+    kecil kontras per butir + bintik + bump kasar. Koordinat posisi dunia
+    agar skala seragam di semua objek (aspal/tanah/rumput)."""
+    m = mat(name, big[1][1], 0.97); nt = m.node_tree
+    bsdf = [n for n in nt.nodes if n.type=='BSDF_PRINCIPLED'][0]
+    geo = nt.nodes.new("ShaderNodeNewGeometry")
+    def mapped(scale):
+        mp = nt.nodes.new("ShaderNodeMapping")
+        mp.inputs["Scale"].default_value = (scale,scale,scale)
+        nt.links.new(geo.outputs["Position"], mp.inputs[0])
+        return mp
+    def ramp_of(stops):
+        r = nt.nodes.new("ShaderNodeValToRGB")
+        els = r.color_ramp.elements
+        els[0].position, els[0].color = stops[0][0], (*C(stops[0][1]),1)
+        els[1].position, els[1].color = stops[-1][0], (*C(stops[-1][1]),1)
+        for pos,col in stops[1:-1]:
+            e = els.new(pos); e.color = (*C(col),1)
+        return r
+    # 1) bercak besar: variasi hangat pelan agar tidak rata karpet
+    nz_big = nt.nodes.new("ShaderNodeTexNoise")
+    nz_big.inputs["Scale"].default_value=1.0; nz_big.inputs["Detail"].default_value=3.0
+    nz_big.inputs["Roughness"].default_value=0.8
+    nt.links.new(mapped(0.45).outputs[0], nz_big.inputs[0])
+    ramp_big = ramp_of(big)
+    nt.links.new(nz_big.outputs["Fac"], ramp_big.inputs[0])
+    # 2) butiran kerikil: noise frekuensi tinggi, ramp tajam = per butir
+    #    warna beda (gelap cokelat / terang krem / abu hangat)
+    nz_grain = nt.nodes.new("ShaderNodeTexNoise")
+    nz_grain.inputs["Scale"].default_value=1.0; nz_grain.inputs["Detail"].default_value=2.0
+    nz_grain.inputs["Roughness"].default_value=0.55
+    nt.links.new(mapped(grain_scale).outputs[0], nz_grain.inputs[0])
+    ramp_grain = ramp_of(grain)
+    nt.links.new(nz_grain.outputs["Fac"], ramp_grain.inputs[0])
+    mix1 = nt.nodes.new("ShaderNodeMixRGB"); mix1.blend_type='MIX'
+    mix1.inputs["Fac"].default_value=mix_fac
+    nt.links.new(ramp_big.outputs[0], mix1.inputs["Color1"])
+    nt.links.new(ramp_grain.outputs[0], mix1.inputs["Color2"])
+    # 3) bintik kerikil terang (voronoi titik kecil) + bintik gelap
+    vor = nt.nodes.new("ShaderNodeTexVoronoi"); vor.feature='F1'
+    vor.inputs["Scale"].default_value=1.0; vor.inputs["Randomness"].default_value=1.0
+    nt.links.new(mapped(dot_scale).outputs[0], vor.inputs[0])
+    ramp_dot = ramp_of([(0.0,dot),(0.16,dot),(0.30,grain[0][1])])
+    nt.links.new(vor.outputs["Distance"], ramp_dot.inputs[0])
+    # masker bintik: hanya dekat pusat sel voronoi
+    ramp_mask = nt.nodes.new("ShaderNodeValToRGB")
+    ramp_mask.color_ramp.elements[0].position=0.045
+    ramp_mask.color_ramp.elements[0].color=(1,1,1,1)
+    ramp_mask.color_ramp.elements[1].position=0.13
+    ramp_mask.color_ramp.elements[1].color=(0,0,0,1)
+    nt.links.new(vor.outputs["Distance"], ramp_mask.inputs[0])
+    mix2 = nt.nodes.new("ShaderNodeMixRGB"); mix2.blend_type='MIX'
+    nt.links.new(ramp_mask.outputs[0], mix2.inputs["Fac"])
+    nt.links.new(mix1.outputs[0], mix2.inputs["Color1"])
+    nt.links.new(ramp_dot.outputs[0], mix2.inputs["Color2"])
+    nt.links.new(mix2.outputs[0], bsdf.inputs["Base Color"])
+    # bump kasar dari butiran + voronoi
+    bump = nt.nodes.new("ShaderNodeBump")
+    bump.inputs["Strength"].default_value=0.85; bump.inputs["Distance"].default_value=0.02
+    nt.links.new(nz_grain.outputs["Fac"], bump.inputs["Height"])
+    nt.links.new(bump.outputs[0], bsdf.inputs["Normal"])
+    return m
+
+def mat_asphalt():
+    # koreksi pengguna 18 Des: aspal HITAM (bukan cokelat kemerahan) —
+    # hitam keabu-abuan alami berbutir, variasi abu terang-gelap per butir
+    return mat_grain("AM_AspalBerbutir",
+        [(0.20,(0.13,0.13,0.14)),(0.55,(0.19,0.19,0.20)),(0.85,(0.26,0.26,0.27))],
+        [(0.28,(0.08,0.08,0.09)),(0.47,(0.20,0.20,0.21)),(0.62,(0.38,0.38,0.39)),(0.80,(0.15,0.15,0.16))],
+        (0.45,0.45,0.46), mix_fac=0.55)
+def mat_soil():
+    # tanah halaman: sedikit lebih gelap/merah dari aspal, butir pasir-kerikil
+    return mat_grain("AM_TanahBerbutir",
+        [(0.20,(0.52,0.35,0.25)),(0.55,(0.60,0.42,0.31)),(0.85,(0.67,0.48,0.36))],
+        [(0.28,(0.38,0.26,0.19)),(0.47,(0.57,0.40,0.30)),(0.62,(0.74,0.58,0.45)),(0.80,(0.50,0.36,0.27))],
+        (0.71,0.57,0.45), grain_scale=22.0, dot_scale=14.0)
+def mat_path():
+    # setapak: lebih terang berpasir dari tanah halaman
+    return mat_grain("AM_SetapakBerpasir",
+        [(0.20,(0.60,0.45,0.33)),(0.55,(0.68,0.52,0.40)),(0.85,(0.74,0.59,0.46))],
+        [(0.28,(0.45,0.33,0.25)),(0.47,(0.64,0.49,0.38)),(0.62,(0.81,0.68,0.55)),(0.80,(0.57,0.44,0.34))],
+        (0.77,0.65,0.53), grain_scale=24.0, dot_scale=15.0)
+def mat_bund():
+    # pematang sawah: cokelat gelap lembap
+    return mat_grain("AM_PematangLembap",
+        [(0.20,(0.36,0.26,0.18)),(0.55,(0.44,0.32,0.23)),(0.85,(0.51,0.38,0.28))],
+        [(0.28,(0.28,0.20,0.14)),(0.47,(0.43,0.31,0.23)),(0.62,(0.58,0.44,0.33)),(0.80,(0.38,0.28,0.20))],
+        (0.54,0.43,0.33), grain_scale=20.0, dot_scale=12.0, mix_fac=0.55)
+def mat_grass():
+    # rumput hijau alami desaturasi, butiran helai hijau-kuning tipis
+    return mat_grain("AM_RumputBertekstur",
+        [(0.20,(0.22,0.34,0.18)),(0.55,(0.29,0.42,0.22)),(0.85,(0.36,0.48,0.26))],
+        [(0.28,(0.16,0.28,0.14)),(0.47,(0.28,0.42,0.21)),(0.62,(0.45,0.55,0.28)),(0.80,(0.24,0.36,0.19))],
+        (0.45,0.51,0.27), grain_scale=34.0, dot_scale=22.0, mix_fac=0.70)
+
+def mat_garis(name="AM_GarisTepiKusam"):
+    """Garis tepi putih agak kusam + ikut kasar berbutir, tidak menyala."""
+    m = mat(name, (0.80,0.78,0.72), 0.95); nt = m.node_tree
+    bsdf = [n for n in nt.nodes if n.type=='BSDF_PRINCIPLED'][0]
+    geo = nt.nodes.new("ShaderNodeNewGeometry")
+    mp = nt.nodes.new("ShaderNodeMapping"); mp.inputs["Scale"].default_value=(22,22,22)
+    nz = nt.nodes.new("ShaderNodeTexNoise")
+    nz.inputs["Scale"].default_value=1.0; nz.inputs["Detail"].default_value=2.0
+    nz.inputs["Roughness"].default_value=0.6
+    ramp = nt.nodes.new("ShaderNodeValToRGB")
+    ramp.color_ramp.elements[0].position=0.30
+    ramp.color_ramp.elements[0].color=(*C((0.62,0.56,0.48)),1)
+    ramp.color_ramp.elements[1].position=0.72
+    ramp.color_ramp.elements[1].color=(*C((0.84,0.82,0.76)),1)
+    bump = nt.nodes.new("ShaderNodeBump")
+    bump.inputs["Strength"].default_value=0.7; bump.inputs["Distance"].default_value=0.015
+    nt.links.new(geo.outputs["Position"], mp.inputs[0]); nt.links.new(mp.outputs[0], nz.inputs[0])
+    nt.links.new(nz.outputs["Fac"], ramp.inputs[0]); nt.links.new(ramp.outputs[0], bsdf.inputs["Base Color"])
+    nt.links.new(nz.outputs["Fac"], bump.inputs["Height"]); nt.links.new(bump.outputs[0], bsdf.inputs["Normal"])
+    return m
+
+def mat_marka(name="AM_MarkaKuningKusam"):
+    """Marka tengah kuning putus-putus di atas aspal hitam: kuning kusam
+    ikut kasar berbutir, tidak menyala."""
+    m = mat(name, (0.78,0.60,0.16), 0.95); nt = m.node_tree
+    bsdf = [n for n in nt.nodes if n.type=='BSDF_PRINCIPLED'][0]
+    geo = nt.nodes.new("ShaderNodeNewGeometry")
+    mp = nt.nodes.new("ShaderNodeMapping"); mp.inputs["Scale"].default_value=(22,22,22)
+    nz = nt.nodes.new("ShaderNodeTexNoise")
+    nz.inputs["Scale"].default_value=1.0; nz.inputs["Detail"].default_value=2.0
+    nz.inputs["Roughness"].default_value=0.6
+    ramp = nt.nodes.new("ShaderNodeValToRGB")
+    ramp.color_ramp.elements[0].position=0.30
+    ramp.color_ramp.elements[0].color=(*C((0.45,0.35,0.12)),1)
+    ramp.color_ramp.elements[1].position=0.72
+    ramp.color_ramp.elements[1].color=(*C((0.82,0.64,0.18)),1)
+    bump = nt.nodes.new("ShaderNodeBump")
+    bump.inputs["Strength"].default_value=0.7; bump.inputs["Distance"].default_value=0.015
+    nt.links.new(geo.outputs["Position"], mp.inputs[0]); nt.links.new(mp.outputs[0], nz.inputs[0])
+    nt.links.new(nz.outputs["Fac"], ramp.inputs[0]); nt.links.new(ramp.outputs[0], bsdf.inputs["Base Color"])
+    nt.links.new(nz.outputs["Fac"], bump.inputs["Height"]); nt.links.new(bump.outputs[0], bsdf.inputs["Normal"])
+    return m
+
+def mat_brick(name, c1, c2, mortar, scale=2.2, bw=0.45, rh=0.16):
+    """Genteng/bata: pola bata prosedural terakota seperti referensi."""
+    m = mat(name, c1, 0.9); nt = m.node_tree
+    bsdf = [n for n in nt.nodes if n.type=='BSDF_PRINCIPLED'][0]
+    tc = nt.nodes.new("ShaderNodeNewGeometry")
+    mp = nt.nodes.new("ShaderNodeMapping"); mp.inputs["Scale"].default_value=(scale,scale,scale)
+    br = nt.nodes.new("ShaderNodeTexBrick")
+    br.inputs["Color1"].default_value=(*C(c1),1); br.inputs["Color2"].default_value=(*C(c2),1)
+    br.inputs["Mortar"].default_value=(*C(mortar),1)
+    br.inputs["Scale"].default_value=1.0; br.inputs["Mortar Size"].default_value=0.035
+    br.inputs["Mortar Smooth"].default_value=0.0
+    br.inputs["Bias"].default_value=-0.35
+    br.inputs["Brick Width"].default_value=bw; br.inputs["Row Height"].default_value=rh
+    bump = nt.nodes.new("ShaderNodeBump"); bump.inputs["Strength"].default_value=0.9
+    bump.inputs["Distance"].default_value=0.04
+    nt.links.new(tc.outputs["Position"], mp.inputs[0]); nt.links.new(mp.outputs[0], br.inputs[0])
+    nt.links.new(br.outputs["Color"], bsdf.inputs["Base Color"])
+    nt.links.new(br.outputs["Fac"], bump.inputs["Height"]); nt.links.new(bump.outputs[0], bsdf.inputs["Normal"])
+    return m
+
+def mat_pattern(name, c1, c2, kind="kotak"):
+    """Motif baju: kotak / garis / titik seperti baju karakter referensi."""
+    m = mat(name, c1, 0.9); nt = m.node_tree
+    bsdf = [n for n in nt.nodes if n.type=='BSDF_PRINCIPLED'][0]
+    tc = nt.nodes.new("ShaderNodeTexCoord")
+    mp = nt.nodes.new("ShaderNodeMapping"); mp.inputs["Scale"].default_value=(6,6,6)
+    if kind=="garis":
+        tex = nt.nodes.new("ShaderNodeTexWave"); tex.wave_type='BANDS'
+        tex.inputs["Scale"].default_value=2.2; tex.inputs["Distortion"].default_value=0.0
+        fac = tex.outputs["Fac"]
+    elif kind=="titik":
+        tex = nt.nodes.new("ShaderNodeTexVoronoi"); tex.feature='DISTANCE_TO_EDGE'
+        tex.inputs["Scale"].default_value=2.6; fac = tex.outputs["Distance"]
+    else:
+        tex = nt.nodes.new("ShaderNodeTexChecker")
+        tex.inputs["Color1"].default_value=(*C(c1),1); tex.inputs["Color2"].default_value=(*C(c2),1)
+        tex.inputs["Scale"].default_value=1.7; fac=None
+    nt.links.new(tc.outputs["Object"], mp.inputs[0]); nt.links.new(mp.outputs[0], tex.inputs[0])
+    if fac is not None:
+        ramp = nt.nodes.new("ShaderNodeValToRGB")
+        ramp.color_ramp.elements[0].position=0.35; ramp.color_ramp.elements[0].color=(*C(c1),1)
+        ramp.color_ramp.elements[1].position=0.65; ramp.color_ramp.elements[1].color=(*C(c2),1)
+        nt.links.new(fac, ramp.inputs[0]); nt.links.new(ramp.outputs[0], bsdf.inputs["Base Color"])
+    else:
+        nt.links.new(tex.outputs["Color"], bsdf.inputs["Base Color"])
+    return m
+
+def mat_outline():
+    m = bpy.data.materials.get("AM_GarisTepi") or bpy.data.materials.new("AM_GarisTepi")
+    m.use_nodes=True; nt=m.node_tree; nt.nodes.clear()
+    out=nt.nodes.new("ShaderNodeOutputMaterial")
+    # garis tepi: hitam hanya di tepi siluet (Fresnel/LayerWeight), tengah transparan
+    lw=nt.nodes.new("ShaderNodeLayerWeight"); lw.inputs[0].default_value=0.35
+    ramp=nt.nodes.new("ShaderNodeValToRGB")
+    ramp.color_ramp.elements[0].position=0.18; ramp.color_ramp.elements[0].color=(0,0,0,1)
+    ramp.color_ramp.elements[1].position=0.42; ramp.color_ramp.elements[1].color=(1,1,1,1)
+    transp=nt.nodes.new("ShaderNodeBsdfTransparent")
+    black=nt.nodes.new("ShaderNodeEmission"); black.inputs[0].default_value=(0.01,0.01,0.01,1)
+    black.inputs[1].default_value=1.0
+    mix=nt.nodes.new("ShaderNodeMixShader")
+    nt.links.new(lw.outputs["Facing"], ramp.inputs[0])
+    nt.links.new(ramp.outputs[0], mix.inputs[0])
+    nt.links.new(transp.outputs[0], mix.inputs[1]); nt.links.new(black.outputs[0], mix.inputs[2])
+    nt.links.new(mix.outputs[0], out.inputs[0])
+    return m
+
+# Palet referensi (disampel visual dari frame)
+P = {
+ "dinding":  mat_noise("AM_DindingKrem",(0.96,0.92,0.84),(0.90,0.84,0.72),1.5),
+ "genteng":  mat_brick("AM_GentengTerakota",(0.44,0.15,0.06),(0.76,0.36,0.16),(0.26,0.10,0.05),2.6,0.34,0.14),
+ "bata":     mat_brick("AM_BataMerah",(0.55,0.22,0.15),(0.70,0.33,0.23),(0.78,0.70,0.58),3.0,0.40,0.14),
+ "tanah":    mat_soil(),
+ "setapak":  mat_path(),
+ "pematang": mat_bund(),
+ "jalan":    mat_asphalt(),
+ "garis":    mat_garis(),
+ "marka":    mat_marka(),
+ "beton":    mat_noise("AM_BetonKrem",(0.88,0.82,0.70),(0.78,0.71,0.58),2.0),
+ "kayu":     mat_noise("AM_KayuCokelat",(0.42,0.27,0.16),(0.33,0.20,0.12),3.0),
+ "kayu_gelap":mat("AM_KayuGelap",(0.25,0.16,0.10)),
+ "rumput":   mat_grass(),
+ "daun":     mat_noise("AM_DaunHijau",(0.15,0.33,0.14),(0.22,0.42,0.18),4.0),
+ "daun_muda":mat_noise("AM_DaunMuda",(0.24,0.44,0.18),(0.32,0.52,0.22),4.0),
+ "daun_gelap":mat_noise("AM_DaunGelap",(0.09,0.24,0.09),(0.14,0.32,0.12),4.0),
+ "batang":   mat_noise("AM_Batang",(0.35,0.24,0.15),(0.31,0.21,0.14),1.6),
+ "gunung":   mat_noise("AM_Gunung",(0.30,0.42,0.30),(0.38,0.50,0.36),0.4),
+ "air":      mat("AM_AirHijauKeruh",(0.35,0.62,0.52),0.25),
+ "kaca":     mat("AM_KacaGelap",(0.10,0.13,0.16),0.2),
+ "putih":    mat("AM_Putih",(0.96,0.95,0.92)),
+ "merah":    mat("AM_Merah",(0.78,0.16,0.12)),
+ "kuning":   mat("AM_Kuning",(0.95,0.75,0.20)),
+ "hijau_kubah":mat("AM_KubahHijau",(0.10,0.55,0.35),0.6),
+ "bambu":    mat_noise("AM_Bambu",(0.62,0.66,0.34),(0.50,0.55,0.26),3.0),
+ "batu":     mat_noise("AM_BatuAbu",(0.55,0.53,0.48),(0.42,0.40,0.36),2.0),
+ "padi":     mat("AM_PadiHijau",(0.30,0.56,0.22)),
+ "gabah":    mat("AM_GabahEmas",(0.85,0.68,0.30)),
+ "lumpur":   mat_noise("AM_LumpurSawah",(0.42,0.32,0.22),(0.34,0.25,0.17),1.5),
+}
+
+RULES = [  # (regex nama material lama, kunci palet)
+ # TANAH+RUMPUT: tidak ada aturan — material/geometri ASLI desa dipertahankan
+ # (koreksi pengguna 18 Des "Rumput dan tanah kembalikan ke bentuk asli")
+ (r"genteng|atap_seng|seng", "genteng"),
+ (r"dinding_bata|bata_merah|^bata", "bata"),
+ (r"dinding|plester|dinding_krem", "dinding"),
+ (r"aspal", "jalan"),
+ (r"beton|teras", "beton"),
+ (r"kayu|wood", "kayu"),
+ (r"fir_sapling_branches", "daun"),
+ (r"kulit|akar|trunk|branches|twigs|batang_pohon|island_tree_02$|jacaranda_tree_trunk", "batang"),
+ (r"gumpalandaun", "daun_gelap"),  # lapisan dalam kanopi beringin: hijau gelap pengisi celah
+ (r"daun_pisang|daunmuda|daun_muda", "daun_muda"),
+ (r"daun|leaves|fern|island_tree|jacaranda|fir_sapling", "daun"),
+ (r"batang|tulangpelepah|tangkai|pangkal", "batang"),
+ (r"air", "air"),
+ (r"kaca", "kaca"),
+ (r"bambu", "bambu"),
+ (r"batu_scan|batu", "batu"),
+ (r"gabah", "gabah"),
+ (r"padi|batang\.", "padi"),
+ (r"kubah", "hijau_kubah"),
+ (r"garis_putih", "garis"),
+ (r"bendera_putih", "putih"),
+ (r"garis_kuning", "marka"),
+ (r"kuning", "kuning"),
+ (r"merah|palang", "merah"),
+ (r"gunung|kabut", "gunung"),
+]
+
+def restyle_materials():
+    changed = 0
+    for o in bpy.data.objects:
+        if o.type != 'MESH': continue
+        for slot in o.material_slots:
+            if not slot.material: continue
+            n = slot.material.name.lower()
+            if n.startswith("am_"): continue  # sudah direstyle (mesh bersama); "batang" mengandung "bata"
+            for pat, key in RULES:
+                if re.search(pat, n):
+                    slot.material = P[key]; changed += 1; break
+    print("RESTYLE slot material diganti:", changed)
+
+# ---------- karakter gaya referensi ----------
+# Mesh primitif dibuat lewat data API (bpy.ops di scene 6,5 rb objek sangat lambat)
+_MESH_CACHE = {}
+def _unit_mesh(kind):
+    if kind in _MESH_CACHE: return _MESH_CACHE[kind]
+    import bmesh
+    bm = bmesh.new()
+    if kind == "sphere":
+        bmesh.ops.create_uvsphere(bm, u_segments=32, v_segments=20, radius=1.0)
+    elif kind == "cyl":
+        bmesh.ops.create_cone(bm, cap_ends=True, segments=20, radius1=1.0, radius2=1.0, depth=1.0)
+    elif kind == "cone":
+        bmesh.ops.create_cone(bm, cap_ends=True, segments=28, radius1=1.0, radius2=0.0, depth=1.0)
+    else:
+        bmesh.ops.create_cube(bm, size=1.0)
+    me = bpy.data.meshes.new("AM_unit_"+kind); bm.to_mesh(me); bm.free()
+    for p in me.polygons: p.use_smooth = kind != "box"
+    _MESH_CACHE[kind] = me
+    return me
+
+def add_mesh(name, kind, parent, loc=(0,0,0), scale=(1,1,1), rot=(0,0,0), material=None):
+    me = _unit_mesh(kind).copy()
+    o = bpy.data.objects.new(name, me); bpy.context.collection.objects.link(o)
+    o.location = loc; o.scale = scale; o.rotation_euler = rot
+    if material: me.materials.append(material)
+    if parent: o.parent = parent
+    return o
+
+def sphere(name, parent, loc, scale, material, seg=32):
+    return add_mesh(name, "sphere", parent, loc, scale, material=material)
+
+def cyl(name, parent, loc, radius, depth, material, rot=(0,0,0), scale=(1,1,1)):
+    return add_mesh(name, "cyl", parent, loc,
+                    (radius*scale[0], radius*scale[1], depth*scale[2]), rot, material)
+
+def box(name, parent, loc, scale, material, rot=(0,0,0)):
+    return add_mesh(name, "box", parent, loc, scale, rot, material)
+
+def cone(name, parent, loc, r1, r2, depth, material, rot=(0,0,0), scale=(1,1,1)):
+    # cone satuan radius2=0; untuk r2>0 pakai silinder menyempit via skala tak seragam tidak bisa,
+    # jadi buat mesh khusus bila perlu
+    if r2 > 0.001:
+        import bmesh
+        bm = bmesh.new()
+        bmesh.ops.create_cone(bm, cap_ends=True, segments=28, radius1=r1, radius2=r2, depth=depth)
+        me = bpy.data.meshes.new(name+"_mesh"); bm.to_mesh(me); bm.free()
+        for p in me.polygons: p.use_smooth = True
+        o = bpy.data.objects.new(name, me); bpy.context.collection.objects.link(o)
+        o.location = loc; o.scale = scale; o.rotation_euler = rot
+        if material: me.materials.append(material)
+        if parent: o.parent = parent
+        return o
+    return add_mesh(name, "cone", parent, loc, (r1*scale[0], r1*scale[1], depth*scale[2]), rot, material)
+
+def empty(name, parent, loc=(0,0,0)):
+    o = bpy.data.objects.new(name, None); bpy.context.collection.objects.link(o)
+    o.location = loc
+    if parent: o.parent = parent
+    o.empty_display_size = 0.08
+    return o
+
+BLACK = mat("AM_Hitam",(0.02,0.02,0.02),0.6)
+SKIN  = mat("AM_KepalaPutih",(0.97,0.96,0.94),0.55)
+_bs=[n for n in SKIN.node_tree.nodes if n.type=='BSDF_PRINCIPLED'][0]
+_bs.inputs["Emission Color"].default_value=(1,1,1,1); _bs.inputs["Emission Strength"].default_value=0.28
+OUTLINE = mat_outline()
+
+def outline_of(src, parent, grow=1.045):
+    o = src.copy(); o.data = src.data.copy(); o.name = src.name+"_garis"
+    bpy.context.collection.objects.link(o)
+    o.parent = parent; o.location = src.location; o.rotation_euler = src.rotation_euler
+    o.scale = tuple(s*grow for s in src.scale)
+    o.data.materials.clear(); o.data.materials.append(OUTLINE)
+    o.data.flip_normals()
+    return o
+
+def curve(name, parent, pts, bevel, material):
+    cu = bpy.data.curves.new(name,'CURVE'); cu.dimensions='3D'
+    cu.bevel_depth = bevel; cu.bevel_resolution = 3
+    sp = cu.splines.new('BEZIER'); sp.bezier_points.add(len(pts)-1)
+    for bp,p in zip(sp.bezier_points, pts):
+        bp.co = p; bp.handle_left_type='AUTO'; bp.handle_right_type='AUTO'
+    o = bpy.data.objects.new(name, cu); bpy.context.collection.objects.link(o)
+    o.parent = parent; cu.materials.append(material)
+    return o
+
+def make_face(head, expr):
+    """Wajah di sisi -Y kepala. expr: senyum/tertawa/menangis/kaget/netral"""
+    g = empty("wajah_"+expr, head)
+    R = 0.385  # jari-jari kepala
+    def on_face(x,z,off=0.012):
+        y = -math.sqrt(max(R*R-x*x-(z)**2,0.001)) - off
+        return (x,y,z)
+    if expr in ("senyum","netral","kaget"):
+        for sx in (-1,1):
+            sphere("mata", g, on_face(0.115*sx,0.02), (0.037,0.02,0.052), BLACK, 16)
+            box("alis", g, on_face(0.115*sx,0.135,0.02), (0.095,0.02,0.03), BLACK,
+                rot=(0,0,math.radians(-8*sx if expr!="kaget" else 14*sx)))
+    if expr == "tertawa":
+        # gigi diperbaiki 20 Des 11:52 WIB: gigi putih rapi jelas terbaca,
+        # lidah merah muda, mulut terbuka bentuk benar, mata lengkung
+        # terbalik (∩), blush pipi
+        for sx in (-1,1):
+            curve("mata_pejam", g, [on_face(0.055*sx,0.045,0.025), on_face(0.115*sx,0.105,0.025),
+                                    on_face(0.175*sx,0.045,0.025)], 0.015, BLACK)
+            box("alis", g, on_face(0.115*sx,0.175,0.02), (0.075,0.016,0.018), BLACK, rot=(0,0,math.radians(10*sx)))
+            sphere("blush", g, on_face(0.215*sx,-0.065,0.008), (0.058,0.016,0.036),
+                   mat("AM_Blush",(0.98,0.55,0.60),0.9), 16)
+        # rongga mulut terbuka bentuk D, merah gelap, rata mengikuti wajah
+        # (gigi diperbaiki lagi 20 Des 12:19 WIB: gigi tidak menonjol
+        # seperti balok; gigi individual kecil di dalam rongga mulut)
+        sphere("mulut_tertawa", g, on_face(0,-0.145,0.002), (0.105,0.020,0.080),
+               mat("AM_RonggaMulut",(0.42,0.10,0.12),0.7), 24)
+        # TANPA GIGI (perintah Yang Mulia 20 Des 13:07 WIB
+        # "Hapus saja lah semua giginya"): mulut tertawa terbuka
+        # merah gelap + lidah saja, tidak ada gigi atas/bawah.
+        # lidah merah muda kecil di dasar rongga mulut,
+        # di dasar rongga, tidak menonjol
+        _ld = sphere("lidah", g, on_face(0,-0.175,0.022), (0.058,0.014,0.032),
+               mat("AM_Lidah",(0.97,0.48,0.55),0.55), 20); _ld.location.y = -0.378
+    elif expr == "menangis":
+        for sx in (-1,1):
+            curve("mata_pejam", g, [on_face(0.06*sx,0.08,0.02), on_face(0.115*sx,0.03,0.02),
+                                    on_face(0.17*sx,0.08,0.02)], 0.011, BLACK)
+            box("alis", g, on_face(0.115*sx,0.15,0.02), (0.075,0.016,0.018), BLACK, rot=(0,0,math.radians(-22*sx)))
+            cone("air_mata", g, (0.14*sx, on_face(0.14*sx,-0.05)[1]-0.01, -0.09), 0.028, 0.004, 0.09,
+                 mat("AM_AirMata",(0.35,0.65,0.95),0.2), rot=(math.pi,0,0))
+        curve("mulut_sedih", g, [on_face(-0.07,-0.17,0.02), on_face(0,-0.115,0.02),
+                                 on_face(0.07,-0.17,0.02)], 0.011, BLACK)
+    elif expr == "kaget":
+        sphere("mulut_o", g, on_face(0,-0.14,0.005), (0.045,0.035,0.06), BLACK, 16)
+    elif expr == "senyum":
+        for sx in (-1,1):
+            sphere("blush", g, on_face(0.215*sx,-0.065,0.008), (0.05,0.014,0.03),
+                   mat("AM_Blush",(0.98,0.55,0.60),0.9), 16)
+        curve("mulut_senyum", g, [on_face(-0.085,-0.10,0.02), on_face(0,-0.165,0.02),
+                                  on_face(0.085,-0.10,0.02)], 0.011, BLACK)
+    else:
+        curve("mulut_datar", g, [on_face(-0.06,-0.14,0.02), on_face(0.06,-0.14,0.02)], 0.011, BLACK)
+    sphere("hidung", g, on_face(0,-0.03,0.02), (0.02,0.02,0.028), BLACK, 12)
+    return g
+
+def headgear(head, kind, color, nama="x"):
+    m = mat("AM_Topi_"+nama, color, 0.7)
+    if kind == "caping":
+        cone("caping", head, (0,0,0.27), 0.58, 0.10, 0.22, mat("AM_CapingAnyaman",(0.85,0.68,0.38)))
+        cyl("caping_puncak", head, (0,0,0.40), 0.055, 0.07, mat("AM_CapingAnyaman",(0.85,0.68,0.38)))
+    elif kind == "peci":
+        cyl("peci", head, (0,0,0.30), 0.31, 0.22, BLACK, scale=(1,0.92,1))
+    elif kind == "topi_cap":
+        sphere("topi_cap", head, (0,0.04,0.12), (0.42,0.42,0.34), m)
+        cyl("lidah_topi", head, (0,-0.46,0.18), 0.22, 0.03, m, scale=(1.15,1.3,1))
+        box("logo_topi", head, (0,-0.40,0.30), (0.13,0.02,0.11), P["putih"], rot=(math.radians(-18),0,0))
+        box("logo_oranye", head, (0,-0.415,0.30), (0.055,0.02,0.07), mat("AM_Oranye",(0.95,0.55,0.10)),
+            rot=(math.radians(-18),0,0))
+    elif kind == "jilbab":
+        sphere("jilbab", head, (0,0.09,0.02), (0.44,0.44,0.46), m)
+        cone("jilbab_dada", head, (0,0.02,-0.48), 0.34, 0.22, 0.46, m, scale=(1,0.9,1))
+    elif kind == "sanggul":
+        sphere("rambut", head, (0,0.05,0.13), (0.42,0.42,0.36), BLACK)
+        cyl("poni", head, (0,0.01,0.20), 0.405, 0.17, BLACK, scale=(1,0.97,1))
+        sphere("sanggul", head, (0,0.34,0.27), (0.13,0.13,0.13), BLACK, 20)
+    elif kind == "rambut_panjang":
+        sphere("rambut", head, (0,0.06,0.12), (0.42,0.42,0.37), BLACK)
+        cyl("poni", head, (0,0.02,0.20), 0.405, 0.17, BLACK, scale=(1,0.97,1))
+        box("rambut_belakang", head, (0,0.34,-0.30), (0.48,0.12,0.66), BLACK)
+    else:  # rambut mangkok hitam menutup separuh atas kepala, poni lurus (referensi)
+        sphere("rambut_mangkok", head, (0,0.04,0.13), (0.42,0.42,0.36), BLACK)
+        cyl("poni", head, (0,0.0,0.20), 0.41, 0.18, BLACK, scale=(1,0.97,1))
+
+def make_character(cfg):
+    name, pos, rotz, skala = cfg["nama"], cfg["pos"], cfg.get("rot",0), cfg.get("skala",1.0)
+    root = empty("AM_"+name, None, (pos[0],pos[1],0)); root.rotation_euler=(0,0,rotz)
+    root.scale=(skala,skala,skala)
+    badan = empty("badan", root, (0,0,0.55))
+    shirt = mat_pattern("AM_Baju_"+name, cfg["baju"], cfg["motif_warna"], cfg.get("motif","kotak"))
+    torso = sphere("torso", badan, (0,0,0.16), (0.27,0.185,0.31), shirt)
+    outline_of(torso, badan, 1.05)
+    for i in range(3):
+        sphere("kancing", badan, (0,-0.185,0.34-i*0.14), (0.02,0.012,0.02), BLACK, 10)
+    if cfg.get("rok"):
+        cone("rok", badan, (0,0,-0.08), 0.32, 0.22, 0.36,
+             mat_pattern("AM_Rok_"+name, cfg["rok"], cfg["motif_warna"], "titik"))
+    kepala = empty("kepala", badan, (0,0,0.71))
+    head = sphere("kepala_bulat", kepala, (0,0,0), (0.385,0.385,0.395), SKIN, 40)
+    outline_of(head, kepala, 1.04)
+    headgear(kepala, cfg.get("kepala_tutup","rambut"), cfg.get("topi_warna",(0.08,0.12,0.30)), name)
+    faces = {}
+    for expr in ("senyum","tertawa","menangis","kaget","netral"):
+        faces[expr] = make_face(kepala, expr)
+        for o in [faces[expr]]+list(faces[expr].children_recursive):
+            o.hide_render = expr != "senyum"; o.hide_viewport = o.hide_render
+    limbs = {}
+    for side, sx in (("kiri",-1),("kanan",1)):
+        # pivot bahu di dalam permukaan torso (torso rx 0.27 di z 0.16,
+        # di z 0.36 lebarnya tinggal ~0.20) + bola bahu warna baju yang
+        # menelan pangkal stick, supaya lengan menyatu, tidak melayang
+        # (perintah pengguna 19 Des 2026)
+        arm = empty("lengan_"+side, badan, (0.20*sx,0,0.36))
+        sphere("bahu", badan, (0.20*sx,0,0.36), (0.085,0.08,0.085), shirt, 20)
+        cyl("lengan_stick", arm, (0.015*sx,0,-0.26), 0.027, 0.58, BLACK, rot=(0,math.radians(5*sx),0))
+        sphere("tangan", arm, (0.04*sx,0,-0.55), (0.048,0.048,0.052), BLACK, 14)
+        leg = empty("kaki_"+side, root, (0.10*sx,0,0.55))
+        cyl("kaki_stick", leg, (0,0,-0.27), 0.028, 0.54, BLACK)
+        sphere("telapak", leg, (0,-0.05,-0.545), (0.05,0.10,0.028), BLACK, 14)
+        limbs[side]=(arm,leg)
+    root["am_faces"] = ",".join(faces.keys())
+    return root
+
+# identitas 13 penduduk dipertahankan (LOKATIONS.md)
+# posisi diaudit anti-tembus/tumpang-tindih 18 Des: Lurah keluar dari dalam
+# balai ke teras, Wati keluar dari meja los, Haji menjauh dinding mushola,
+# Darto menjauh bangku warung, Rina menjauh los, Budi menjauh Yati
+CHARACTERS = [
+ dict(nama="rahmat", pos=(-12.0,3.7), rot=math.radians(35), kepala_tutup="caping",
+      baju=(0.16,0.55,0.30), motif_warna=(0.10,0.40,0.20), motif="kotak"),
+ dict(nama="sari", pos=(-8.1,0.8), rot=math.radians(-25), kepala_tutup="jilbab",
+      topi_warna=(0.45,0.25,0.70), baju=(0.10,0.60,0.60), motif_warna=(0.08,0.45,0.45), motif="titik"),
+ dict(nama="darto", pos=(2.7,-5.9), rot=math.radians(-20), kepala_tutup="peci",
+      baju=(0.35,0.75,0.30), motif_warna=(0.20,0.55,0.18), motif="garis"),
+ dict(nama="yati", pos=(6.3,-6.2), rot=math.radians(-15), kepala_tutup="sanggul",
+      baju=(0.55,0.30,0.75), motif_warna=(0.95,0.80,0.30), motif="titik", rok=(0.45,0.22,0.60)),
+ dict(nama="budi", pos=(7.7,-6.1), rot=math.radians(20), kepala_tutup="caping",
+      baju=(0.95,0.55,0.15), motif_warna=(0.80,0.40,0.08), motif="kotak"),
+ dict(nama="wati", pos=(-3.9,-7.2), rot=math.radians(60), kepala_tutup="topi_cap",
+      topi_warna=(0.08,0.14,0.38), baju=(0.15,0.45,0.85), motif_warna=(0.10,0.30,0.65), motif="garis"),
+ dict(nama="lastri", pos=(8.2,-16.4), rot=math.radians(-20), kepala_tutup="rambut_panjang",
+      baju=(0.95,0.55,0.70), motif_warna=(0.98,0.85,0.90), motif="titik", rok=(0.85,0.40,0.55)),
+ dict(nama="slamet", pos=(10.4,-19.6), rot=math.radians(25), kepala_tutup="caping",
+      baju=(0.55,0.38,0.22), motif_warna=(0.40,0.26,0.14), motif="kotak"),
+ dict(nama="lurah", pos=(9.8,26.2), rot=math.radians(-25), kepala_tutup="topi_cap",
+      topi_warna=(0.08,0.14,0.38), baju=(0.10,0.22,0.55), motif_warna=(0.85,0.85,0.90), motif="garis"),
+ dict(nama="agus", pos=(0.8,14), rot=math.radians(180), kepala_tutup="caping",
+      baju=(0.75,0.85,0.25), motif_warna=(0.45,0.65,0.15), motif="kotak"),
+ dict(nama="haji", pos=(7.0,35.6), rot=math.radians(-40), kepala_tutup="topi_cap",
+      topi_warna=(0.95,0.95,0.92), baju=(0.95,0.94,0.90), motif_warna=(0.75,0.78,0.72), motif="garis"),
+ dict(nama="rina", pos=(4.7,-7.0), rot=math.radians(-50), skala=0.68, kepala_tutup="rambut_panjang",
+      baju=(0.85,0.20,0.20), motif_warna=(0.98,0.85,0.85), motif="titik", rok=(0.70,0.15,0.25)),
+ dict(nama="joko", pos=(-13,7.5), rot=math.radians(50), skala=0.68, kepala_tutup="rambut",
+      baju=(0.15,0.65,0.70), motif_warna=(0.10,0.45,0.55), motif="kotak"),
+]
+
+# ---------- pose (dipakai ulang skrip animasi/still) ----------
+def _parts(root):
+    d = {c.name.split('.')[0]: c for c in root.children_recursive}
+    return d
+def set_expr(root, expr):
+    for c in root.children_recursive:
+        if c.name.startswith("wajah_"):
+            on = c.name.split('.')[0] == "wajah_"+expr
+            for o in [c]+list(c.children_recursive):
+                o.hide_render = not on; o.hide_viewport = not on
+def pose_berdiri(root):
+    d=_parts(root)
+    for k in ("lengan_kiri","lengan_kanan","kaki_kiri","kaki_kanan","kepala","badan"):
+        d[k].rotation_euler=(0,0,0)
+    d["badan"].location=(0,0,0.55); d["badan"].scale=(1,1,1)
+    d["lengan_kiri"].location=(-0.20,0,0.36); d["lengan_kanan"].location=(0.20,0,0.36)
+    d["kaki_kiri"].location=(-0.10,0,0.55); d["kaki_kanan"].location=(0.10,0,0.55)
+    set_expr(root,"senyum")
+def pose_jalan(root, fase=0.6):
+    """fase -1..1: kaki+ lengan bergantian."""
+    pose_berdiri(root); d=_parts(root)
+    d["kaki_kiri"].rotation_euler=(math.radians(32*fase),0,0)
+    d["kaki_kanan"].rotation_euler=(math.radians(-32*fase),0,0)
+    d["lengan_kiri"].rotation_euler=(math.radians(-26*fase),0,math.radians(6))
+    d["lengan_kanan"].rotation_euler=(math.radians(26*fase),0,math.radians(-6))
+    d["badan"].location=(0,0,0.55+0.02*abs(fase))
+def pose_tertawa(root):
+    pose_berdiri(root); d=_parts(root); set_expr(root,"tertawa")
+    # pivot tetap di bahu, hanya rotasi (bola bahu menutup sambungan)
+    d["lengan_kiri"].rotation_euler=(math.radians(-14),math.radians(132),0)
+    d["lengan_kanan"].rotation_euler=(math.radians(-14),math.radians(-132),0)
+    d["kepala"].rotation_euler=(math.radians(-10),0,math.radians(6))
+    d["badan"].scale=(1.06,1.06,0.96)
+def pose_menangis(root):
+    pose_berdiri(root); d=_parts(root); set_expr(root,"menangis")
+    # pivot tetap di bahu, hanya rotasi (bola bahu menutup sambungan)
+    d["lengan_kiri"].rotation_euler=(math.radians(-118),math.radians(-24),0)
+    d["lengan_kanan"].rotation_euler=(math.radians(-118),math.radians(24),0)
+    d["kepala"].rotation_euler=(math.radians(14),0,0)
+def pose_duduk(root, tinggi_dudukan=0.45):
+    """Duduk di bangku: badan turun ke dudukan, kaki stick menekuk ke depan
+    lalu turun (dua segmen disederhanakan: paha miring + telapak di lantai
+    lewat rotasi kaki), tidak menembus bangku."""
+    pose_berdiri(root); d=_parts(root)
+    # pantat/rok tepat di atas papan bangku (root ditaruh di titik bangku),
+    # kaki stick miring ke depan sampai telapak menyentuh lantai
+    d["badan"].location=(0,0.10,tinggi_dudukan+0.24)
+    d["kaki_kiri"].location=(-0.11,-0.10,tinggi_dudukan+0.06)
+    d["kaki_kanan"].location=(0.11,-0.10,tinggi_dudukan+0.06)
+    d["kaki_kiri"].rotation_euler=(math.radians(-36),0,0)
+    d["kaki_kanan"].rotation_euler=(math.radians(-36),0,0)
+
+# ---------- gerak hidup gaya referensi Asal Mula (19 Des 2026) ----------
+# Perintah pengguna: luwes, lugas, tidak kaku, ekspresif — seperti video
+# pepaya Asal Mula. Prinsip dari frame referensi: seluruh badan ikut
+# bergerak (condong + bob), kepala miring mengikuti aksi dengan jeda
+# (secondary motion), lengan berayun berlawanan kaki, ada antisipasi
+# (merunduk sebelum aksi) dan follow-through, ekspresi wajah berganti
+# mengikuti emosi. Semua fungsi menerima t = detik, dipanggil tiap frame
+# oleh skrip animasi; posisi maju root diatur pemanggil (kontinu antar-shot).
+def _halus(x):  # easing smoothstep 0..1
+    x = max(0.0, min(1.0, x)); return x*x*(3-2*x)
+
+def gerak_diam_hidup(root, t, expr="senyum"):
+    """Berdiri tapi hidup: napas, goyang halus, kepala menoleh pelan."""
+    pose_berdiri(root); d=_parts(root); set_expr(root, expr)
+    napas = math.sin(t*2*math.pi*0.28)
+    d["badan"].location=(0,0,0.55+0.008*napas)
+    d["badan"].scale=(1+0.012*napas,1+0.012*napas,1-0.010*napas)
+    d["badan"].rotation_euler=(0,0,math.radians(1.6*math.sin(t*0.9)))
+    d["kepala"].rotation_euler=(math.radians(2.5*math.sin(t*0.7+1.0)),
+                                0, math.radians(4.0*math.sin(t*0.55)))
+    ayun = math.sin(t*2*math.pi*0.28+0.6)
+    d["lengan_kiri"].rotation_euler=(math.radians(5*ayun),0,math.radians(4))
+    d["lengan_kanan"].rotation_euler=(math.radians(-5*ayun),0,math.radians(-4))
+
+def gerak_jalan(root, t, langkah_per_detik=1.0, expr="senyum", condong=7.0):
+    """Jalan santai ~1 langkah/detik: kaki bergantian, lengan berlawanan,
+    badan bob 2x per siklus + condong ke depan, kepala ikut bergoyang
+    dengan jeda. Maju root = langkah_per_detik * panjang langkah (~0.55)."""
+    pose_berdiri(root); d=_parts(root); set_expr(root, expr)
+    f = t*langkah_per_detik*math.pi  # setengah siklus per langkah
+    s, c = math.sin(f), math.cos(f)
+    d["kaki_kiri"].rotation_euler=(math.radians(34*s),0,0)
+    d["kaki_kanan"].rotation_euler=(math.radians(-34*s),0,0)
+    d["lengan_kiri"].rotation_euler=(math.radians(-30*s),0,math.radians(7))
+    d["lengan_kanan"].rotation_euler=(math.radians(30*s),0,math.radians(-7))
+    d["badan"].location=(0,0,0.55+0.030*abs(c)-0.012)
+    d["badan"].rotation_euler=(math.radians(-condong),0,math.radians(3.5*s))
+    d["kepala"].rotation_euler=(math.radians(condong*0.55+3*math.sin(f-0.7)),
+                                0, math.radians(-4.5*s))
+
+def gerak_bicara(root, t, semangat=1.0):
+    """Bicara ekspresif: kepala mengangguk-miring mengikuti kata, satu
+    lengan bergestur, badan condong ke lawan bicara."""
+    gerak_diam_hidup(root, t, "senyum"); d=_parts(root)
+    kata = math.sin(t*2*math.pi*1.7)
+    d["kepala"].rotation_euler=(math.radians(5*kata*semangat),0,
+                                math.radians(6*math.sin(t*2*math.pi*0.85)*semangat))
+    d["badan"].rotation_euler=(math.radians(-5*semangat),0,math.radians(2*kata))
+    d["lengan_kanan"].rotation_euler=(math.radians(-38-16*kata*semangat),
+                                      math.radians(-18),math.radians(-14))
+    d["lengan_kiri"].rotation_euler=(math.radians(8*kata),0,math.radians(10))
+
+def gerak_tertawa(root, t):
+    """Tertawa: kepala mendongak bergoyang, lengan terangkat, perut
+    bergoyang (squash), badan memantul kecil."""
+    pose_berdiri(root); d=_parts(root); set_expr(root,"tertawa")
+    g = math.sin(t*2*math.pi*2.6)
+    d["kepala"].rotation_euler=(math.radians(-13+6*g),0,math.radians(7*math.sin(t*2*math.pi*1.3)))
+    d["lengan_kiri"].rotation_euler=(math.radians(-20+10*g),math.radians(125),0)
+    d["lengan_kanan"].rotation_euler=(math.radians(-20-10*g),math.radians(-125),0)
+    d["badan"].location=(0,0,0.55+0.018*abs(g))
+    d["badan"].scale=(1.05+0.03*g,1.05+0.03*g,0.95-0.03*g)
+
+def gerak_menangis(root, t):
+    """Menangis: tangan ke mata bergantian mengusap, bahu terguncang,
+    kepala menunduk."""
+    pose_berdiri(root); d=_parts(root); set_expr(root,"menangis")
+    g = math.sin(t*2*math.pi*1.9)
+    d["kepala"].rotation_euler=(math.radians(15+3*g),0,math.radians(3*math.sin(t*2*math.pi*0.95)))
+    d["lengan_kiri"].rotation_euler=(math.radians(-118+9*g),math.radians(-24),0)
+    d["lengan_kanan"].rotation_euler=(math.radians(-118-9*g),math.radians(24),0)
+    d["badan"].location=(0,0,0.55+0.010*g)
+    d["badan"].scale=(1.02,1.02,0.97)
+
+def gerak_kaget(root, t):
+    """Kaget sesaat (t 0..0.8 dtk): antisipasi merunduk lalu melonjak,
+    lengan terangkat, kepala mendongak; sesudahnya kembali diam hidup."""
+    if t > 0.8:
+        gerak_diam_hidup(root, t, "kaget"); return
+    pose_berdiri(root); d=_parts(root); set_expr(root,"kaget")
+    lonjak = math.sin(_halus(t/0.8)*math.pi)
+    d["badan"].location=(0,0,0.55+0.09*lonjak)
+    d["badan"].rotation_euler=(math.radians(9*lonjak),0,0)
+    d["kepala"].rotation_euler=(math.radians(-16*lonjak),0,math.radians(5*lonjak))
+    d["lengan_kiri"].rotation_euler=(math.radians(-30*lonjak),math.radians(105*lonjak),0)
+    d["lengan_kanan"].rotation_euler=(math.radians(-30*lonjak),math.radians(-105*lonjak),0)
+    d["kaki_kiri"].rotation_euler=(math.radians(14*lonjak),0,0)
+    d["kaki_kanan"].rotation_euler=(math.radians(-10*lonjak),0,0)
+
+def gerak_menunjuk(root, t, expr="senyum"):
+    """Menunjuk objek yang disebut narator: lengan lurus ke depan,
+    badan berputar sedikit, kepala menoleh ke arah tunjukan."""
+    gerak_diam_hidup(root, t, expr); d=_parts(root)
+    denyut = math.sin(t*2*math.pi*1.4)
+    d["lengan_kanan"].rotation_euler=(math.radians(-88+5*denyut),0,math.radians(-6))
+    d["badan"].rotation_euler=(math.radians(-4),0,math.radians(-6))
+    d["kepala"].rotation_euler=(math.radians(4),math.radians(-14),math.radians(-4))
+
+def gerak_membungkuk(root, t, dalam=1.0, expr="senyum"):
+    """Membungkuk bekerja (memetik/menanam): badan condong dalam,
+    lengan meraih ke bawah bergantian, kepala mengikuti tangan."""
+    pose_berdiri(root); d=_parts(root); set_expr(root, expr)
+    raih = math.sin(t*2*math.pi*0.8)
+    d["badan"].location=(0,0.06*dalam,0.55-0.10*dalam)
+    d["badan"].rotation_euler=(math.radians(-38*dalam+4*raih),0,math.radians(4*raih))
+    d["kepala"].rotation_euler=(math.radians(26*dalam),0,math.radians(-5*raih))
+    d["lengan_kiri"].rotation_euler=(math.radians(-52*dalam+18*raih),0,math.radians(8))
+    d["lengan_kanan"].rotation_euler=(math.radians(-52*dalam-18*raih),0,math.radians(-8))
+    d["kaki_kiri"].rotation_euler=(math.radians(10),0,0)
+    d["kaki_kanan"].rotation_euler=(math.radians(-14),0,0)
+
+def build_aset_sawah():
+    """Aset tetap cerita sawah (18 Des 2026, still pematang): ikan kecil
+    saluran + riak melingkar + burung sore + kunang-kunang. Dibangun sekali,
+    tinggal di varian; posisi bawaan ikan di antara batu saluran
+    (-10,05; 3,62) di tepi selatan gugus batu permukaan air z 0,06. Root bisa digeser/diputar untuk
+    animasi (ikan berenang/berputar, riak membesar)."""
+    if bpy.data.objects.get("ikan_kecil_saluran"):
+        return bpy.data.objects["ikan_kecil_saluran"]
+    col = bpy.data.collections.get("Aset_Sawah_AsalMula") or \
+        bpy.data.collections.new("Aset_Sawah_AsalMula")
+    if col.name not in [c.name for c in bpy.context.scene.collection.children]:
+        bpy.context.scene.collection.children.link(col)
+    def ke_koleksi(root):
+        for o in [root]+list(root.children_recursive):
+            for c in list(o.users_collection): c.objects.unlink(o)
+            col.objects.link(o)
+    # --- ikan kecil: badan lonjong perak-teal, punggung gelap, garis oranye,
+    # ekor+sirip, mata titik; kepala menghadap -Y (searah wajah karakter)
+    ikan = empty("ikan_kecil_saluran", None, (-10.25, 3.25, 0.10))
+    badan_ikan = mat_noise("AM_IkanPerak", (0.62,0.74,0.72), (0.45,0.62,0.60), 6.0)
+    sphere("ikan_badan", ikan, (0,0,0), (0.075,0.21,0.085), badan_ikan, 24)
+    sphere("ikan_punggung", ikan, (0,0.01,0.045), (0.062,0.18,0.05),
+           mat("AM_IkanPunggung",(0.16,0.34,0.36),0.5), 24)
+    box("ikan_garis_oranye", ikan, (0,-0.01,0.005), (0.155,0.30,0.035),
+        mat("AM_IkanOranye",(0.95,0.55,0.15),0.5))
+    cone("ikan_ekor", ikan, (0,0.27,0.01), 0.11, 0.01, 0.16,
+         mat("AM_IkanSirip",(0.95,0.62,0.25),0.6), rot=(math.pi/2,0,0), scale=(1,0.25,1))
+    cone("ikan_sirip_atas", ikan, (0,0.03,0.11), 0.07, 0.01, 0.09,
+         mat("AM_IkanSirip",(0.95,0.62,0.25),0.6), scale=(0.25,1,1))
+    for sx in (-1,1):
+        sphere("ikan_mata", ikan, (0.062*sx,-0.15,0.03), (0.018,0.018,0.018), BLACK, 10)
+        cone("ikan_sirip_samping", ikan, (0.09*sx,-0.03,-0.02), 0.05, 0.01, 0.09,
+             mat("AM_IkanSirip",(0.95,0.62,0.25),0.6),
+             rot=(0,math.radians(70*sx),0), scale=(1,0.3,1))
+    ke_koleksi(ikan)
+    # --- riak melingkar di permukaan air saluran
+    riak = empty("riak_saluran", None, (-10.25, 3.25, 0.075))
+    m_riak = mat("AM_RiakAir",(0.92,0.97,0.95),0.25)
+    bs = [n for n in m_riak.node_tree.nodes if n.type=='BSDF_PRINCIPLED'][0]
+    bs.inputs["Emission Color"].default_value=(1,1,1,1)
+    bs.inputs["Emission Strength"].default_value=0.35
+    for i,r in enumerate((0.24,0.42,0.64)):
+        pts = [(r*math.cos(a), r*math.sin(a), 0)
+               for a in [j*math.tau/24 for j in range(24)]]
+        o = curve("riak_cincin", riak, pts, 0.014, m_riak)
+        o.data.splines[0].use_cyclic_u = True
+        o.scale = (1,1,0.35)
+    ke_koleksi(riak)
+    # --- burung sore lewat di atas sawah (sayap V sederhana)
+    burung = empty("burung_sore_sawah", None, (-19.0, 12.0, 7.5))
+    for i,(dx,dy,dz,s) in enumerate(((0,0,0,1.0),(1.1,-0.7,0.35,0.8),(-1.0,-0.8,0.25,0.85))):
+        b = empty("burung", burung, (dx,dy,dz))
+        sphere("burung_badan", b, (0,0,0), (0.09*s,0.22*s,0.08*s), BLACK, 14)
+        for sx in (-1,1):
+            box("burung_sayap", b, (0.30*s*sx,0,0.10*s), (0.55*s,0.16*s,0.02),
+                BLACK, rot=(0,math.radians(-28*sx),math.radians(8*sx)))
+    ke_koleksi(burung)
+    # --- kunang-kunang senja di tepi pematang/saluran
+    kunang = empty("kunang_senja_sawah", None, (-11.0, 4.0, 0))
+    m_kunang = mat("AM_Kunang",(1.0,0.85,0.35),0.3)
+    bs = [n for n in m_kunang.node_tree.nodes if n.type=='BSDF_PRINCIPLED'][0]
+    bs.inputs["Emission Color"].default_value=(1.0,0.8,0.3,1)
+    bs.inputs["Emission Strength"].default_value=2.2
+    import random
+    rng = random.Random(7)
+    for i in range(14):
+        sphere("kunang", kunang,
+               (rng.uniform(-1.6,1.8), rng.uniform(-2.6,2.8), rng.uniform(0.35,1.5)),
+               (0.025,0.025,0.025), m_kunang, 8)
+    ke_koleksi(kunang)
+    return ikan
+
+def perbaiki_genangan_sawah():
+    """Genangan sawah LEBIH RENDAH dari rumput dan tanah (perintah
+    Yang Mulia 19 Des 19:32 WIB). Sebelumnya bidang air_sawah
+    z 0,066..0,095 melayang di atas tanah_desa/rumput z 0 dan lumpur
+    tanah_sawah maks 0,035, tepinya terbaca pelat air menutupi tanah.
+    Petak dibuat CEKUNG: lumpur turun 0,14 (z -0,135..-0,105),
+    permukaan air rata z -0,07 (7 cm di bawah tanah/rumput sekitar
+    z 0, di atas lumpur), padi turun 0,10 agar pangkal tetap di
+    lumpur/air, kaki pematang diperpanjang ke lumpur (puncak tetap
+    0,16), tanah_desa dilubangi di area petak, dan keliling petak
+    diberi lereng tanah dari permukaan tanah z 0,01 turun ke lumpur.
+    Idempoten: penanda objek tepi_petak_sawah_timur."""
+    if bpy.data.objects.get("tepi_petak_sawah_timur"):
+        return False
+    air = bpy.data.objects.get("air_sawah")
+    lumpur = bpy.data.objects.get("tanah_sawah")
+    if not air or not lumpur:
+        return False
+    for v in lumpur.data.vertices:
+        v.co.z -= 0.14
+    for v in air.data.vertices:
+        v.co.z = -0.07 - air.location.z
+    n_padi = 0
+    for o in bpy.data.objects:
+        if o.type == 'MESH' and o.name.startswith("padi") and \
+                -38 < o.location.x < -13 and -25 < o.location.y < 30:
+            o.location.z -= 0.10; n_padi += 1
+    for o in bpy.data.objects:
+        if o.type == 'MESH' and o.name.startswith("pematang_sawah"):
+            for v in o.data.vertices:
+                if (o.matrix_world @ v.co).z < 0:
+                    v.co.z = -0.15 - o.location.z
+    # lubangi tanah_desa (rumput z 0) di area petak agar cekungan terlihat
+    tanah = bpy.data.objects.get("tanah_desa")
+    if tanah and tanah.type == 'MESH':
+        bpy.ops.mesh.primitive_cube_add(location=(-25.5, 2.5, 0))
+        cutter = bpy.context.object
+        cutter.name = "pemotong_petak_sawah"
+        cutter.dimensions = (25.0, 55.0, 0.4)
+        bpy.ops.object.transform_apply(location=False, rotation=False,
+                                       scale=True)
+        mod = tanah.modifiers.new("lubang_petak_sawah", 'BOOLEAN')
+        mod.operation = 'DIFFERENCE'; mod.object = cutter
+        try:
+            mod.solver = 'EXACT'
+        except Exception:
+            pass
+        bpy.context.view_layer.objects.active = tanah
+        bpy.ops.object.modifier_apply(modifier=mod.name)
+        bpy.data.objects.remove(cutter, do_unlink=True)
+    # lereng tanah keliling petak: tepi luar z 0,01 (permukaan tanah/
+    # rumput) turun ke lumpur z -0,115 selebar 0,9 m
+    m_tepi = None
+    pem = bpy.data.objects.get("pematang_sawah")
+    if pem and pem.data.materials:
+        m_tepi = pem.data.materials[0]
+    def lereng(nama, luar, dalam):
+        # luar/dalam: daftar titik (x,y) berpasangan sepanjang sisi
+        verts, faces = [], []
+        for (lx, ly), (dx, dy) in zip(luar, dalam):
+            verts.append((lx, ly, 0.01)); verts.append((dx, dy, -0.115))
+        for i in range(len(luar) - 1):
+            a = 2 * i
+            faces.append((a, a + 2, a + 3, a + 1))
+        me = bpy.data.meshes.new(nama + "_mesh")
+        me.from_pydata(verts, [], faces); me.update()
+        o = bpy.data.objects.new(nama, me)
+        bpy.context.collection.objects.link(o)
+        if m_tepi:
+            o.data.materials.append(m_tepi)
+        return o
+    ys = [-25 + 5.5 * i for i in range(11)]
+    xs = [-38 + 2.5 * i for i in range(11)]
+    lereng("tepi_petak_sawah_timur",
+           [(-13.0, y) for y in ys], [(-13.9, y) for y in ys])
+    lereng("tepi_petak_sawah_barat",
+           [(-38.0, y) for y in ys], [(-37.1, y) for y in ys])
+    lereng("tepi_petak_sawah_utara",
+           [(x, 30.0) for x in xs], [(x, 29.1) for x in xs])
+    lereng("tepi_petak_sawah_selatan",
+           [(x, -25.0) for x in xs], [(x, -24.1) for x in xs])
+    print("GENANGAN_SAWAH_DIPERBAIKI air z -0,07 lumpur -0,135..-0,105 "
+          f"padi_turun {n_padi} pematang_puncak 0,16 tanah_rumput 0",
+          flush=True)
+    return True
+
+def perbaiki_kolam_mata_air():
+    """Permukaan kolam mata air di bawah tanah pinggiran (perintah
+    pengguna 20 Des 2026: tanah pinggiran lebih tinggi dari genangan).
+    Sebelumnya kolam_mata_air z 0,05..0,07 melayang di atas tanah_desa
+    z 0. Diturunkan rata ke z -0,03 (3 cm di bawah tanah/rumput).
+    Idempoten: permukaan sudah <= 0 berarti sudah diperbaiki."""
+    kolam = bpy.data.objects.get("kolam_mata_air")
+    if not kolam or kolam.type != 'MESH':
+        return False
+    zs = [(kolam.matrix_world @ v.co).z for v in kolam.data.vertices]
+    if max(zs) <= 0.0:
+        return False
+    for v in kolam.data.vertices:
+        v.co.z = -0.03 - kolam.location.z
+    print("KOLAM_MATA_AIR_DIPERBAIKI permukaan z -0,03 tanah 0", flush=True)
+    return True
+
+# ---------- perbaikan nyata sawit (Yang Mulia 20 Des 2026 09:17-09:21) ----------
+# Semak daun asli berlapis (bukan bola hijau), gerobak besi roda
+# berjari-jari berputar sebanding laju + tumpukan tandan TBS asli,
+# pinggiran parit berliku landai. Dipakai animasi sawit + permanen
+# desa tetap gaya Asal Mula. Batang sawit kokoh: animasi hanya
+# menggoyang pelepah berdaun, batang/TBS tidak ikut (lihat animasi.py).
+import random as _random
+from mathutils import Quaternion as _Quaternion
+
+def _mat_nyata(name, srgb, rough=0.8, metal=0.0):
+    m = mat(name, srgb, rough)
+    bsdf = [n for n in m.node_tree.nodes if n.type == 'BSDF_PRINCIPLED'][0]
+    bsdf.inputs["Metallic"].default_value = metal
+    return m
+
+def _mesh_obj(name, verts, faces, mats, mat_idx=None, parent=None,
+              loc=(0, 0, 0), smooth=False):
+    me = bpy.data.meshes.new(name + "_mesh")
+    me.from_pydata(verts, [], faces); me.update()
+    for m in mats:
+        me.materials.append(m)
+    if mat_idx:
+        for pol, mi in zip(me.polygons, mat_idx):
+            pol.material_index = mi
+    if smooth:
+        for pol in me.polygons:
+            pol.use_smooth = True
+    o = bpy.data.objects.new(name, me)
+    bpy.context.scene.collection.objects.link(o)
+    o.location = loc
+    if parent:
+        o.parent = parent
+    return o
+
+def buat_semak_nyata(name, loc, radius=0.55, tinggi=0.75, seed=1,
+                     daun=240, parent=None):
+    """Rumpun semak seperti nyata: ranting bercabang dari pangkal +
+    ratusan daun oval meruncing berlipat tulang tengah, berlapis
+    (dalam gelap, luar muda kekuningan), ukuran/arah bervariasi.
+    Bukan bola hijau. Origin di pangkal tanah, daun tidak di bawah
+    tanah. Mengembalikan root Empty (daun+rantiing anaknya)."""
+    rng = _random.Random(seed)
+    root = bpy.data.objects.new(name, None)
+    bpy.context.scene.collection.objects.link(root)
+    root.location = loc
+    if parent:
+        root.parent = parent
+        root.location = loc
+    m_gelap = _mat_nyata("AM_SemakDaunGelap", (0.10, 0.30, 0.10), 0.9)
+    m_tengah = _mat_nyata("AM_SemakDaunTengah", (0.18, 0.48, 0.16), 0.85)
+    m_muda = _mat_nyata("AM_SemakDaunMuda", (0.45, 0.68, 0.22), 0.8)
+    m_ranting = _mat_nyata("AM_SemakRanting", (0.32, 0.22, 0.13), 0.95)
+    # ranting: tabung meruncing 5 sisi dari pangkal menyebar ke atas
+    verts, faces = [], []
+    ujung_ranting = []
+    for b in range(max(5, int(radius * 14))):
+        ang = rng.uniform(0, math.tau)
+        miring = rng.uniform(0.15, 0.75) * radius
+        atas = Vector((math.cos(ang) * miring, math.sin(ang) * miring,
+                       tinggi * rng.uniform(0.55, 0.95)))
+        tengah = atas * 0.5 + Vector((rng.uniform(-0.05, 0.05),
+                                      rng.uniform(-0.05, 0.05), 0))
+        ujung_ranting.append(atas)
+        titik = [Vector((0, 0, -0.02)), tengah, atas]
+        r0 = 0.020 * (radius / 0.55) ** 0.5
+        for si, p in enumerate(titik):
+            r = r0 * (1.0 - 0.45 * si / (len(titik) - 1))
+            for k in range(5):
+                a = k * math.tau / 5 + b
+                verts.append(tuple(p + Vector((r * math.cos(a),
+                                               r * math.sin(a), 0))))
+        base = b * 15
+        for si in range(2):
+            for k in range(5):
+                k2 = (k + 1) % 5
+                faces.append((base + si * 5 + k, base + si * 5 + k2,
+                              base + (si + 1) * 5 + k2, base + (si + 1) * 5 + k))
+    _mesh_obj(name + "_ranting", verts, faces, [m_ranting], parent=root)
+    # daun: oval meruncing 7 titik, tulang tengah terangkat (lipatan V)
+    verts, faces, midx = [], [], []
+    for i in range(daun):
+        # posisi di kulit ellipsoid berlapis, rapat di luar
+        lapis = rng.random() ** 0.55
+        ang = rng.uniform(0, math.tau)
+        elev = rng.uniform(-0.15, 1.25)          # condong ke atas
+        rr = radius * (0.35 + 0.65 * lapis)
+        pusat = Vector((rr * math.cos(ang) * math.cos(elev * 0.55),
+                        rr * math.sin(ang) * math.cos(elev * 0.55),
+                        tinggi * (0.30 + 0.62 * lapis) *
+                        (0.55 + 0.45 * math.sin(elev))))
+        if ujung_ranting and rng.random() < 0.45:
+            pusat = pusat.lerp(rng.choice(ujung_ranting), 0.45)
+        arah = Vector((math.cos(ang) * rng.uniform(0.5, 1.0),
+                       math.sin(ang) * rng.uniform(0.5, 1.0),
+                       rng.uniform(0.25, 0.95))).normalized()
+        L = rng.uniform(0.10, 0.19) * (radius / 0.55) ** 0.35
+        W = L * rng.uniform(0.34, 0.46)
+        q = Vector((0, 1, 0)).rotation_difference(arah)
+        q = q @ _Quaternion((0, 1, 0), rng.uniform(0, math.tau))
+        lipat = W * 0.38
+        lokal = [(0, 0, 0), (-W / 2, L * 0.32, -lipat * 0.4),
+                 (0, L * 0.38, lipat * 0.55), (W / 2, L * 0.32, -lipat * 0.4),
+                 (-W * 0.34, L * 0.72, -lipat * 0.25),
+                 (0, L * 0.78, lipat * 0.4), (W * 0.34, L * 0.72, -lipat * 0.25),
+                 (0, L, 0)]
+        base = len(verts)
+        for p in lokal:
+            v = pusat + q @ Vector(p)
+            v.z = max(0.015, v.z)
+            verts.append(tuple(v))
+        for f in ((0, 1, 2), (0, 2, 3), (1, 4, 5), (1, 5, 2),
+                  (2, 5, 6), (2, 6, 3), (4, 7, 5), (5, 7, 6)):
+            faces.append(tuple(base + j for j in f))
+            midx.append(0 if lapis < 0.38 else (1 if lapis < 0.78 else 2))
+    daun_obj = _mesh_obj(name + "_daun", verts, faces,
+                         [m_gelap, m_tengah, m_muda], midx, parent=root)
+    daun_obj.data.materials[0].use_backface_culling = False
+    return root
+
+def _silinder_antara(name, a, b, r, material, parent, sisi=10):
+    a, b = Vector(a), Vector(b)
+    arah = b - a; panjang = arah.length
+    bpy.ops.mesh.primitive_cylinder_add(
+        vertices=sisi, radius=r, depth=panjang,
+        location=tuple((a + b) / 2))
+    o = bpy.context.object; o.name = name
+    o.rotation_euler = arah.normalized().to_track_quat('Z', 'Y').to_euler()
+    o.data.materials.append(material)
+    if parent:
+        o.parent = parent
+        o.location = tuple((a + b) / 2)
+        o.rotation_euler = arah.normalized().to_track_quat('Z', 'Y').to_euler()
+    return o
+
+def buat_gerobak_nyata(name="gerobak_besi", loc=(0, 0, 0), tandan_sumber=None):
+    """Gerobak besi angkong seperti nyata: bak pelat berusuk + bibir
+    atas, poros, dua roda ban karet + pelek besi + 8 jari-jari +
+    hub (pivot roda di poros, putar sumbu X lokal sebanding jarak),
+    gagang dorong dua sisi, kaki penyangga depan. Depan lokal -Y,
+    gagang +Y. Muatan: kloning tandan TBS asli bertumpuk berlapis
+    (bawah 3, atas 2, tangkai bergantian) tidak menembus bak.
+    Mengembalikan (root, [pivot_roda_kiri, pivot_roda_kanan], R_roda)."""
+    root = bpy.data.objects.new(name, None)
+    bpy.context.scene.collection.objects.link(root)
+    root.location = loc
+    m_besi = _mat_nyata("AM_BesiGerobakNyata", (0.46, 0.50, 0.54), 0.42, 0.55)
+    m_besi_tua = _mat_nyata("AM_BesiTuaGerobak", (0.30, 0.32, 0.34), 0.55, 0.5)
+    m_karat = _mat_nyata("AM_KaratGerobakNyata", (0.52, 0.29, 0.14), 0.85, 0.1)
+    m_ban = _mat_nyata("AM_BanGerobakNyata", (0.07, 0.07, 0.08), 0.92)
+    def kotak(nm, l, s, m, rot=(0, 0, 0)):
+        bpy.ops.mesh.primitive_cube_add(location=l)
+        o = bpy.context.object; o.name = nm; o.scale = s
+        o.rotation_euler = rot; o.data.materials.append(m)
+        o.parent = root; o.location = l; o.rotation_euler = rot
+        return o
+    # bak: lantai, dinding miring keluar, bibir, rusuk tegak
+    kotak(name + "_lantai", (0, 0, 0.54), (0.44, 0.64, 0.03), m_besi_tua)
+    for sx in (-1, 1):
+        kotak(name + "_sisi", (0.45 * sx, 0, 0.74), (0.025, 0.64, 0.21),
+              m_besi, (0, math.radians(7 * sx), 0))
+        kotak(name + "_bibir", (0.49 * sx, 0, 0.95), (0.035, 0.66, 0.025), m_besi_tua)
+        for ry in (-0.42, 0.0, 0.42):
+            kotak(name + "_rusuk", (0.475 * sx, ry, 0.74),
+                  (0.018, 0.045, 0.20), m_karat, (0, math.radians(7 * sx), 0))
+    kotak(name + "_depan", (0, -0.64, 0.74), (0.44, 0.025, 0.21),
+          m_besi, (math.radians(-7), 0, 0))
+    kotak(name + "_belakang", (0, 0.64, 0.74), (0.44, 0.025, 0.21),
+          m_besi, (math.radians(7), 0, 0))
+    kotak(name + "_bibir_depan", (0, -0.67, 0.95), (0.46, 0.035, 0.025), m_besi_tua)
+    kotak(name + "_bibir_belakang", (0, 0.67, 0.95), (0.46, 0.035, 0.025), m_besi_tua)
+    for sx in (-1, 1):   # rangka bawah memanjang
+        kotak(name + "_rangka", (0.34 * sx, 0, 0.47), (0.035, 0.66, 0.035), m_besi_tua)
+    # poros melintang
+    _silinder_antara(name + "_poros", (-0.56, 0.05, 0.345), (0.56, 0.05, 0.345),
+                     0.028, m_besi_tua, root)
+    R_RODA = 0.345
+    pivot_roda = []
+    for sx in (-1, 1):
+        pivot = bpy.data.objects.new(name + "_roda_pivot", None)
+        bpy.context.scene.collection.objects.link(pivot)
+        pivot.parent = root
+        pivot.location = (0.52 * sx, 0.05, R_RODA)
+        pivot_roda.append(pivot)
+        # ban karet (torus sumbu X) menyentuh tanah persis z=0
+        bpy.ops.mesh.primitive_torus_add(
+            major_radius=R_RODA - 0.045, minor_radius=0.045,
+            major_segments=28, minor_segments=10, location=(0, 0, 0))
+        ban = bpy.context.object; ban.name = name + "_ban"
+        ban.rotation_euler = (0, math.radians(90), 0)
+        ban.data.materials.append(m_ban)
+        ban.parent = pivot; ban.location = (0, 0, 0)
+        ban.rotation_euler = (0, math.radians(90), 0)
+        # pelek besi cincin dalam
+        bpy.ops.mesh.primitive_torus_add(
+            major_radius=R_RODA - 0.085, minor_radius=0.020,
+            major_segments=28, minor_segments=8, location=(0, 0, 0))
+        pelek = bpy.context.object; pelek.name = name + "_pelek"
+        pelek.rotation_euler = (0, math.radians(90), 0)
+        pelek.data.materials.append(m_karat)
+        pelek.parent = pivot; pelek.location = (0, 0, 0)
+        pelek.rotation_euler = (0, math.radians(90), 0)
+        # 8 jari-jari besi hub -> pelek (putaran terlihat mata)
+        for k in range(8):
+            a = k * math.tau / 8
+            _silinder_antara(
+                name + "_jari", (0, 0, 0),
+                (0, (R_RODA - 0.085) * math.cos(a),
+                 (R_RODA - 0.085) * math.sin(a)),
+                0.013, m_besi_tua, pivot, sisi=8)
+        # hub + mur poros
+        _silinder_antara(name + "_hub", (-0.045, 0, 0), (0.045, 0, 0),
+                         0.055, m_karat, pivot)
+        _silinder_antara(name + "_mur", (0.05 * sx, 0, 0), (0.085 * sx, 0, 0),
+                         0.032, m_besi_tua, pivot, sisi=6)
+    # gagang dorong: pipa dari rangka belakang naik ke pegangan
+    for sx in (-1, 1):
+        _silinder_antara(name + "_gagang", (0.32 * sx, 0.55, 0.50),
+                         (0.32 * sx, 1.38, 0.66), 0.024, m_besi, root)
+        _silinder_antara(name + "_pegangan", (0.32 * sx, 1.24, 0.645),
+                         (0.32 * sx, 1.42, 0.68), 0.030, m_ban, root)
+        _silinder_antara(name + "_penopang_gagang", (0.32 * sx, 0.62, 0.52),
+                         (0.32 * sx, 1.05, 0.42), 0.016, m_besi_tua, root)
+    # kaki penyangga depan (parkir bak rata, roda tetap menyentuh tanah)
+    for sx in (-1, 1):
+        _silinder_antara(name + "_kaki", (0.34 * sx, -0.52, 0.50),
+                         (0.36 * sx, -0.58, 0.02), 0.022, m_besi_tua, root)
+        kotak(name + "_tapak", (0.36 * sx, -0.58, 0.015),
+              (0.07, 0.09, 0.015), m_besi_tua)
+    # muatan tandan TBS asli bertumpuk berlapis rapi
+    sumber = tandan_sumber or bpy.data.objects.get("tandan_tbs")
+    if sumber is not None:
+        susun = [(-0.22, -0.30, 0.76, 0), (0.22, -0.28, 0.76, 180),
+                 (0.0, 0.30, 0.76, 12), (-0.20, 0.02, 1.04, 168),
+                 (0.21, 0.05, 1.04, -10)]
+        for i, (lx, ly, lz, yaw) in enumerate(susun):
+            t = sumber.copy()          # mesh+material TBS disepakati
+            t.name = name + f"_tandan_{i}"
+            bpy.context.scene.collection.objects.link(t)
+            t.parent = root
+            t.location = (lx, ly, lz)
+            t.scale = (0.52, 0.52, 0.52)
+            t.rotation_euler = (math.radians(96), 0, math.radians(yaw))
+            t.hide_render = False
+    return root, pivot_roda, R_RODA
+
+def parit_pusat_x(y):
+    """Garis tengah parit sawit berliku landai (tidak lurus):
+    simpangan halus +-0,20 m gelombang panjang, tepi mengikuti."""
+    return -32.4 + 0.15 * math.sin((y + 38.0) * 0.62) \
+        + 0.05 * math.sin((y + 38.0) * 1.45 + 1.3)
+
+def buat_parit_berliku(name="parit_berliku", y0=-38.6, y1=-25.2):
+    """Pinggiran parit berliku landai: pita tanah-rumput profil
+    landai (bund rumput z~0,10 -> tebing tanah landai -> dasar
+    basah) + pita air mengikuti liku, permukaan z 0,035 lebih
+    rendah dari bund/tanah. Menggantikan box lurus lama.
+    Mengembalikan (root, objek_air)."""
+    root = bpy.data.objects.new(name, None)
+    bpy.context.scene.collection.objects.link(root)
+    m_bund = mat_noise("AM_BundRumputBerliku", (0.24, 0.52, 0.18),
+                       (0.38, 0.64, 0.24), scale=2.2)
+    m_tebing = mat_noise("AM_TebingTanahBerliku", (0.42, 0.31, 0.18),
+                         (0.30, 0.42, 0.20), scale=2.6)
+    m_dasar = mat_noise("AM_DasarBasahBerliku", (0.23, 0.18, 0.11),
+                        (0.16, 0.22, 0.14), scale=2.6)
+    # profil melintang (offset dari pusat, z, indeks material ruas)
+    profil = [(-1.18, 0.005), (-0.92, 0.075), (-0.68, 0.105),
+              (-0.52, 0.055), (-0.40, 0.005), (-0.30, -0.035),
+              (0.30, -0.035), (0.40, 0.005), (0.52, 0.055),
+              (0.68, 0.105), (0.92, 0.075), (1.18, 0.005)]
+    ruas_mat = [0, 0, 1, 1, 2, 2, 2, 1, 1, 0, 0]
+    langkah = 0.35
+    n = int((y1 - y0) / langkah) + 1
+    verts, faces, midx = [], [], []
+    for i in range(n):
+        y = y0 + i * langkah
+        cx = parit_pusat_x(y)
+        lebar = 1.0 + 0.07 * math.sin(y * 0.9 + 0.6)
+        for off, z in profil:
+            verts.append((cx + off * lebar, y,
+                          z + 0.006 * math.sin(y * 2.3 + off * 4.0)))
+    np_ = len(profil)
+    for i in range(n - 1):
+        for j in range(np_ - 1):
+            a = i * np_ + j
+            faces.append((a, a + 1, a + np_ + 1, a + np_))
+            midx.append(ruas_mat[j])
+    tanah = _mesh_obj(name + "_tanah", verts, faces,
+                      [m_bund, m_tebing, m_dasar], midx, parent=root,
+                      smooth=True)
+    # air mengikuti liku, lebar berdenyut halus, di bawah bund
+    m_air = bpy.data.materials.get("AM_AirParit") or \
+        _mat_nyata("AM_AirParit", (0.16, 0.45, 0.44), 0.12)
+    verts, faces = [], []
+    for i in range(n):
+        y = y0 + i * langkah
+        cx = parit_pusat_x(y)
+        w = 0.40 + 0.035 * math.sin(y * 1.15 + 0.4)
+        verts.append((cx - w, y, 0.035))
+        verts.append((cx + w, y, 0.035))
+    for i in range(n - 1):
+        a = i * 2
+        faces.append((a, a + 1, a + 3, a + 2))
+    air = _mesh_obj(name + "_air", verts, faces, [m_air], parent=root)
+    return root, air
+
+
+def main():
+    # hapus penduduk realistis lama dari SALINAN ini saja
+    doomed=[o for o in bpy.data.objects
+            if o.name.lower().split('_')[0].split('.')[0] in RESIDENTS or o.type=='ARMATURE']
+    bpy.data.batch_remove(doomed)
+    print("penduduk realistis dihapus dari varian:", len(doomed), flush=True)
+    # template pisang (tpl_*) di titik (0,0) tengah jalan: hapus dari varian
+    # (daun+jantung nyasar di still 06 ronde 2); pinus di tengah ujung jalan
+    # utama digeser keluar koridor agar jalan bersih total
+    for o in list(bpy.data.objects):
+        if o.name.startswith("tpl_"):
+            bpy.data.objects.remove(o, do_unlink=True)
+    for nama, x_baru in (("pinus.032", -6.5), ("pinus.033", 6.5)):
+        o = bpy.data.objects.get(nama)
+        if o: o.location.x = x_baru
+    restyle_materials()
+    # garis tepi dipersempit 12->9 cm; marka tengah kuning putus-putus
+    # dikembalikan (aspal kini hitam, marka wajar) dengan material kusam
+    for o in bpy.data.objects:
+        if o.name.startswith("garis_tepi"):
+            o.scale.x *= 0.75
+        elif o.name.startswith("jalan_jembatan_garis_tepi"):
+            o.scale.y *= 0.75
+        elif o.name.startswith("marka_tengah") or o.name.startswith("jalan_jembatan_marka"):
+            o.hide_render = False; o.hide_viewport = False
+            for slot in o.material_slots:
+                slot.material = P["marka"]
+    for o in bpy.data.objects:
+        if o.type=='MESH' and 'awning' in o.name.lower():
+            for slot in o.material_slots:
+                slot.material = P["kuning"] if 'warung' in o.name.lower() else P["merah"]
+    # langit biru + cahaya siang hangat seperti referensi
+    w = bpy.context.scene.world or bpy.data.worlds.new("World")
+    bpy.context.scene.world = w; w.use_nodes=True
+    bg = [n for n in w.node_tree.nodes if n.type=='BACKGROUND']
+    if bg:
+        bg[0].inputs[0].default_value=(0.17,0.42,0.89,1); bg[0].inputs[1].default_value=0.75
+    for o in bpy.data.objects:
+        if o.type=='LIGHT' and o.data.type=='SUN':
+            o.data.energy=3.2; o.data.color=(1.0,0.94,0.84); o.data.angle=math.radians(4)
+            o.rotation_euler=Vector((-0.25,0.45,-0.85)).normalized().to_track_quat("-Z","Y").to_euler()
+    # --- beringin: daun ASLI desa dikembalikan (perintah pengguna 18 Des
+    # "Perbanyak lagi daun beringin seperti pada daun awal, hingga akar yang
+    # menjuntai terlihat menempel ke daun"). Geometri awal dipertahankan:
+    # beringin.001 = daun lebat (DaunBeringin -> AM_DaunHijau), beringin =
+    # gumpalan lapisan dalam (GumpalanDaun -> AM_DaunGelap pengisi celah),
+    # beringin.002 batang, beringin.003 akar gantung asli (keduanya cokelat
+    # lewat aturan kulit|akar -> batang). Gugus daun buatan ronde lalu yang
+    # jarang/menggumpal TIDAK dibuat lagi.
+    import random
+    rng = random.Random(42)
+    canopy = empty("beringin_kanopi_am", None, (-4.0,-2.0,0))
+    # akar gantung tambahan: ujung atas masuk jauh ke massa daun (z atas
+    # 4,6-5,6 di dalam kanopi z 1,9-7,5) sehingga terlihat MENEMPEL ke daun,
+    # ujung bawah menjuntai bebas di atas tanah; di luar koridor aspal
+    # (x dunia <= -2,4) dan tidak masuk los pasar (y dunia >= -6,4)
+    dibuat = 0
+    while dibuat < 26:
+        ang = rng.uniform(0, math.tau); rad = rng.uniform(0.8, 4.3)
+        x, y = math.cos(ang)*rad, math.sin(ang)*rad*0.92
+        if -4.0 + x > -2.4: continue  # jangan menjuntai di atas aspal
+        if -2.0 + y < -6.4: continue  # jangan masuk los pasar
+        z_atas = rng.uniform(4.6, 5.6); z_bawah = rng.uniform(1.1, 2.3)
+        cyl("akar_gantung", canopy, (x, y, (z_atas+z_bawah)/2),
+            rng.uniform(0.02, 0.04), z_atas-z_bawah, P["batang"])
+        dibuat += 1
+    # akar gantung ASLI (beringin.003) ada yang menjuntai di atas aspal
+    # (bbox x sampai -0,12): potong helai yang masuk koridor jalan x > -2,4
+    akar_asli = bpy.data.objects.get("beringin.003")
+    if akar_asli and akar_asli.type == 'MESH':
+        import bmesh
+        bm = bmesh.new(); bm.from_mesh(akar_asli.data)
+        mw = akar_asli.matrix_world
+        doomed = [v for v in bm.verts if (mw @ v.co).x > -2.4]
+        bmesh.ops.delete(bm, geom=doomed, context='VERTS')
+        bm.to_mesh(akar_asli.data); bm.free()
+        print("akar asli di atas aspal dipotong vertex:", len(doomed))
+    # strip/petak rumput buatan ronde lalu DIHAPUS: rumput asli desa dipakai
+    # bangku kayu depan warung (benda mati + bukti pose duduk)
+    bench = empty("bangku_warung", None, (3.4,-7.0,0))
+    box("bangku_papan", bench, (0,0,0.45), (1.6,0.42,0.07), P["kayu"])
+    for sx in (-0.65,0.65):
+        box("bangku_kaki", bench, (sx,0,0.21), (0.09,0.36,0.42), P["kayu_gelap"])
+    col = bpy.data.collections.new("Penduduk_AsalMula")
+    bpy.context.scene.collection.children.link(col)
+    for cfg in CHARACTERS:
+        root = make_character(cfg)
+        for o in [root]+list(root.children_recursive):
+            for c in list(o.users_collection): c.objects.unlink(o)
+            col.objects.link(o)
+    build_aset_sawah()  # ikan kecil saluran + riak + burung + kunang (aset tetap)
+    perbaiki_genangan_sawah()  # air sawah di bawah rumput/tanah (19 Des)
+    perbaiki_kolam_mata_air()  # kolam di bawah tanah pinggiran (20 Des)
+    # buang material/tekstur lama yang sudah tidak dipakai (file ramping, render cepat)
+    for _ in range(3):
+        bpy.data.orphans_purge(do_local_ids=True, do_linked_ids=True, do_recursive=True)
+    bpy.ops.wm.save_as_mainfile(filepath=OUT)
+    print("TERSAVE", OUT)
+
+if __name__ == "__main__":
+    main()
