@@ -15,6 +15,10 @@ manusia_update; sebelumnya posisi aktor basi frame pertama tiap restart
 chunk 25 frame), paruh ayam/pipit ujung ke depan, anti-tembus jalur
 karakter/hewan digeser + ayam/pipit hanya tampil di shot-nya, debu
 asap tipis pipih transparan, tangan anak IK memegang grip setang.
+PERBAIKAN 20 Des 22:01: tangan anak sepeda melayang di atas grip
+39,5-43,5 dtk -> IK dihitung di ruang badan (rotasi lengan lokal
+sebelumnya memakai arah dunia, padahal badan condong -24 derajat)
++ offset pusat tangan; pusat tangan tepat di pusat grip tiap frame.
 PERBAIKAN 20 Des 17:51: Pak Darto duduk menembus bangku (dasar torso
 z0,384 memotong papan atas z0,485 + kaki stick memotong papan) ->
 papan bangku diturunkan (atas z0,40), pose_duduk permanen dikoreksi
@@ -785,32 +789,67 @@ def manusia_update(tg, jenis):
         # MEMEGANG grip setang swept-back (IK: arah + panjang lengan
         # dihitung ke posisi grip persis, bukan kira-kira)
         d = G._parts(anak1)
-        d["badan"].location = (0, 0.06, 0.62)
-        d["badan"].rotation_euler = (math.radians(-24), 0, 0)
+        # pose alami manusia_pose ditangkap untuk bauran turun:
+        # badan/kaki/lengan mengalir ke berdiri, tidak menyentak
+        alami = {n: (tuple(d[n].location), tuple(d[n].rotation_euler))
+                 for n in ("badan", "kaki_kiri", "kaki_kanan",
+                           "lengan_kiri", "lengan_kanan", "kepala")}
+        def _baur(nama, loc, rot_deg):
+            (al, ar), b = alami[nama], turun
+            d[nama].location = tuple(al[i] * b + loc[i] * (1 - b)
+                                     for i in range(3))
+            d[nama].rotation_euler = tuple(
+                ar[i] * b + math.radians(rot_deg[i]) * (1 - b)
+                for i in range(3))
+        _baur("badan", (0, 0.06, 0.62), (-24, 0, 0))
         ph = s_s / 0.17  # engkol: putaran sebanding jarak
-        d["kaki_kiri"].location = (-0.11, -0.08, 0.52)
-        d["kaki_kanan"].location = (0.11, -0.08, 0.52)
-        d["kaki_kiri"].rotation_euler = (math.radians(-24 + 26 * math.sin(ph)), 0, 0)
-        d["kaki_kanan"].rotation_euler = (math.radians(-24 - 26 * math.sin(ph)), 0, 0)
-        skala_anak = anak1.scale.x
+        ayun = 26 * math.sin(ph) * (1 - turun)
+        _baur("kaki_kiri", (-0.11, -0.08, 0.52), (-24 + ayun, 0, 0))
+        _baur("kaki_kanan", (0.11, -0.08, 0.52), (-24 - ayun, 0, 0))
+        # IK tepat grip: pasang sepeda dulu, ambil pusat grip dunia
+        # dari objek grip sebenarnya, lalu selesaikan rotasi lengan
+        # di ruang BADAN (induk lengan). Cara lama memasang arah
+        # dunia sebagai rotasi lokal di bawah badan condong -24
+        # derajat -> tangan melayang di atas grip (39,5-43,5 dtk).
+        SEPEDA.location = (x_s, y_s, 0.02)
+        SEPEDA.rotation_euler = (0, 0, 0)
+        bpy.context.view_layer.update()
+        badan_inv = d["badan"].matrix_world.inverted()
+        grips = [c for c in SEPEDA.children
+                 if c.name.startswith("DS_sepeda_anak_grip")]
         for sisi, sx in (("kiri", -1), ("kanan", 1)):
-            grip = Vector((x_s + 0.23 * sx, y_s - 0.02, 0.87))
-            # bahu dunia: root + skala*(badan + rotX(-16) pivot lengan)
-            bahu = Vector(anak1.location) + skala_anak * Vector(
-                (0.20 * sx, 0.06 + 0.36 * math.sin(math.radians(24)),
-                 0.62 + 0.36 * math.cos(math.radians(24))))
-            arah = (grip - bahu) / skala_anak  # ruang lokal anak
+            grip_obj = next(c for c in grips
+                            if (c.location.x > 0) == (sx > 0))
             lengan = d["lengan_" + sisi]
+            tangan = next(c for c in lengan.children
+                          if c.name.startswith("tangan"))
+            # vektor pivot bahu -> pusat grip, ruang badan
+            v = badan_inv @ grip_obj.matrix_world.translation \
+                - lengan.location
+            hx, hy, hz = tangan.location  # offset pusat tangan
+            k = math.sqrt(max(0.01, v.length ** 2 - hx ** 2
+                              - hy ** 2)) / abs(hz)
+            h = Vector((hx, hy, hz * k))
+            q_ik = h.normalized().rotation_difference(v.normalized())
+            # lepas grip mengalir saat turun (turun 0,10->0,60):
+            # sebelum itu pusat tangan tepat di pusat grip
+            lepas = _ss((turun - 0.10) / 0.50)
+            from mathutils import Euler
+            q_alami = Euler(alami["lengan_" + sisi][1]).to_quaternion()
             lengan.rotation_mode = 'QUATERNION'
-            lengan.rotation_quaternion = Vector((0, 0, -1)).rotation_difference(
-                arah.normalized())
-            lengan.scale = (1, 1, arah.length / 0.55)
-        d["kepala"].rotation_euler = (math.radians(14), 0,
-                                      math.radians(5 * math.sin(tg * 1.3)))
+            lengan.rotation_quaternion = q_ik.slerp(q_alami, lepas)
+            k = k * (1 - lepas) + lepas
+            lengan.scale = (1, 1, k)
+            tangan.scale.z = 0.052 / k  # bola tangan tidak memanjang
+        _baur("kepala", tuple(alami["kepala"][0]),
+              (14, 0, 5 * math.sin(tg * 1.3)))
     else:
         d = G._parts(anak1)
         for sisi in ("kiri", "kanan"):
             d["lengan_" + sisi].scale = (1, 1, 1)
+            for c in d["lengan_" + sisi].children:
+                if c.name.startswith("tangan"):
+                    c.scale.z = 0.052
     return s_s, v_s
 
 # ---------- menyiram: pose tahan + gayung + tetesan kecil membusur ----------
