@@ -611,17 +611,25 @@ def pose_menangis(root):
     d["lengan_kanan"].rotation_euler=(math.radians(-118),math.radians(24),0)
     d["kepala"].rotation_euler=(math.radians(14),0,0)
 def pose_duduk(root, tinggi_dudukan=0.45):
-    """Duduk di bangku: badan turun ke dudukan, kaki stick menekuk ke depan
-    lalu turun (dua segmen disederhanakan: paha miring + telapak di lantai
-    lewat rotasi kaki), tidak menembus bangku."""
+    """Duduk di bangku/kursi/tepi parit, TIDAK menembus dudukan.
+
+    Konvensi (diperbaiki 20 Des 2026, teguran Pak Darto duduk menembus
+    bangku): tinggi_dudukan = tinggi permukaan atas dudukan di atas
+    origin root; root ditaruh di TEPI DEPAN dudukan (pantat di papan,
+    kaki stick bebas di depan papan, bukan di tengah papan).
+    Terukur dari rig: dasar torso+garis tepi = badan.z-0,166, jadi
+    badan.z = tinggi+0,15 membuat pantat kontak tenggelam 0,016 saja
+    (rumus lama +0,24 membuat torso melayang / ditimpa manual sampai
+    menembus papan). Pivot kaki tinggi+0,11 miring -32 derajat:
+    telapak menyentuh tanah untuk dudukan ~0,37-0,45 di atas root
+    yang originnya di tanah; garis kaki sudah di depan tepi papan
+    saat melewati tinggi papan, jadi tidak memotong papan."""
     pose_berdiri(root); d=_parts(root)
-    # pantat/rok tepat di atas papan bangku (root ditaruh di titik bangku),
-    # kaki stick miring ke depan sampai telapak menyentuh lantai
-    d["badan"].location=(0,0.10,tinggi_dudukan+0.24)
-    d["kaki_kiri"].location=(-0.11,-0.10,tinggi_dudukan+0.06)
-    d["kaki_kanan"].location=(0.11,-0.10,tinggi_dudukan+0.06)
-    d["kaki_kiri"].rotation_euler=(math.radians(-36),0,0)
-    d["kaki_kanan"].rotation_euler=(math.radians(-36),0,0)
+    d["badan"].location=(0,0.10,tinggi_dudukan+0.15)
+    d["kaki_kiri"].location=(-0.11,-0.12,tinggi_dudukan+0.11)
+    d["kaki_kanan"].location=(0.11,-0.12,tinggi_dudukan+0.11)
+    d["kaki_kiri"].rotation_euler=(math.radians(-32),0,0)
+    d["kaki_kanan"].rotation_euler=(math.radians(-32),0,0)
 
 # ---------- gerak hidup gaya referensi Asal Mula (19 Des 2026) ----------
 # Perintah pengguna: luwes, lugas, tidak kaku, ekspresif — seperti video

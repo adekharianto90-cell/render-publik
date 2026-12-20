@@ -15,7 +15,11 @@ manusia_update; sebelumnya posisi aktor basi frame pertama tiap restart
 chunk 25 frame), paruh ayam/pipit ujung ke depan, anti-tembus jalur
 karakter/hewan digeser + ayam/pipit hanya tampil di shot-nya, debu
 asap tipis pipih transparan, tangan anak IK memegang grip setang.
-kaki duduk tidak menembus bangku telapak di tanah, anak sepeda utuh
+PERBAIKAN 20 Des 17:51: Pak Darto duduk menembus bangku (dasar torso
+z0,384 memotong papan atas z0,485 + kaki stick memotong papan) ->
+papan bangku diturunkan (atas z0,40), pose_duduk permanen dikoreksi
+(kontak pantat), Darto duduk di tepi depan bangku x4,03 kaki bebas
+papan telapak di tanah. Anak sepeda utuh
 dalam frame, ayam tidak menutupi ember, gang diberi rumpun rumput/
 bunga/batu/retak tanah agar tidak polos. Anti-tembus semua kecuali
 air; genangan di bawah bibir tanah, riak nyata; sepeda roda berjari-
@@ -174,6 +178,15 @@ _bangku = bpy.data.objects.get("DS_bangku_teras")
 if _bangku:
     _bangku.rotation_euler = (0, 0, math.pi / 2)
     _bangku.location.x = 4.12
+    # papan terlalu tinggi untuk rig (atas z0,485 vs dasar torso duduk
+    # z0,384 = torso menembus papan, teguran Yang Mulia 20 Des 17:51):
+    # turunkan papan+kaki, atas papan z0,40 kontak pantat, kaki bebas
+    _papan = bpy.data.objects.get("DS_bangku_papan")
+    if _papan:
+        _papan.location.z = 0.335
+    for _o in bpy.data.objects:
+        if _o.name.startswith("DS_bangku_kaki"):
+            _o.location.z = 0.15; _o.scale.z = 0.30
 
 # --- perbaikan aset permanen (juga diterapkan ke desa tetap) ---
 # paruh cone: ujung cone satuan di +Z; rotasi x negatif membuat ujung
@@ -668,13 +681,13 @@ def _lerp_pos(keys, tg):
 
 # Pak Darto: menyiram bergerak pelan ke selatan gang -> menonton ->
 # duduk bangku teras -> (sejak itu) menyiram lagi di samping Bu Rina
-_DARTO_KEYS = [  # x4,05 siram (torso tidak ke pagar), duduk x4,12 di bangku
+_DARTO_KEYS = [  # x4,05 siram (torso tidak ke pagar), duduk x4,03 tepi depan bangku
     (T("01a_atas_desa_zoom_darto"), 4.05, -10.85, -98),
     (T("05c_gang_lembap_lebar", 1), 4.05, -12.15, -95),
     (T("06a_anak_sepeda_datang"), 4.08, -12.45, -80),
     (T("10b_rina_tertawa_sadar", 1), 4.10, -12.55, -88),
-    (T("11a_darto_duduk_bangku"), 4.12, -12.90, -95),
-    (T("13b_rina_ambil_ember", 1), 4.12, -12.90, -95),
+    (T("11a_darto_duduk_bangku"), 4.03, -12.90, -95),  # tepi depan bangku, kaki bebas papan
+    (T("13b_rina_ambil_ember", 1), 4.03, -12.90, -95),
 ]
 _DARTO_KEYS2 = [  # sesudah T14
     (T14, 4.05, -11.85, -98),
@@ -720,14 +733,12 @@ def manusia_pose(r, s, v, tg):
     return amp
 
 def duduk_bangku(r):
-    """Duduk bangku teras: pantat tepat di papan, kaki stick miring ke
-    depan telapak menyentuh tanah, TIDAK menembus bangku (perbaikan
-    cacat still: pose_duduk bawaan telapak melayang + kaki di bangku)."""
-    G.pose_duduk(r, 0.42); d = G._parts(r)
-    d["badan"].location = (0, 0.10, 0.52)
-    for sisi, sx in (("kiri", -1), ("kanan", 1)):
-        d["kaki_" + sisi].location = (0.11 * sx, -0.12, 0.48)
-        d["kaki_" + sisi].rotation_euler = (math.radians(-28), 0, 0)
+    """Duduk bangku teras TIDAK menembus: atas papan z0,40 dunia,
+    root z0,03 -> tinggi_dudukan 0,37; pantat kontak papan, root di
+    tepi depan bangku (x4,03, papan x3,91-4,33) sehingga kaki stick
+    miring -32 derajat bebas di depan papan, telapak menyentuh tanah
+    (perbaikan teguran Yang Mulia 20 Des 17:51)."""
+    G.pose_duduk(r, 0.37)
 
 DUDUK_JENIS = ("darto_duduk", "gang_adem", "darto_bicara", "rina_dengar",
                "rina_tertawa_besar", "rina_ambil_ember")
