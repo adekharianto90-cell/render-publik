@@ -892,6 +892,313 @@ def perbaiki_kolam_mata_air():
     print("KOLAM_MATA_AIR_DIPERBAIKI permukaan z -0,03 tanah 0", flush=True)
     return True
 
+# ---------- perbaikan nyata sawit (Yang Mulia 20 Des 2026 09:17-09:21) ----------
+# Semak daun asli berlapis (bukan bola hijau), gerobak besi roda
+# berjari-jari berputar sebanding laju + tumpukan tandan TBS asli,
+# pinggiran parit berliku landai. Dipakai animasi sawit + permanen
+# desa tetap gaya Asal Mula. Batang sawit kokoh: animasi hanya
+# menggoyang pelepah berdaun, batang/TBS tidak ikut (lihat animasi.py).
+import random as _random
+from mathutils import Quaternion as _Quaternion
+
+def _mat_nyata(name, srgb, rough=0.8, metal=0.0):
+    m = mat(name, srgb, rough)
+    bsdf = [n for n in m.node_tree.nodes if n.type == 'BSDF_PRINCIPLED'][0]
+    bsdf.inputs["Metallic"].default_value = metal
+    return m
+
+def _mesh_obj(name, verts, faces, mats, mat_idx=None, parent=None,
+              loc=(0, 0, 0), smooth=False):
+    me = bpy.data.meshes.new(name + "_mesh")
+    me.from_pydata(verts, [], faces); me.update()
+    for m in mats:
+        me.materials.append(m)
+    if mat_idx:
+        for pol, mi in zip(me.polygons, mat_idx):
+            pol.material_index = mi
+    if smooth:
+        for pol in me.polygons:
+            pol.use_smooth = True
+    o = bpy.data.objects.new(name, me)
+    bpy.context.scene.collection.objects.link(o)
+    o.location = loc
+    if parent:
+        o.parent = parent
+    return o
+
+def buat_semak_nyata(name, loc, radius=0.55, tinggi=0.75, seed=1,
+                     daun=240, parent=None):
+    """Rumpun semak seperti nyata: ranting bercabang dari pangkal +
+    ratusan daun oval meruncing berlipat tulang tengah, berlapis
+    (dalam gelap, luar muda kekuningan), ukuran/arah bervariasi.
+    Bukan bola hijau. Origin di pangkal tanah, daun tidak di bawah
+    tanah. Mengembalikan root Empty (daun+rantiing anaknya)."""
+    rng = _random.Random(seed)
+    root = bpy.data.objects.new(name, None)
+    bpy.context.scene.collection.objects.link(root)
+    root.location = loc
+    if parent:
+        root.parent = parent
+        root.location = loc
+    m_gelap = _mat_nyata("AM_SemakDaunGelap", (0.10, 0.30, 0.10), 0.9)
+    m_tengah = _mat_nyata("AM_SemakDaunTengah", (0.18, 0.48, 0.16), 0.85)
+    m_muda = _mat_nyata("AM_SemakDaunMuda", (0.45, 0.68, 0.22), 0.8)
+    m_ranting = _mat_nyata("AM_SemakRanting", (0.32, 0.22, 0.13), 0.95)
+    # ranting: tabung meruncing 5 sisi dari pangkal menyebar ke atas
+    verts, faces = [], []
+    ujung_ranting = []
+    for b in range(max(5, int(radius * 14))):
+        ang = rng.uniform(0, math.tau)
+        miring = rng.uniform(0.15, 0.75) * radius
+        atas = Vector((math.cos(ang) * miring, math.sin(ang) * miring,
+                       tinggi * rng.uniform(0.55, 0.95)))
+        tengah = atas * 0.5 + Vector((rng.uniform(-0.05, 0.05),
+                                      rng.uniform(-0.05, 0.05), 0))
+        ujung_ranting.append(atas)
+        titik = [Vector((0, 0, -0.02)), tengah, atas]
+        r0 = 0.020 * (radius / 0.55) ** 0.5
+        for si, p in enumerate(titik):
+            r = r0 * (1.0 - 0.45 * si / (len(titik) - 1))
+            for k in range(5):
+                a = k * math.tau / 5 + b
+                verts.append(tuple(p + Vector((r * math.cos(a),
+                                               r * math.sin(a), 0))))
+        base = b * 15
+        for si in range(2):
+            for k in range(5):
+                k2 = (k + 1) % 5
+                faces.append((base + si * 5 + k, base + si * 5 + k2,
+                              base + (si + 1) * 5 + k2, base + (si + 1) * 5 + k))
+    _mesh_obj(name + "_ranting", verts, faces, [m_ranting], parent=root)
+    # daun: oval meruncing 7 titik, tulang tengah terangkat (lipatan V)
+    verts, faces, midx = [], [], []
+    for i in range(daun):
+        # posisi di kulit ellipsoid berlapis, rapat di luar
+        lapis = rng.random() ** 0.55
+        ang = rng.uniform(0, math.tau)
+        elev = rng.uniform(-0.15, 1.25)          # condong ke atas
+        rr = radius * (0.35 + 0.65 * lapis)
+        pusat = Vector((rr * math.cos(ang) * math.cos(elev * 0.55),
+                        rr * math.sin(ang) * math.cos(elev * 0.55),
+                        tinggi * (0.30 + 0.62 * lapis) *
+                        (0.55 + 0.45 * math.sin(elev))))
+        if ujung_ranting and rng.random() < 0.45:
+            pusat = pusat.lerp(rng.choice(ujung_ranting), 0.45)
+        arah = Vector((math.cos(ang) * rng.uniform(0.5, 1.0),
+                       math.sin(ang) * rng.uniform(0.5, 1.0),
+                       rng.uniform(0.25, 0.95))).normalized()
+        L = rng.uniform(0.10, 0.19) * (radius / 0.55) ** 0.35
+        W = L * rng.uniform(0.34, 0.46)
+        q = Vector((0, 1, 0)).rotation_difference(arah)
+        q = q @ _Quaternion((0, 1, 0), rng.uniform(0, math.tau))
+        lipat = W * 0.38
+        lokal = [(0, 0, 0), (-W / 2, L * 0.32, -lipat * 0.4),
+                 (0, L * 0.38, lipat * 0.55), (W / 2, L * 0.32, -lipat * 0.4),
+                 (-W * 0.34, L * 0.72, -lipat * 0.25),
+                 (0, L * 0.78, lipat * 0.4), (W * 0.34, L * 0.72, -lipat * 0.25),
+                 (0, L, 0)]
+        base = len(verts)
+        for p in lokal:
+            v = pusat + q @ Vector(p)
+            v.z = max(0.015, v.z)
+            verts.append(tuple(v))
+        for f in ((0, 1, 2), (0, 2, 3), (1, 4, 5), (1, 5, 2),
+                  (2, 5, 6), (2, 6, 3), (4, 7, 5), (5, 7, 6)):
+            faces.append(tuple(base + j for j in f))
+            midx.append(0 if lapis < 0.38 else (1 if lapis < 0.78 else 2))
+    daun_obj = _mesh_obj(name + "_daun", verts, faces,
+                         [m_gelap, m_tengah, m_muda], midx, parent=root)
+    daun_obj.data.materials[0].use_backface_culling = False
+    return root
+
+def _silinder_antara(name, a, b, r, material, parent, sisi=10):
+    a, b = Vector(a), Vector(b)
+    arah = b - a; panjang = arah.length
+    bpy.ops.mesh.primitive_cylinder_add(
+        vertices=sisi, radius=r, depth=panjang,
+        location=tuple((a + b) / 2))
+    o = bpy.context.object; o.name = name
+    o.rotation_euler = arah.normalized().to_track_quat('Z', 'Y').to_euler()
+    o.data.materials.append(material)
+    if parent:
+        o.parent = parent
+        o.location = tuple((a + b) / 2)
+        o.rotation_euler = arah.normalized().to_track_quat('Z', 'Y').to_euler()
+    return o
+
+def buat_gerobak_nyata(name="gerobak_besi", loc=(0, 0, 0), tandan_sumber=None):
+    """Gerobak besi angkong seperti nyata: bak pelat berusuk + bibir
+    atas, poros, dua roda ban karet + pelek besi + 8 jari-jari +
+    hub (pivot roda di poros, putar sumbu X lokal sebanding jarak),
+    gagang dorong dua sisi, kaki penyangga depan. Depan lokal -Y,
+    gagang +Y. Muatan: kloning tandan TBS asli bertumpuk berlapis
+    (bawah 3, atas 2, tangkai bergantian) tidak menembus bak.
+    Mengembalikan (root, [pivot_roda_kiri, pivot_roda_kanan], R_roda)."""
+    root = bpy.data.objects.new(name, None)
+    bpy.context.scene.collection.objects.link(root)
+    root.location = loc
+    m_besi = _mat_nyata("AM_BesiGerobakNyata", (0.46, 0.50, 0.54), 0.42, 0.55)
+    m_besi_tua = _mat_nyata("AM_BesiTuaGerobak", (0.30, 0.32, 0.34), 0.55, 0.5)
+    m_karat = _mat_nyata("AM_KaratGerobakNyata", (0.52, 0.29, 0.14), 0.85, 0.1)
+    m_ban = _mat_nyata("AM_BanGerobakNyata", (0.07, 0.07, 0.08), 0.92)
+    def kotak(nm, l, s, m, rot=(0, 0, 0)):
+        bpy.ops.mesh.primitive_cube_add(location=l)
+        o = bpy.context.object; o.name = nm; o.scale = s
+        o.rotation_euler = rot; o.data.materials.append(m)
+        o.parent = root; o.location = l; o.rotation_euler = rot
+        return o
+    # bak: lantai, dinding miring keluar, bibir, rusuk tegak
+    kotak(name + "_lantai", (0, 0, 0.54), (0.44, 0.64, 0.03), m_besi_tua)
+    for sx in (-1, 1):
+        kotak(name + "_sisi", (0.45 * sx, 0, 0.74), (0.025, 0.64, 0.21),
+              m_besi, (0, math.radians(7 * sx), 0))
+        kotak(name + "_bibir", (0.49 * sx, 0, 0.95), (0.035, 0.66, 0.025), m_besi_tua)
+        for ry in (-0.42, 0.0, 0.42):
+            kotak(name + "_rusuk", (0.475 * sx, ry, 0.74),
+                  (0.018, 0.045, 0.20), m_karat, (0, math.radians(7 * sx), 0))
+    kotak(name + "_depan", (0, -0.64, 0.74), (0.44, 0.025, 0.21),
+          m_besi, (math.radians(-7), 0, 0))
+    kotak(name + "_belakang", (0, 0.64, 0.74), (0.44, 0.025, 0.21),
+          m_besi, (math.radians(7), 0, 0))
+    kotak(name + "_bibir_depan", (0, -0.67, 0.95), (0.46, 0.035, 0.025), m_besi_tua)
+    kotak(name + "_bibir_belakang", (0, 0.67, 0.95), (0.46, 0.035, 0.025), m_besi_tua)
+    for sx in (-1, 1):   # rangka bawah memanjang
+        kotak(name + "_rangka", (0.34 * sx, 0, 0.47), (0.035, 0.66, 0.035), m_besi_tua)
+    # poros melintang
+    _silinder_antara(name + "_poros", (-0.56, 0.05, 0.345), (0.56, 0.05, 0.345),
+                     0.028, m_besi_tua, root)
+    R_RODA = 0.345
+    pivot_roda = []
+    for sx in (-1, 1):
+        pivot = bpy.data.objects.new(name + "_roda_pivot", None)
+        bpy.context.scene.collection.objects.link(pivot)
+        pivot.parent = root
+        pivot.location = (0.52 * sx, 0.05, R_RODA)
+        pivot_roda.append(pivot)
+        # ban karet (torus sumbu X) menyentuh tanah persis z=0
+        bpy.ops.mesh.primitive_torus_add(
+            major_radius=R_RODA - 0.045, minor_radius=0.045,
+            major_segments=28, minor_segments=10, location=(0, 0, 0))
+        ban = bpy.context.object; ban.name = name + "_ban"
+        ban.rotation_euler = (0, math.radians(90), 0)
+        ban.data.materials.append(m_ban)
+        ban.parent = pivot; ban.location = (0, 0, 0)
+        ban.rotation_euler = (0, math.radians(90), 0)
+        # pelek besi cincin dalam
+        bpy.ops.mesh.primitive_torus_add(
+            major_radius=R_RODA - 0.085, minor_radius=0.020,
+            major_segments=28, minor_segments=8, location=(0, 0, 0))
+        pelek = bpy.context.object; pelek.name = name + "_pelek"
+        pelek.rotation_euler = (0, math.radians(90), 0)
+        pelek.data.materials.append(m_karat)
+        pelek.parent = pivot; pelek.location = (0, 0, 0)
+        pelek.rotation_euler = (0, math.radians(90), 0)
+        # 8 jari-jari besi hub -> pelek (putaran terlihat mata)
+        for k in range(8):
+            a = k * math.tau / 8
+            _silinder_antara(
+                name + "_jari", (0, 0, 0),
+                (0, (R_RODA - 0.085) * math.cos(a),
+                 (R_RODA - 0.085) * math.sin(a)),
+                0.013, m_besi_tua, pivot, sisi=8)
+        # hub + mur poros
+        _silinder_antara(name + "_hub", (-0.045, 0, 0), (0.045, 0, 0),
+                         0.055, m_karat, pivot)
+        _silinder_antara(name + "_mur", (0.05 * sx, 0, 0), (0.085 * sx, 0, 0),
+                         0.032, m_besi_tua, pivot, sisi=6)
+    # gagang dorong: pipa dari rangka belakang naik ke pegangan
+    for sx in (-1, 1):
+        _silinder_antara(name + "_gagang", (0.32 * sx, 0.55, 0.50),
+                         (0.32 * sx, 1.38, 0.66), 0.024, m_besi, root)
+        _silinder_antara(name + "_pegangan", (0.32 * sx, 1.24, 0.645),
+                         (0.32 * sx, 1.42, 0.68), 0.030, m_ban, root)
+        _silinder_antara(name + "_penopang_gagang", (0.32 * sx, 0.62, 0.52),
+                         (0.32 * sx, 1.05, 0.42), 0.016, m_besi_tua, root)
+    # kaki penyangga depan (parkir bak rata, roda tetap menyentuh tanah)
+    for sx in (-1, 1):
+        _silinder_antara(name + "_kaki", (0.34 * sx, -0.52, 0.50),
+                         (0.36 * sx, -0.58, 0.02), 0.022, m_besi_tua, root)
+        kotak(name + "_tapak", (0.36 * sx, -0.58, 0.015),
+              (0.07, 0.09, 0.015), m_besi_tua)
+    # muatan tandan TBS asli bertumpuk berlapis rapi
+    sumber = tandan_sumber or bpy.data.objects.get("tandan_tbs")
+    if sumber is not None:
+        susun = [(-0.22, -0.30, 0.76, 0), (0.22, -0.28, 0.76, 180),
+                 (0.0, 0.30, 0.76, 12), (-0.20, 0.02, 1.04, 168),
+                 (0.21, 0.05, 1.04, -10)]
+        for i, (lx, ly, lz, yaw) in enumerate(susun):
+            t = sumber.copy()          # mesh+material TBS disepakati
+            t.name = name + f"_tandan_{i}"
+            bpy.context.scene.collection.objects.link(t)
+            t.parent = root
+            t.location = (lx, ly, lz)
+            t.scale = (0.52, 0.52, 0.52)
+            t.rotation_euler = (math.radians(96), 0, math.radians(yaw))
+            t.hide_render = False
+    return root, pivot_roda, R_RODA
+
+def parit_pusat_x(y):
+    """Garis tengah parit sawit berliku landai (tidak lurus):
+    simpangan halus +-0,20 m gelombang panjang, tepi mengikuti."""
+    return -32.4 + 0.15 * math.sin((y + 38.0) * 0.62) \
+        + 0.05 * math.sin((y + 38.0) * 1.45 + 1.3)
+
+def buat_parit_berliku(name="parit_berliku", y0=-38.6, y1=-25.2):
+    """Pinggiran parit berliku landai: pita tanah-rumput profil
+    landai (bund rumput z~0,10 -> tebing tanah landai -> dasar
+    basah) + pita air mengikuti liku, permukaan z 0,035 lebih
+    rendah dari bund/tanah. Menggantikan box lurus lama.
+    Mengembalikan (root, objek_air)."""
+    root = bpy.data.objects.new(name, None)
+    bpy.context.scene.collection.objects.link(root)
+    m_bund = mat_noise("AM_BundRumputBerliku", (0.24, 0.52, 0.18),
+                       (0.38, 0.64, 0.24), scale=2.2)
+    m_tebing = mat_noise("AM_TebingTanahBerliku", (0.42, 0.31, 0.18),
+                         (0.30, 0.42, 0.20), scale=2.6)
+    m_dasar = mat_noise("AM_DasarBasahBerliku", (0.23, 0.18, 0.11),
+                        (0.16, 0.22, 0.14), scale=2.6)
+    # profil melintang (offset dari pusat, z, indeks material ruas)
+    profil = [(-1.18, 0.005), (-0.92, 0.075), (-0.68, 0.105),
+              (-0.52, 0.055), (-0.40, 0.005), (-0.30, -0.035),
+              (0.30, -0.035), (0.40, 0.005), (0.52, 0.055),
+              (0.68, 0.105), (0.92, 0.075), (1.18, 0.005)]
+    ruas_mat = [0, 0, 1, 1, 2, 2, 2, 1, 1, 0, 0]
+    langkah = 0.35
+    n = int((y1 - y0) / langkah) + 1
+    verts, faces, midx = [], [], []
+    for i in range(n):
+        y = y0 + i * langkah
+        cx = parit_pusat_x(y)
+        lebar = 1.0 + 0.07 * math.sin(y * 0.9 + 0.6)
+        for off, z in profil:
+            verts.append((cx + off * lebar, y,
+                          z + 0.006 * math.sin(y * 2.3 + off * 4.0)))
+    np_ = len(profil)
+    for i in range(n - 1):
+        for j in range(np_ - 1):
+            a = i * np_ + j
+            faces.append((a, a + 1, a + np_ + 1, a + np_))
+            midx.append(ruas_mat[j])
+    tanah = _mesh_obj(name + "_tanah", verts, faces,
+                      [m_bund, m_tebing, m_dasar], midx, parent=root,
+                      smooth=True)
+    # air mengikuti liku, lebar berdenyut halus, di bawah bund
+    m_air = bpy.data.materials.get("AM_AirParit") or \
+        _mat_nyata("AM_AirParit", (0.16, 0.45, 0.44), 0.12)
+    verts, faces = [], []
+    for i in range(n):
+        y = y0 + i * langkah
+        cx = parit_pusat_x(y)
+        w = 0.40 + 0.035 * math.sin(y * 1.15 + 0.4)
+        verts.append((cx - w, y, 0.035))
+        verts.append((cx + w, y, 0.035))
+    for i in range(n - 1):
+        a = i * 2
+        faces.append((a, a + 1, a + 3, a + 2))
+    air = _mesh_obj(name + "_air", verts, faces, [m_air], parent=root)
+    return root, air
+
+
 def main():
     # hapus penduduk realistis lama dari SALINAN ini saja
     doomed=[o for o in bpy.data.objects

@@ -81,7 +81,8 @@ def mat_simple(nama, warna, rough=0.4, emit=0.0):
 for _o in list(bpy.data.objects):
     if _o.name.startswith(("busa_parit", "awan_", "awan_gumpal", "daun_jatuh",
                            "kupu_", "kunang_sawit", "riak_parit_asli",
-                           "gerobak_besi")):
+                           "gerobak_besi", "semak_nyata", "rumpun_nyata",
+                           "parit_berliku")):
         bpy.data.objects.remove(_o, do_unlink=True)
 # riak statis lama di parit diganti gelombang nyata animasi
 for _o in bpy.data.objects:
@@ -148,64 +149,45 @@ def material_air_parit():
 
 ARUS = material_air_parit()
 
-# ---------- gerobak besi (narasi beat 1+6; aset prosedural) ----------
-def buat_gerobak():
-    root_g = bpy.data.objects.new("gerobak_besi", None)
-    scene.collection.objects.link(root_g)
-    m_besi = mat_simple("AM_BesiGerobak", (0.42, 0.46, 0.50), 0.45)
-    m_karat = mat_simple("AM_KaratGerobak", (0.55, 0.30, 0.14), 0.8)
-    m_ban = mat_simple("AM_BanGerobak", (0.08, 0.08, 0.09), 0.9)
-    def kotak(nama, loc, scale, mat):
-        bpy.ops.mesh.primitive_cube_add(location=loc)
-        o = bpy.context.object; o.name = nama; o.scale = scale
-        o.data.materials.append(mat); o.parent = root_g; o.location = loc
-        return o
-    kotak("gerobak_besi_dasar", (0, 0, 0.52), (0.42, 0.62, 0.035), m_besi)
-    for sx in (-1, 1):
-        kotak("gerobak_besi_sisi", (0.42 * sx, 0, 0.72), (0.03, 0.62, 0.20), m_besi)
-        kotak("gerobak_besi_rusuk", (0.45 * sx, 0, 0.72), (0.015, 0.60, 0.05), m_karat)
-    kotak("gerobak_besi_depan", (0, -0.62, 0.72), (0.42, 0.03, 0.20), m_besi)
-    kotak("gerobak_besi_belakang", (0, 0.62, 0.72), (0.42, 0.03, 0.20), m_besi)
-    # muatan tandan di dalam bak (bentuk sederhana, bukan tandan utama)
-    m_muat = mat_simple("AM_MuatanGerobak", (0.52, 0.15, 0.02), 0.35)
-    for i, (lx, ly) in enumerate(((-0.18, -0.3), (0.16, -0.05), (-0.1, 0.28), (0.2, 0.35))):
-        bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=1, radius=1.0,
-                                             location=(lx, ly, 0.78))
-        o = bpy.context.object; o.name = f"gerobak_besi_muatan_{i}"
-        o.scale = (0.20, 0.26, 0.18); o.data.materials.append(m_muat)
-        o.parent = root_g; o.location = (lx, ly, 0.78)
-    roda = []
-    for sx in (-1, 1):
-        bpy.ops.mesh.primitive_torus_add(major_radius=0.30, minor_radius=0.045,
-                                         major_segments=20, minor_segments=8,
-                                         location=(0.48 * sx, 0.05, 0.30))
-        o = bpy.context.object; o.name = "gerobak_besi_roda"
-        o.rotation_euler = (0, math.radians(90), 0)
-        o.data.materials.append(m_ban); o.parent = root_g
-        o.location = (0.48 * sx, 0.05, 0.30)
-        roda.append(o)
-        bpy.ops.mesh.primitive_cylinder_add(radius=0.05, depth=0.06,
-                                            location=(0.48 * sx, 0.05, 0.30))
-        hub = bpy.context.object; hub.name = "gerobak_besi_hub"
-        hub.rotation_euler = (0, math.radians(90), 0)
-        hub.data.materials.append(m_karat); hub.parent = root_g
-        hub.location = (0.48 * sx, 0.05, 0.30)
-    for sx in (-1, 1):  # gagang dorong ke belakang (+y lokal)
-        bpy.ops.mesh.primitive_cylinder_add(radius=0.022, depth=0.85,
-                                            location=(0.30 * sx, 0.95, 0.62))
-        o = bpy.context.object; o.name = "gerobak_besi_gagang"
-        o.rotation_euler = (math.radians(72), 0, 0)
-        o.data.materials.append(m_besi); o.parent = root_g
-        o.location = (0.30 * sx, 0.95, 0.62)
-    for sx in (-1, 1):  # kaki penyangga depan
-        bpy.ops.mesh.primitive_cylinder_add(radius=0.02, depth=0.5,
-                                            location=(0.34 * sx, -0.5, 0.25))
-        o = bpy.context.object; o.name = "gerobak_besi_kaki"
-        o.data.materials.append(m_besi); o.parent = root_g
-        o.location = (0.34 * sx, -0.5, 0.25)
-    return root_g, roda
+# ---------- gerobak besi nyata (20 Des 09:17): roda berjari-jari,
+# tumpukan tandan TBS asli; diam saat parkir, bergerak hanya
+# didorong Kardi tangan di pegangan (gerobak_karung_update) ----------
+GEROBAK, GEROBAK_RODA, R_RODA = G.buat_gerobak_nyata("gerobak_besi")
+GEROBAK_PARKIR = (-34.55, -29.4, 0.0)   # barat koridor, depan -Y
 
-GEROBAK, GEROBAK_RODA = buat_gerobak()
+# ---------- semak nyata + parit berliku landai (20 Des 09:17-09:19) --
+# Bola hijau semak_rumpun/parit_rumpun + box parit lurus disembunyikan,
+# diganti daun asli berlapis + pinggiran berliku profil landai.
+for _o in bpy.data.objects:
+    if _o.name.startswith(("semak_rumpun", "parit_rumpun")):
+        _o.hide_render = True
+    if _o.name.startswith(("parit_air", "parit_dasar", "parit_tebing",
+                           "parit_bund")):
+        _o.hide_render = True
+PARIT_BERLIKU, PARIT_AIR_BARU = G.buat_parit_berliku()
+# batu loncatan/tepi mengikuti liku parit
+for _o in bpy.data.objects:
+    if _o.name.startswith(("parit_batu_loncatan", "parit_batu_tepi")):
+        _o.location.x += G.parit_pusat_x(_o.location.y) - (-32.4)
+SEMAK_NYATA = []
+# semak besar: musang keluar dari tepi selatan semak a (tidak menembus
+# pusat), semak c digeser barat agar jalur pulang Kardi bebas
+for _nama, _loc, _r, _h, _seed in (
+        ("semak_nyata_a", (G.parit_pusat_x(-25.0) + 1.42, -24.92, 0.0), 0.58, 0.80, 11),
+        ("semak_nyata_b", (G.parit_pusat_x(-29.8) + 1.42, -29.8, 0.0), 0.58, 0.80, 12),
+        ("semak_nyata_c", (-34.42, -29.15, 0.0), 0.52, 0.72, 13)):
+    SEMAK_NYATA.append(G.buat_semak_nyata(_nama, _loc, _r, _h, _seed, daun=260))
+# rumpun daun kecil di lereng bund mengikuti liku (bukan bola, tidak
+# di koridor jalan karakter x~-33,5: barat di lereng x pusat-0,62)
+_rng_r = random.Random(31)
+for _i in range(56):
+    _y = -38.2 + _i * (12.2 / 55) + _rng_r.uniform(-0.08, 0.08)
+    _sisi = -1 if _i % 2 == 0 else 1
+    _x = G.parit_pusat_x(_y) + _sisi * _rng_r.uniform(0.58, 0.72)
+    SEMAK_NYATA.append(G.buat_semak_nyata(
+        f"rumpun_nyata_{_i:02d}", (_x, _y, 0.02),
+        _rng_r.uniform(0.16, 0.24), _rng_r.uniform(0.24, 0.36),
+        100 + _i, daun=64))
 
 # ---------- busa hanyut di parit (arus terlihat mata) ----------
 BUSA = []
@@ -217,7 +199,7 @@ for i in range(16):
     o = bpy.context.object; o.name = f"busa_parit_{i:02d}"
     o.scale = (rng.uniform(0.005, 0.010), rng.uniform(0.03, 0.07), 0.004)
     o.data.materials.append(m_busa)
-    BUSA.append((o, o.location.x, o.location.y, rng.uniform(0.25, 0.45)))
+    BUSA.append((o, o.location.x - (-32.4), o.location.y, rng.uniform(0.25, 0.45)))
 
 # ---------- awan jalan ----------
 AWAN = []
@@ -283,10 +265,15 @@ def _dekat(o, x0=-48, x1=-22, y0=-48, y1=-18):
 
 # pelepah sawit: mesh sawit_kebun per pelepah, origin di mahkota;
 # goyang kecil fase beda per pelepah (bentuk tidak diubah)
+# HANYA pelepah berdaun yang bergoyang sepoi; batang sawit
+# (material AM_BataMerah, tinggi 4 m+) dan TBS pohon TIDAK ikut
+# bergoyang (teguran Yang Mulia 20 Des 09:17: batang bergoyang
+# karena dulu semua mesh sawit_kebun dirotasi).
 PELEPAH = [(o, tuple(o.rotation_euler), o.matrix_world.translation.x,
             o.matrix_world.translation.y)
            for o in bpy.data.objects
            if o.name.startswith("sawit_kebun") and o.type == 'MESH'
+           and any(m and "Daun" in m.name for m in o.data.materials)
            and math.hypot(o.matrix_world.translation.x + 34,
                           o.matrix_world.translation.y + 30) < 24]
 PADI = [(o, tuple(o.rotation_euler), o.matrix_world.translation.x,
@@ -298,10 +285,8 @@ RUMPUT = [(o, tuple(o.rotation_euler), o.matrix_world.translation.x,
           for o in bpy.data.objects
           if (o.name.startswith("grass") or o.name.startswith("flower"))
           and o.type == 'MESH' and _dekat(o)]
-SEMAK = [(o, tuple(o.rotation_euler), o.matrix_world.translation.x,
-          o.matrix_world.translation.y)
-         for o in bpy.data.objects
-         if o.name.startswith("semak_rumpun") and o.type == 'MESH']
+SEMAK = [(o, (0.0, 0.0, 0.0), o.location.x, o.location.y)
+         for o in SEMAK_NYATA]
 print("GOYANG pelepah", len(PELEPAH), "padi", len(PADI),
       "rumput/bunga", len(RUMPUT), "semak", len(SEMAK), flush=True)
 
@@ -310,12 +295,13 @@ print("GOYANG pelepah", len(PELEPAH), "padi", len(PADI),
 # arus/burung minum, cincin tidak sempurna/pecah (modulasi sudut),
 # melebar sambil memudar, terbawa arus ke selatan. Bukan bulatan.
 import numpy as _np
-_RIAK_X0, _RIAK_X1, _RIAK_Y0, _RIAK_Y1, _RIAK_D = -32.80, -32.00, -37.5, -24.8, 0.04
+_RIAK_X0, _RIAK_X1, _RIAK_Y0, _RIAK_Y1, _RIAK_D = -0.40, 0.40, -37.5, -24.8, 0.04
 _RIAK_NX = int(round((_RIAK_X1 - _RIAK_X0) / _RIAK_D)) + 1
 _RIAK_NY = int(round((_RIAK_Y1 - _RIAK_Y0) / _RIAK_D)) + 1
-_rxs = _RIAK_X0 + _np.arange(_RIAK_NX) * _RIAK_D
+_rxs = _RIAK_X0 + _np.arange(_RIAK_NX) * _RIAK_D   # offset dari pusat liku
 _rys = _RIAK_Y0 + _np.arange(_RIAK_NY) * _RIAK_D
 _RIAK_GX, _RIAK_GY = _np.meshgrid(_rxs, _rys)
+_RIAK_GX = _RIAK_GX + _np.array([G.parit_pusat_x(float(y)) for y in _rys])[:, None]
 _RIAK_FX, _RIAK_FY = _RIAK_GX.ravel(), _RIAK_GY.ravel()
 _rverts = [(float(x), float(y), PERMUKAAN_AIR + 0.004)
            for x, y in zip(_RIAK_FX, _RIAK_FY)]
@@ -372,8 +358,9 @@ def riak_asli_update(tg, pusat_list):
                 * (0.55 + 0.45 * _np.sin(5 * th - k * 1.37 + umur * 3.1))
             h = h + 0.028 * kekuatan * env * mod \
                 * _np.sin(6.28318 * (r - rad) / 0.12)
-    tepi = _np.clip((_RIAK_FX - _RIAK_X0) / 0.14, 0, 1) \
-        * _np.clip((_RIAK_X1 - _RIAK_FX) / 0.14, 0, 1)
+    _off = _RIAK_FX - _np.array([G.parit_pusat_x(float(y)) for y in _RIAK_FY])
+    tepi = _np.clip((_off - _RIAK_X0) / 0.14, 0, 1) \
+        * _np.clip((_RIAK_X1 - _off) / 0.14, 0, 1)
     alpha = _np.clip(_np.abs(h) * 95.0, 0.0, 0.85) * tepi
     terang = _np.clip(0.42 + h * 110.0, 0.0, 1.0)
     warna = _np.empty((len(h), 4), dtype=_np.float32)
@@ -643,6 +630,8 @@ def s_panen():
     hanya({"kardi"}); aset()
 def s_tandan():
     hanya({"kardi"}); aset()
+def s_tandan_bersih():
+    hanya(set()); aset()
 def s_dialog():
     hanya({"slamet", "kardi"}); aset()
 def s_slamet():
@@ -663,17 +652,17 @@ def s_penutup():
 
 # kamera kata pemicu: objek disebut -> langsung CU, hard cut 2,5-3,5 dtk
 shot("01a_panen_tandan_matang", "panen", s_panen, (-32.0, -39.2, 2.6), (-34.3, -33.4, 0.7), 42)
-shot("01b_angkut_gerobak_besi", "gerobak_cu", s_panen, (-31.7, -33.4, 1.6), (-33.6, -30.2, 0.55), 44)
-shot("02a_semua_tandan_dipanen", "tumpukan_cu", s_panen, (-31.9, -37.6, 1.7), (-33.8, -34.5, 0.45), 46)
+shot("01b_angkut_gerobak_besi", "gerobak_cu", s_panen, (-32.4, -32.6, 1.7), (-34.3, -29.7, 0.6), 44)
+shot("02a_semua_tandan_dipanen", "tumpukan_cu", s_tandan_bersih, (-32.2, -33.2, 1.9), (-34.4, -29.6, 0.75), 46)
 shot("02b_tandan_merah_cu", "tandan_orbit", s_tandan, (-32.6, -29.4, 1.5), (-34.1, -26.2, 0.35), 48)
 shot("02c_pohon_terakhir_parit", "ditinggal", s_tandan, (-32.5, -33.0, 2.4), (-34.1, -26.8, 0.45), 42)
 shot("03a_slamet_menunjuk_tertawa", "slamet_heran", s_dialog, (-33.2, -32.6, 1.9), (-33.3, -28.3, 0.85), 44)
-shot("03b_tandan_pohon_ujung_cu", "tandan_orbit", s_dialog, (-32.6, -29.6, 1.6), (-34.1, -26.2, 0.35), 48)
+shot("03b_tandan_pohon_ujung_cu", "tandan_orbit", s_tandan_bersih, (-32.6, -29.6, 1.6), (-34.1, -26.2, 0.35), 48)
 shot("04a_slamet_tertawa", "slamet_tertawa", s_dialog, (-33.4, -34.2, 2.2), (-33.7, -27.9, 0.8), 42)
 shot("04b_kardi_senyum_diam", "kardi_senyum", s_dialog, (-33.3, -32.2, 1.85), (-33.8, -27.9, 0.95), 46)
 shot("05a_slamet_tanya_busuk", "slamet_tanya", s_dialog, (-33.1, -32.8, 1.9), (-33.2, -28.4, 0.85), 44)
 shot("06a_kardi_geleng_senyum", "kardi_geleng", s_dialog, (-33.3, -32.4, 1.85), (-33.8, -28.0, 0.95), 46)
-shot("06b_gerobak_pulang_tandan_tinggal", "dorong_pulang", s_tandan, (-31.9, -36.8, 2.3), (-33.8, -30.5, 0.6), 42)
+shot("06b_gerobak_pulang_tandan_tinggal", "dorong_pulang", s_tandan, (-31.8, -34.6, 2.2), (-34.2, -30.4, 0.6), 42)
 shot("07a_slamet_curiga", "slamet_curiga", s_slamet, (-33.1, -32.6, 1.9), (-32.9, -28.5, 0.9), 44)
 shot("07b_slamet_rencana_sore", "slamet_ide", s_slamet, (-33.3, -33.2, 2.0), (-33.0, -28.2, 0.85), 44)
 shot("08a_slamet_mengintip_semak", "menunggu", s_menunggu, (-34.6, -33.8, 2.3), (-33.2, -27.5, 0.6), 42)
@@ -683,7 +672,7 @@ shot("09a_kepak_burung_turun", "burung_turun", s_burung, (-32.6, -32.4, 2.6), (-
 shot("09b_burung_mematuk_brondolan_cu", "burung_makan", s_burung, (-32.7, -30.6, 1.7), (-34.1, -26.3, 0.3), 46)
 shot("09c_tandan_ramai_burung", "burung_orbit", s_burung, (-32.9, -29.2, 1.3), (-34.1, -26.2, 0.3), 48)
 shot("10a_musang_keluar_semak", "musang_keluar", s_musang, (-32.6, -31.2, 1.9), (-33.4, -25.8, 0.35), 44)
-shot("10b_musang_ikut_makan_cu", "musang_makan", s_musang, (-32.5, -29.8, 1.5), (-33.6, -25.7, 0.3), 48)
+shot("10b_musang_ikut_makan_cu", "musang_makan", s_musang, (-32.2, -29.2, 1.8), (-33.5, -25.6, 0.3), 46)
 shot("11a_slamet_kaget", "kaget", s_kaget, (-33.2, -32.4, 1.9), (-32.4, -27.8, 0.9), 46)
 shot("11b_slamet_sadar_tertawa", "tertawa_besar", s_kaget, (-33.4, -34.0, 2.2), (-33.6, -28.0, 0.85), 42)
 shot("12a_kardi_bawa_karung_kosong", "kardi_datang", s_duduk, (-33.6, -34.6, 2.3), (-32.8, -28.4, 0.6), 42)
@@ -692,7 +681,7 @@ shot("13a_kardi_bicara_senyum", "kardi_bicara", s_kaget, (-33.3, -32.6, 1.9), (-
 shot("14a_slamet_tertawa_besar", "slamet_tertawa_besar", s_kaget, (-33.3, -33.4, 2.1), (-33.3, -28.4, 0.85), 44)
 shot("14b_slamet_berjanji", "slamet_janji", s_penutup, (-33.1, -32.8, 1.9), (-32.9, -28.6, 0.9), 44)
 shot("15a_dua_orang_tepi_parit", "penutup", s_penutup, (-34.2, -35.8, 2.8), (-33.2, -28.4, 0.5), 40)
-shot("15b_burung_makan_cu_senja", "burung_senja_cu", s_penutup, (-32.8, -29.8, 1.4), (-34.1, -26.2, 0.3), 48)
+shot("15b_burung_makan_cu_senja", "burung_senja_cu", s_penutup, (-31.85, -24.9, 1.7), (-34.1, -26.3, 0.3), 46)
 shot("15c_tandan_tak_dipanen_ramai", "penutup_atas", s_penutup, (-31.2, -24.8, 5.5), (-33.8, -28.2, 0.5), 40)
 
 def timeline():
@@ -721,8 +710,9 @@ def T(nama, frac=0.0):
 # menembus tandan (-34,1,-26,2) / semak / karung.
 JALUR_KARDI = Jalur([
     (-33.9, -33.2, 0.0), (-33.7, -30.6, 0.0), (-33.8, -28.1, 0.0),
-    (-33.5, -30.2, 0.0), (-33.5, -34.9, 0.0),          # dorong pulang
-    (-33.5, -32.0, 0.0), (-33.5, -29.6, 0.0), (-33.45, -28.6, 0.05),  # datang+duduk bund barat
+    (-34.55, -27.68, 0.0),          # ambil pegangan gerobak parkir
+    (-34.55, -32.4, 0.0),           # dorong gerobak ke selatan
+    (-34.0, -32.0, 0.0), (-33.5, -29.6, 0.0), (-33.45, -28.6, 0.05),
     (-33.5, -29.8, 0.0), (-33.3, -30.7, 0.0),          # pulang pelan
 ])
 _KARDI_KEYS = [
@@ -945,41 +935,45 @@ def musang_update(tg):
 
 # ---------- gerobak + karung mengikuti cerita secara kontinu ------
 KARUNG = bpy.data.objects.get("karung_sawit")
+S_AMBIL = JALUR_KARDI.cum[3]     # Kardi tiba di pegangan
+S_DORONG_AKHIR = JALUR_KARDI.cum[4]
+JARAK_PEGANGAN = 1.72            # pusat gerobak di depan Kardi, tangan di ujung pegangan
 def gerobak_karung_update(tg):
+    """Gerobak TIDAK bergeser sendiri (20 Des 09:20): diam persis di
+    tempat parkir sampai Kardi tiba dan tangannya menyentuh
+    pegangan, lalu bergerak hanya selama didorong (pusat gerobak
+    1,72 m di depan Kardi searah jalan), sesudahnya diam di tempat
+    parkir akhir. Roda berputar sebanding jarak dorong / jari-jari,
+    arah benar (depan lokal -Y), posisi kontinu tidak melompat."""
     kardi = root("kardi")
-    if tg < T("06b_gerobak_pulang_tandan_tinggal"):
-        # terparkir di barat dialog (tidak menutup kamera), lalu
-        # digeser ke depan Kardi selama 06a agar kontinu ke 06b
-        u_g = _ss((tg - T("06a_kardi_geleng_senyum")) /
-                  max(0.1, T("06b_gerobak_pulang_tandan_tinggal")
-                      - T("06a_kardi_geleng_senyum")))
-        GEROBAK.location = (-34.4 + 0.9 * u_g, -29.6 - 0.3 * u_g, 0.0)
-        GEROBAK.rotation_euler = (0, 0, math.radians(180))
-        putar = 0.0
-    elif tg < T("12a_kardi_bawa_karung_kosong"):
-        # didorong Kardi ke selatan (di depan Kardi), lalu terparkir
-        s_k = _s_kardi(tg)
-        (x, y, z), heading = JALUR_KARDI.pos(min(JALUR_KARDI.total, s_k + 1.05))
-        GEROBAK.location = (x, y, 0.0)
-        GEROBAK.rotation_euler = (0, 0, math.radians(heading + 180))
-        putar = s_k / 0.30
+    s_k = _s_kardi(tg)
+    if s_k <= S_AMBIL:
+        GEROBAK.location = GEROBAK_PARKIR
+        GEROBAK.rotation_euler = (0, 0, 0)
+        jarak_dorong = 0.0
+    elif s_k <= S_DORONG_AKHIR:
+        # segmen dorong lurus ke selatan: gerobak persis di depan
+        # Kardi, tidak ikut tikungan jalur pulang sesudahnya
+        (x, y, z), heading = JALUR_KARDI.pos(s_k)
+        GEROBAK.location = (-34.55, y - JARAK_PEGANGAN, 0.0)
+        GEROBAK.rotation_euler = (0, 0, 0)
+        jarak_dorong = s_k - S_AMBIL
     else:
-        GEROBAK.location = (-33.5, -36.0, 0.0)
-        GEROBAK.rotation_euler = (0, 0, math.radians(180))
-        putar = JALUR_KARDI.cum[4] / 0.30
-    for roda in GEROBAK_RODA:
-        roda.rotation_euler = (putar, math.radians(90), 0)
+        GEROBAK.location = (-34.55, -32.4 - JARAK_PEGANGAN, 0.0)
+        GEROBAK.rotation_euler = (0, 0, 0)
+        jarak_dorong = S_DORONG_AKHIR - S_AMBIL
+    for pivot in GEROBAK_RODA:
+        pivot.rotation_euler = (jarak_dorong / R_RODA, 0, 0)
     if KARUNG:
         if tg < T("12a_kardi_bawa_karung_kosong"):
-            KARUNG.location = (-34.9, -29.8, 0.0)
+            KARUNG.location = (-35.35, -28.55, 0.0)
         elif tg < T("12b_kardi_duduk_menonton_pulang"):
-            # dibawa Kardi di samping badan saat datang
             KARUNG.location = (kardi.location.x - 0.55, kardi.location.y + 0.15,
                                0.12 + 0.03 * math.sin(tg * 6.0))
         elif tg >= T15:
             KARUNG.location = (-33.9, -28.7, 0.05)
         else:
-            KARUNG.location = (-33.9, -28.15, 0.05)   # di samping tempat duduk bund barat
+            KARUNG.location = (-33.9, -28.15, 0.05)
 
 # ---------- hidup global per frame ----------
 def hidup(tg):
@@ -988,7 +982,7 @@ def hidup(tg):
         ARUS.inputs["Location"].default_value = (0.0, tg * 0.55, 0.0)
     for o, x0, y0, v in BUSA:
         y = -38 + ((y0 + 38 - tg * v) % 13)
-        o.location = (x0 + math.sin(tg * 1.7 + y0) * 0.04, y,
+        o.location = (G.parit_pusat_x(y) + x0 + math.sin(tg * 1.7 + y0) * 0.04, y,
                       0.042 + math.sin(tg * 3.1 + y0 * 2) * 0.003)
     for idx, (o, base, x, y) in enumerate(PELEPAH):
         # daun sawit bergoyang kena angin sepoi (Yang Mulia 20 Des
@@ -1038,8 +1032,10 @@ def hidup(tg):
         o.scale = (0.02 * s + 0.001,) * 3
         o.hide_render = s < 0.06
     # riak arus menghantam tebing/akar parit (pusat tetap + tandan)
-    riak_asli_update(tg, [(-32.55, -26.4, 0.8), (-32.3, -28.9, 0.65),
-                          (-32.6, -31.8, 0.75), (-32.35, -34.6, 0.6)])
+    riak_asli_update(tg, [(G.parit_pusat_x(-26.4) - 0.15, -26.4, 0.8),
+                          (G.parit_pusat_x(-28.9) + 0.1, -28.9, 0.65),
+                          (G.parit_pusat_x(-31.8) - 0.2, -31.8, 0.75),
+                          (G.parit_pusat_x(-34.6) + 0.05, -34.6, 0.6)])
 
 # ---------- ekspresi + gestur per shot (terbaca medium) ----------
 def gerak(jenis, t, u, nama, tg):
@@ -1122,12 +1118,15 @@ def gerak(jenis, t, u, nama, tg):
             kepala(slamet, tunduk=-8, toleh=-12)
         tangan_dada(kardi, 0.65); kepala(kardi, tunduk=5, miring=6, toleh=12)
     elif jenis == "dorong_pulang":
-        # mendorong gerobak: dua lengan ke depan bawah, condong
-        d = G._parts(kardi)
-        for sisi, sx in (("kiri", -1), ("kanan", 1)):
-            d["lengan_" + sisi].rotation_euler = (
-                math.radians(-48), math.radians(-10 * sx), 0)
-        condong(kardi, 13)
+        # awal shot: jalan mengambil pegangan (lengan ayun jalan);
+        # sesudah tangan menyentuh pegangan baru pose mendorong
+        k_dorong = _ss((u - 0.13) / 0.10)
+        if k_dorong > 0.01:
+            d = G._parts(kardi)
+            for sisi, sx in (("kiri", -1), ("kanan", 1)):
+                d["lengan_" + sisi].rotation_euler = (
+                    math.radians(-52 * k_dorong), math.radians(-10 * sx * k_dorong), 0)
+        condong(kardi, 13 * k_dorong)
         kepala(kardi, tunduk=8, toleh=-18 * bump(u, 0.3, 0.25))
     elif jenis in ("slamet_curiga", "slamet_ide"):
         if jenis == "slamet_curiga":
@@ -1262,6 +1261,22 @@ GETAR_KAGET = {"11a_slamet_kaget": 0.16}   # hanya momen kaget, +-0,3 dtk
 
 def kamera_anim(jenis, u, loc, target, lens, nama, tg, dur):
     loc, target = Vector(loc), Vector(target)
+    if jenis == "panen":
+        # shot pembuka (20 Des 09:21): dari atas perkebunan sawit
+        # luas lalu zoom/menukik halus ke Pak Kardi sesuai narasi,
+        # berakhir framing rapat; jalur dari tenggara di atas koridor
+        # kebun dari barat daya, tidak menembus pelepah/atap sekolah.
+        e = _ss(min(1.0, u / 0.78))
+        pos_awal = Vector((-30.5, -49.0, 16.0))
+        tgt_awal = Vector((-37.0, -30.5, 0.5))
+        pos = pos_awal.lerp(loc, e)
+        pos.z = pos_awal.z + (loc.z - pos_awal.z) * e * e \
+            + math.sin(e * math.pi) * 1.4
+        pos.x += math.sin(e * math.pi) * 2.4   # lengkung timur, hindari mahkota
+        target = tgt_awal.lerp(target, e)
+        cam.location = pos; cam.data.lens = 34 + (lens - 34) * e
+        cam.rotation_euler = (target - pos).to_track_quat('-Z', 'Y').to_euler()
+        return
     if jenis in ("kaget", "tertawa_besar"):
         lp = root("slamet").location
         target = Vector((lp.x - 0.2, lp.y + 0.1, 0.85))
@@ -1269,7 +1284,7 @@ def kamera_anim(jenis, u, loc, target, lens, nama, tg, dur):
         pos = target + Vector((-0.3 * skala, -4.3 * skala, 1.05))
     elif jenis in ("tandan_orbit", "burung_orbit", "parit_orbit",
                    "burung_senja_cu", "musang_makan"):
-        ang = (u - 0.5) * math.radians(48)   # prop kecil dikitari
+        ang = (u - 0.5) * math.radians(30)   # prop kecil dikitari aman
         rel = loc - target
         ca, sa = math.cos(ang), math.sin(ang)
         pos = target + Vector((rel.x * ca - rel.y * sa,
@@ -1287,7 +1302,7 @@ def kamera_anim(jenis, u, loc, target, lens, nama, tg, dur):
         e = _ss(u)   # lanskap magrib: zoom out dari atas
         pos = loc + Vector((2.0 * e, 2.5 * e, 2.5 * e))
         target = target.lerp(Vector((-33.2, -28.2, 0.2)), e)
-    elif jenis in ("panen", "ditinggal", "dorong_pulang", "kardi_datang",
+    elif jenis in ("ditinggal", "dorong_pulang", "kardi_datang",
                    "kardi_pulang", "burung_turun", "musang_keluar"):
         # steady shot: aktor/hewan melewati frame, gerak pelan terbatas
         pos = loc + Vector((0, 0, 0.06 * _ss(min(1.0, u * 1.5))))
@@ -1323,7 +1338,8 @@ _HIDE_AWAL = {o.name: o.hide_render for o in bpy.data.objects}
 _KHUSUS = ("AM_", "tandan_", "brondolan", "burung_sawit", "musang_",
            "parit_", "riak_parit", "karung_", "egrek_", "semak_",
            "tumpukan_tandan", "gerobak_besi", "busa_parit", "awan",
-           "daun_jatuh", "kupu_", "kunang_sawit", "gubuk_")
+           "daun_jatuh", "kupu_", "kunang_sawit", "gubuk_",
+           "rumpun_nyata")
 def culling(loc):
     for o in bpy.data.objects:
         anc, khusus = o, False
@@ -1436,11 +1452,10 @@ elif args and args[0] == "render":
            int(args[4]) if len(args) > 4 else 16,
            int(args[5]) if len(args) > 5 else 720)
 elif args and args[0] == "qa":
-    # qa OUTDIR FRAME... : frame uji 540x960 samples 8 dari slim
-    import shutil
+    # qa OUTDIR SAMPLES WIDTH FRAME... : frame uji dari slim
     outdir = args[1]
-    for fr in [int(x) for x in args[2:]]:
-        render(fr, fr, outdir, 8, 540)
+    for fr in [int(x) for x in args[4:]]:
+        render(fr, fr, outdir, int(args[2]), int(args[3]))
 elif args and args[0] == "total":
     tl = timeline()
     print("TOTAL_FRAME", tl[-1][7], "SHOT", len(tl))
