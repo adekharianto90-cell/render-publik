@@ -365,8 +365,11 @@ shot("07a_mira_kaget_kucing_minum", "mira_kaget", {MIRA},
      (1.9, 4.95, 1.5), (4.0, 6.4, 1.05), 52, "dolly_cu", 3.291667)
 shot("07b_kucing_minum_cu", "kucing_minum", set(),
      (2.75, 6.55, 1.55), (4.6, 8.6, 1.05), 50, "dolly_cu", 3.25)
+# kamera 08a/09c WAJIB barat dinding rumah_04 (x=5,9): loc lama
+# x5,95/5,9 + orbit ke timur menembus dinding -> frame hitam
+# 1259-1300 & 1530-1555 (QA final 21 Des). Loc baru max x5,64/5,62.
 shot("08a_kucing_minum_menoleh", "kucing_menoleh", set(),
-     (5.95, 7.0, 1.45), (4.6, 8.6, 1.05), 52, "orbit_cu", 3.458333)
+     (5.40, 6.70, 1.45), (4.6, 8.6, 1.05), 52, "orbit_cu", 3.458333)
 shot("08b_anjing_jauh_kucing_tenang", "anjing_jauh", {"bu_ani"},
      (-0.6, 3.2, 2.0), (4.3, 7.9, 1.0), 42, "pan_kanan", 3.416667)
 shot("09a_pipit_menunggu_pagar", "pipit_menunggu", set(),
@@ -374,7 +377,7 @@ shot("09a_pipit_menunggu_pagar", "pipit_menunggu", set(),
 shot("09b_pipit_bergantian_minum_cu", "pipit_bergantian", set(),
      (3.0, 7.1, 1.55), (4.6, 8.4, 1.08), 52, "orbit_besar", 2.416667)
 shot("09c_pipit_berkecipak_orbit", "pipit_kecipak", set(),
-     (5.9, 6.9, 1.5), (4.6, 8.4, 1.08), 52, "orbit_besar", 2.375)
+     (5.15, 6.70, 1.5), (4.6, 8.4, 1.08), 46, "orbit_besar", 2.375)
 shot("10a_mira_sadar_tunjuk", "mira_sadar", {MIRA},
      (1.9, 4.95, 1.5), (4.0, 6.5, 1.02), 50, "dolly_cu", 3.125)
 shot("10b_mira_tertawa_paham", "mira_tertawa", {MIRA},
@@ -1559,6 +1562,8 @@ def kamera_anim(gerak_cam, u, loc, target, lens, nama, tg, dur):
         env = (1 - (u * dur) / 0.32) ** 1.5
         pos = pos + Vector((math.sin(tg * 95) * 0.022 * env, 0,
                             math.cos(tg * 83) * 0.014 * env))
+    if nama in ("08a_kucing_minum_menoleh", "09c_pipit_berkecipak_orbit"):
+        pos.x = min(pos.x, 5.65)   # pengaman anti-tembus dinding x=5,9
     cam.location = pos; cam.data.lens = ln
     cam.rotation_euler = (tgt - pos).to_track_quat('-Z', 'Y').to_euler()
     if nama in GETAR and u * dur < 0.32:
