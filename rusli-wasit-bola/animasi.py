@@ -112,21 +112,21 @@ _map = nt.nodes.new('ShaderNodeMapping')
 _map.inputs['Scale'].default_value = (2.2, 2.2, 5.0)
 nt.links.new(_geo.outputs['Incoming'], _map.inputs[0])
 _noise = nt.nodes.new('ShaderNodeTexNoise')
-_noise.inputs['Scale'].default_value = 1.6
+_noise.inputs['Scale'].default_value = 1.15
 _noise.inputs['Detail'].default_value = 4.0
 _noise.inputs['Roughness'].default_value = 0.75
 nt.links.new(_map.outputs[0], _noise.inputs[0])
 _cramp = nt.nodes.new('ShaderNodeValToRGB')
-_cramp.color_ramp.elements[0].position = 0.58
+_cramp.color_ramp.elements[0].position = 0.52
 _cramp.color_ramp.elements[0].color = (0, 0, 0, 1)
-_cramp.color_ramp.elements[1].position = 0.80
+_cramp.color_ramp.elements[1].position = 0.74
 _cramp.color_ramp.elements[1].color = (1, 1, 1, 1)
 nt.links.new(_noise.outputs['Fac'], _cramp.inputs[0])
 _cloudmix = nt.nodes.new('ShaderNodeMixRGB')
 _cloudmix.inputs[2].default_value = (1.0, 0.88, 0.78, 1)
 nt.links.new(_warm.outputs[0], _cloudmix.inputs[1])
 _cfac = nt.nodes.new('ShaderNodeMath'); _cfac.operation = 'MULTIPLY'
-_cfac.inputs[1].default_value = 0.34
+_cfac.inputs[1].default_value = 0.52
 nt.links.new(_cramp.outputs[0], _cfac.inputs[0])
 nt.links.new(_cfac.outputs[0], _cloudmix.inputs[0])
 _bg = nt.nodes.new('ShaderNodeBackground')
@@ -139,7 +139,7 @@ SUN = None
 for o in bpy.data.objects:
     if o.type == 'LIGHT' and o.data.type == 'SUN':
         SUN = o
-        o.data.angle = math.radians(3.5)
+        o.data.angle = math.radians(5.0)
     if o.name.startswith(("DS_", "WL_", "PJ_", "HANTU_")) \
             or o.name.split('.')[0] == "gigi":
         o.hide_render = True
@@ -181,43 +181,51 @@ def mat_simple(nama, warna, rough=0.6, emit=0.0, alpha=None):
 LENTERA = []
 _m_bambu_l = mat_simple("RB_BambuLentera", (0.72, 0.58, 0.30), 0.85)
 _m_atap_l = mat_simple("RB_AtapLentera", (0.35, 0.20, 0.10), 0.9)
-for _i, (_lx, _ly) in enumerate(((-7.0, -61.4), (1.0, -61.4),
-                                 (9.7, -60.8))):
+# 22 Des: +2 lentera pengapit tikar (cahaya jatuh ke wajah
+# duduk dari depan-samping) +1 lapangan timur-tengah (aksi
+# magrib 14a-14c tidak lagi >10 m dari lampu praktis)
+_LENTERA_POS = ((-7.0, -61.4, 1.85, 60.0), (1.0, -61.4, 1.85, 60.0),
+                (9.7, -60.8, 1.85, 60.0), (-6.3, -63.5, 1.70, 46.0),
+                (0.3, -63.5, 1.70, 46.0), (6.8, -61.8, 1.85, 60.0))
+for _i, (_lx, _ly, _lz, _lw) in enumerate(_LENTERA_POS):
     _root = G.empty(f"rb_lentera_{_i}", None, (_lx, _ly, 0))
-    G.cyl(f"rb_lentera_tiang_{_i}", _root, (0, 0, 1.15), 0.045, 2.3,
+    G.cyl(f"rb_lentera_tiang_{_i}", _root, (0, 0, _lz/2), 0.045, _lz,
           _m_bambu_l)
-    G.cyl(f"rb_lentera_ruas_{_i}", _root, (0, 0, 1.55), 0.055, 0.07,
+    G.cyl(f"rb_lentera_ruas_{_i}", _root, (0, 0, _lz-0.35), 0.055, 0.07,
           _m_atap_l)
-    G.cone(f"rb_lentera_atap_{_i}", _root, (0, 0, 2.62), 0.34, 0.0,
+    G.cone(f"rb_lentera_atap_{_i}", _root, (0, 0, _lz+0.32), 0.34, 0.0,
            0.30, _m_atap_l)
     _m_bola = mat_simple(f"RB_BolaLentera_{_i}", (1.0, 0.72, 0.34),
                          0.4, emit=0.15)
-    _bola = G.sphere(f"rb_lentera_bola_{_i}", _root, (0, 0, 2.32),
+    _bola = G.sphere(f"rb_lentera_bola_{_i}", _root, (0, 0, _lz),
                      (0.17, 0.17, 0.20), _m_bola, 20)
     _bola.visible_shadow = False
     _ld = bpy.data.lights.new(f"rb_cahaya_lentera_{_i}", 'POINT')
     _ld.energy = 0.0; _ld.color = (1.0, 0.70, 0.38)
-    _ld.shadow_soft_size = 0.25
+    _ld.shadow_soft_size = 0.45
     _lo = bpy.data.objects.new(f"rb_cahaya_lentera_{_i}", _ld)
     scene.collection.objects.link(_lo)
-    _lo.parent = _root; _lo.location = (0, 0, 2.32)
-    LENTERA.append((_root, _m_bola, _ld))
+    _lo.parent = _root; _lo.location = (0, 0, _lz)
+    LENTERA.append((_root, _m_bola, _ld, _lw))
 
 # awan gumpal utara (terlihat kamera menghadap utara) + burung
 # sore + kunang-kunang magrib: elemen hidup, bangunan diam.
 rng = random.Random(47)
 AWAN = []
-_m_awan = mat_simple("RB_AwanSore", (0.98, 0.90, 0.84), 1.0, 0.05,
-                     alpha=0.42)
-for i in range(0):
+_m_awan = mat_simple("RB_AwanSore", (1.0, 0.94, 0.88), 1.0, 0.45,
+                     alpha=0.34)
+_AWAN_POS = ((-40, 34, 34), (-12, 42, 38), (18, 36, 35),
+             (-34, -104, 33), (2, -108, 37), (30, -100, 34),
+             (-72, -54, 32))
+for i, _apos in enumerate(_AWAN_POS):
     r = bpy.data.objects.new(f"rb_awan_{i}", None)
     scene.collection.objects.link(r)
-    r.location = (-46 + i * 22, 34 + (i % 2) * 14, 27 + (i % 3) * 3.5)
-    for j in range(4):
+    r.location = _apos
+    for j in range(5):
         o = G.add_mesh(f"rb_awan_gumpal_{i}_{j}", "sphere", r,
-                       (j * 3.0 - 4.5, rng.uniform(-0.8, 0.8),
-                        rng.uniform(-0.3, 0.3)),
-                       (3.6, 1.9, 0.42), material=_m_awan)
+                       (j * 3.4 - 6.8, rng.uniform(-1.0, 1.0),
+                        rng.uniform(-0.4, 0.9)),
+                       (5.5, 2.6, 0.38), material=_m_awan)
         o.visible_shadow = False
     AWAN.append((r, r.location.x))
 BURUNG = []
@@ -242,6 +250,16 @@ for i in range(20):
     o.visible_shadow = False
     KUNANG.append((o, rng.uniform(-12, 6), rng.uniform(-68, -62),
                    rng.uniform(0.5, 1.9), rng.uniform(0, 6.28)))
+_m_matahari = mat_simple("RB_CakramMatahari", (1.0, 0.62, 0.25),
+                         1.0, emit=2.2)
+MATAHARI = G.sphere("rb_cakram_matahari", None, (-38, -54, 7.5),
+                    (3.2, 3.2, 3.2), _m_matahari, 24)
+MATAHARI.visible_shadow = False
+_ld_fill = bpy.data.lights.new("rb_fill_wajah", 'POINT')
+_ld_fill.energy = 0.0; _ld_fill.color = (1.0, 0.72, 0.42)
+_ld_fill.shadow_soft_size = 0.6
+FILL_WAJAH = bpy.data.objects.new("rb_fill_wajah", _ld_fill)
+scene.collection.objects.link(FILL_WAJAH)
 # tikar gulung yang dibawa Yanto (sesi ini, motif sama tikar)
 _m_roll_a = mat_simple("RB_TikarGulungMerah", (0.72, 0.18, 0.14), 0.95)
 _m_roll_b = mat_simple("RB_TikarGulungKrem", (0.92, 0.82, 0.58), 0.95)
@@ -379,35 +397,39 @@ P_NETRAL = _P("netral", "biasa", (-8, 14), (-8, -14), (3, -5), 2)
 P_TEGAS = _P("netral", "tegas", (-14, 20), (-14, -20), (5, 0), 4)
 P_PINGGANG = _P("senyum", "biasa", (-6, 18), (16, -46), (2, -6), 3)
 P_PINGGANG2 = _P("netral", "tegas", (16, 46), (-6, -18), (4, 6), 3)
-P_SILANG = _P("netral", "tegas", (-88, -40), (-88, 40), (-4, -6), 3)
-P_SILANG2 = _P("netral", "tegas", (-82, -46), (-92, 34), (2, 6), 3)
-P_PELUIT = _P("netral", "tegas", (-30, 24), (-118, 26), (-4, -4), 5)
-P_KARTU = _P("netral", "tegas", (-24, 140), (-30, -20), (-6, 6), 2)
+P_SILANG = _P("netral", "tegas", (-72, -34), (-72, 34), (-4, -6), 3)
+P_SILANG2 = _P("netral", "tegas", (-68, -38), (-76, 30), (2, 6), 3)
+P_PELUIT = _P("netral", "tegas", (-30, 24), (-104, 20), (-4, -4), 5)
+P_KARTU = _P("netral", "tegas", (-18, 128), (-30, -20), (-6, 6), 2)
 P_TUNJUK = _P("kaget", "curiga", (-18, 16), (-90, -4), (0, -8), 6)
 P_TUNJUK_BAWAH = _P("kaget", "heran", (-70, 10), (-24, -16), (16, 6), 8)
 P_PROTES = _P("kaget", "curiga", (-34, 78), (-92, -6), (-4, -8), 7)
 P_PROTES2 = _P("kaget", "tegas", (-92, 6), (-34, -78), (-2, 8), 7)
-P_KAGET = _P("kaget", "kaget", (-28, 96), (-28, -96), (-12, 5), 0)
-P_TANGAN_MULUT = _P("kaget", "kaget", (-24, 12), (-120, 26), (-6, -8), 4)
-P_BERBISIK = _P("senyum", "curiga", (-112, -30), (-20, -16), (6, 14), 7)
+P_KAGET = _P("kaget", "kaget", (-28, 88), (-28, -88), (-12, 5), 0)
+P_TANGAN_MULUT = _P("kaget", "kaget", (-24, 12), (-106, 20), (-6, -8), 4)
+# tangan menangkup di sisi mulut DI LUAR kerucut hijab
+# (y positif = keluar); -98/-24 lama menembus jilbab_dada
+P_BERBISIK = _P("senyum", "curiga", (-84, 10), (-20, -16), (6, 14), 7)
 P_DENGAR = _P("netral", "curiga", (-36, 10), (-36, -10), (8, -12), 9)
 P_BICARA = _P("senyum", "biasa", (-28, 22), (-64, -20), (0, -7), 5)
 P_BICARA2 = _P("senyum", "heran", (-60, 26), (-28, -24), (2, 7), 5)
 P_BICARA_HARU = _P("senyum", "haru", (-46, 14), (-40, -14), (6, 6), 4)
 P_HARU_DADA = _P("senyum", "haru", (-50, 12), (-50, -12), (8, 8), 4)
-P_SEDIH = _P("netral", "sedih", (-30, 16), (-30, -16), (18, 4), 8)
-P_LIHAT_MATAHARI = _P("netral", "heran", (-138, 58), (-16, -14),
+P_SEDIH = _P("netral", "sedih", (-30, 16), (-30, -16), (8, 4), 8)
+P_LIHAT_MATAHARI = _P("netral", "heran", (-118, 46), (-16, -14),
                       (-14, -10), 1)
-P_ANGKAT_SAH = _P("senyum", "biasa", (-20, 128), (-20, -128),
+P_ANGKAT_SAH = _P("senyum", "biasa", (-20, 120), (-20, -120),
                   (-10, 4), 1)
-P_TERTAWA = _P("tertawa", "tertawa", (-20, 126), (-20, -126),
+P_TERTAWA = _P("tertawa", "tertawa", (-20, 118), (-20, -118),
                (-13, 7), -2, (1.06, 1.06, 0.94))
 P_TERTAWA2 = _P("tertawa", "tertawa", (-34, 108), (-34, -108),
                 (-8, -7), 0, (1.04, 1.04, 0.96))
 P_SORAK = _P("tertawa", "tertawa", (-40, 118), (-16, -92),
              (-10, 6), 2, (1.03, 1.03, 0.97))
-P_TEPUK = _P("senyum", "biasa", (-62, 20), (-62, -20), (-4, 5), 4)
-P_TEPUK2 = _P("senyum", "biasa", (-54, 30), (-54, -30), (-2, -5), 4)
+P_TEPUK = _P("senyum", "biasa", (-62, 14), (-62, -14), (-4, 5), 4)
+# tepuk tidak masuk ke tengah: lengan pemakai hijab
+# tidak menembus kerucut dada (audit BVH 22 Des)
+P_TEPUK2 = _P("senyum", "biasa", (-54, 20), (-54, -20), (-2, -5), 4)
 P_SIAP = _P("netral", "tegas", (-30, 34), (-30, -34), (4, 0), 10,
             kaki=(-12, 10))
 P_KIPER_SIAP = _P("netral", "tegas", (-48, 42), (-48, -42), (2, 0),
@@ -418,12 +440,12 @@ P_LARI_B = _P("senyum", "biasa", (-42, 14), (38, -14), (4, -5), 12,
               kaki=(40, -48))
 P_BAWA_NAMPAN = _P("senyum", "biasa", (-64, 16), (-64, -16), (4, 4), 5)
 P_BAWA_TEKO = _P("senyum", "biasa", (-24, 16), (-38, -22), (4, -4), 5)
-P_BAWA_TIKAR = _P("senyum", "biasa", (-28, 20), (-150, -52), (2, 8), 6)
+P_BAWA_TIKAR = _P("senyum", "biasa", (-28, 20), (-132, -44), (2, 8), 6)
 P_GELAR = _P("senyum", "biasa", (-58, 14), (-58, -14), (20, 4), 30)
 P_GELAR2 = _P("senyum", "biasa", (-44, 18), (-70, -10), (16, -5), 24)
 P_ANGGUK = _P("senyum", "biasa", (-24, 14), (-24, -14), (11, 0), 4)
-P_LAMBAI = _P("senyum", "biasa", (-18, 14), (-34, -130), (-6, 6), 2)
-P_LAMBAI2 = _P("senyum", "biasa", (-18, 14), (-54, -106), (-4, -4), 2)
+P_LAMBAI = _P("senyum", "biasa", (-18, 14), (-28, -122), (-6, 6), 2)
+P_LAMBAI2 = _P("senyum", "biasa", (-18, 14), (-46, -104), (-4, -4), 2)
 
 SEQ_LIB = {
     "diam": [(0.95, P_DIAM), (0.9, P_ANGGUK)],
@@ -532,10 +554,13 @@ def terapkan_pose(r, seq_nama, t, tg, duduk_tinggi=None):
                 math.radians(v) for v in p[kunci])
             siku = "siku_" + bagian.split("_")[1]
             if siku in d:
+                # KUNCI SIKU 22 Des: hanya -20..-4 derajat
+                # searah depan, lengan satu garis luwes
                 angkat = max(0.0, -p[kunci][0]) / 130.0
                 d[siku].rotation_euler = (
-                    math.radians(-16 - 22 * angkat
-                                 + 5 * math.sin(tg * 1.9)), 0, 0)
+                    math.radians(max(-20.0, min(-4.0,
+                        -8 - 10 * angkat
+                        + 3 * math.sin(tg * 1.9)))), 0, 0)
     terapkan_alis(r, expr, p.get("brow", "biasa"), tg)
     return p
 
@@ -571,86 +596,86 @@ def shot(nama, chunk, cast, loc, target, lens, gerak, bobot,
     SHOTS.append((nama, chunk, set(cast), loc, target, lens,
                   gerak, bobot, fase, utama))
 ALL = set(LAPANGAN)
-shot("01a_atas_lapangan_sore", 1, ALL, (13.0, -72.0, 15.0),
-     (-6.0, -51.5, 0.2), 30, ((-1.6, 1.2, -1.2), (0.6, 0.4, 0), 2),
+shot("01a_atas_lapangan_sore", 1, ALL, (10.5, -68.5, 9.5),
+     (-4.5, -53.5, 0.3), 34, ((-1.6, 1.2, -1.2), (0.6, 0.4, 0), 2),
      3.6, (0.0, 0.04), None)
 shot("01b_bola_masuk_gawang", 1, {RUDI, KRISNA, MADE, GALIH},
-     (5.0, -67.0, 2.4), (6.0, -54.8, 0.8), 36,
-     ((0.7, 0.6, -0.15), (0.5, 0, 0), 3), 2.9, (0.04, 0.08), RUDI)
+     (2.2, -63.4, 1.3), (5.8, -54.6, 0.75), 36,
+     ((0.9, 0.7, -0.1), (0.7, 0, 0), 4), 2.9, (0.04, 0.08), RUDI)
 shot("01c_rusli_peluit_tidak_sah", 1, {WASIT},
-     (-5.7, -52.7, 1.45), (-3.5, -48.7, 1.05), 50,
+     (-5.0, -51.9, 1.35), (-3.5, -48.7, 1.08), 58,
      ((0.45, 0.35, 0.06), (0, 0, 0.04), 4), 1.45, (0.08, 0.11), WASIT)
 shot("02a_rudi_protes_cu", 2, {RUDI, GALIH},
      (2.3, -56.9, 1.5), (3.7, -52.9, 1.05), 48,
      ((0.4, 0.4, 0.05), (0, 0, 0.03), 4), 2.7, (0.11, 0.14), RUDI)
 shot("02b_rusli_tenang_garis", 2, {WASIT, RUDI},
-     (-4.0, -56.8, 1.6), (-3.9, -50.7, 0.95), 38,
+     (-3.4, -55.6, 1.25), (-3.5, -50.8, 0.95), 46,
      ((0.7, 0.3, 0.08), (0.25, 0, 0), -2), 1.35, (0.14, 0.17), WASIT)
 shot("03a_pemain_protes_garis", 3, {WASIT, RUDI, GALIH, ILHAM},
-     (-5.0, -59.8, 1.7), (-3.7, -53.7, 0.9), 40,
+     (-4.2, -59.6, 1.35), (-4.0, -53.6, 0.9), 44,
      ((0.8, 0.45, 0.1), (0.3, 0, 0), 2), 3.5, (0.17, 0.20), RUDI)
 shot("03b_kartu_kuning_cu", 3, {WASIT, RUDI},
-     (1.1, -57.2, 1.25), (-1.8, -52.9, 1.12), 50,
+     (0.7, -56.3, 1.2), (-1.9, -52.85, 1.15), 54,
      ((-0.35, 0.4, 0.10), (0, 0, 0.05), 5), 1.35, (0.20, 0.23), WASIT)
 shot("04a_tendangan_berikutnya", 4, {GALIH, RUDI, LUKMAN},
-     (2.7, -65.4, 1.9), (4.6, -56.8, 0.8), 36,
-     ((0.8, 0.5, -0.08), (0.6, 0.15, 0), 2), 4.4, (0.23, 0.27), GALIH)
+     (0.2, -63.6, 1.2), (5.2, -55.6, 0.7), 42,
+     ((1.4, 0.5, -0.05), (1.0, 0.2, 0), 2), 4.4, (0.23, 0.27), GALIH)
 shot("04b_kiper_gagal_tangkap", 4, {KRISNA, MADE},
-     (5.9, -66.4, 2.1), (7.2, -54.6, 0.85), 42,
-     ((0.6, 0.5, -0.08), (0.35, 0, 0), 4), 1.5, (0.27, 0.30), KRISNA)
+     (3.4, -60.8, 1.15), (7.2, -54.5, 0.8), 48,
+     ((0.5, 0.5, -0.05), (0.3, 0, 0), 3), 1.5, (0.27, 0.30), KRISNA)
 shot("04c_peluit_lagi_cu", 4, {WASIT},
-     (-4.4, -54.1, 1.95), (-6.1, -50.0, 1.05), 56,
+     (-4.9, -52.6, 1.4), (-6.15, -49.9, 1.08), 60,
      ((-0.3, 0.35, -0.12), (0, 0, 0.03), 5), 1.4, (0.30, 0.33), WASIT)
 shot("05a_bu_tuti_berbisik", 5, {"penonton_bu_tuti",
-     "penonton_tarno", "penonton_samsul", "penonton_anak_dika"},
-     (-8.0, -53.4, 1.62), (-8.0, -46.7, 1.0), 40,
+     "penonton_tarno"},
+     (-7.9, -52.8, 1.4), (-7.85, -46.65, 0.95), 44,
      ((0.55, 0.4, 0.06), (0.2, 0, 0), 3), 2.6, (0.33, 0.36),
      "penonton_bu_tuti")
 shot("05b_tarno_curiga_cu", 5, {"penonton_tarno",
-     "penonton_bu_tuti"}, (-10.9, -50.4, 1.3),
-     (-8.0, -46.8, 1.05), 38, ((0.4, 0.35, 0.05), (0.1, 0, 0.03), 4),
+     "penonton_bu_tuti"}, (-9.6, -51.2, 1.3),
+     (-8.15, -46.7, 1.0), 42, ((0.35, 0.3, 0.03), (0.1, 0, 0.02), 2),
      1.8, (0.36, 0.39), "penonton_tarno")
 shot("06a_rusli_pandang_matahari", 6, {WASIT},
      (-11.3, -54.7, 1.35), (-8.7, -50.9, 1.12), 50,
      ((0.55, 0.4, 0.14), (0, 0, 0.10), 3), 3.6, (0.39, 0.46), WASIT)
-shot("06b_matahari_turun_wide", 6, ALL, (6.5, -66.5, 4.6),
-     (-8.5, -52.0, 1.3), 34, ((-1.2, 0.6, 0.5), (-0.5, 0, 0.25), -2),
+shot("06b_matahari_turun_wide", 6, ALL, (2.5, -63.8, 2.6),
+     (-7.5, -52.5, 1.2), 38, ((-1.2, 0.6, 0.5), (-0.5, 0, 0.25), -2),
      2.7, (0.46, 0.55), WASIT)
 shot("07a_anak_pulang_jalan", 7, {"penonton_anak_dika",
      "penonton_anak_salsa", "penonton_anak_rio", RUDI},
      (-0.9, -41.2, 1.72), (-0.9, -48.2, 0.9), 42,
      ((0.35, -0.9, 0.10), (0.1, -0.7, 0), 2), 3.2, (0.55, 0.62),
      "penonton_anak_dika")
-shot("07b_lapangan_sepi", 7, {WASIT}, (3.8, -64.5, 3.3),
-     (-3.4, -54.6, 0.8), 36, ((-0.9, 0.7, -0.4), (-0.2, 0, 0), 2),
+shot("07b_lapangan_sepi", 7, {WASIT}, (1.8, -60.2, 1.6),
+     (-2.6, -55.2, 0.85), 44, ((-0.9, 0.7, -0.2), (-0.2, 0, 0), 2),
      2.3, (0.62, 0.68), WASIT)
 shot("08a_rusli_sendiri_bangku", 8, {WASIT},
-     (-6.3, -58.3, 1.5), (-3.3, -62.4, 0.85), 46,
+     (-5.9, -59.0, 1.35), (-3.35, -62.35, 0.88), 52,
      ((0.5, 0.45, 0.06), (0.1, 0, 0.03), 4), 4.2, (0.68, 0.73), WASIT)
-shot("08b_bola_diam_cu", 8, {WASIT}, (-0.05, -59.0, 0.6),
-     (-1.65, -62.0, 0.58), 50, ((-0.3, 0.28, 0.05), (-0.15, 0, 0), 4),
+shot("08b_bola_diam_cu", 8, {WASIT}, (-0.75, -60.55, 0.45),
+     (-1.68, -61.85, 0.28), 58, ((-0.3, 0.28, 0.05), (-0.15, 0, 0), 4),
      1.3, (0.73, 0.76), "bola")
 shot("09a_rusli_bicara_sepi_cu", 9, {WASIT},
      (-0.85, -58.8, 1.32), (-3.3, -62.4, 1.0), 54,
      ((-0.42, 0.38, 0.05), (0, 0, 0.03), 5), 5.4, (0.76, 0.80), WASIT)
 shot("10a_anak_bermain_suara", 10, {"penonton_anak_dika",
      "penonton_anak_salsa", "penonton_anak_rio", RUDI, WASIT},
-     (-4.7, -64.2, 1.85), (-4.1, -57.3, 0.9), 40,
+     (-4.3, -62.8, 1.45), (-4.0, -57.2, 0.85), 46,
      ((0.8, 0.4, 0.08), (0.35, 0, 0), 2), 3.0, (0.80, 0.83),
      "penonton_anak_salsa")
 shot("10b_rusli_haru_cu", 10, {WASIT}, (0.35, -63.1, 1.38),
      (-0.6, -59.7, 1.05), 48, ((0.4, 0.38, 0.05), (0, 0, 0.03), 4),
      2.1, (0.83, 0.85), WASIT)
 shot("11a_bu_desi_bawa_nampan", 11, {"penonton_bu_desi"},
-     (-3.8, -60.7, 1.55), (-7.7, -63.7, 0.9), 40,
-     ((1.3, 0.2, 0.06), (1.7, 0.15, 0), 2), 2.9, (0.85, 0.87),
+     (-6.4, -60.2, 1.35), (-8.0, -63.6, 0.9), 44,
+     ((1.7, 0.15, 0.03), (1.9, 0.4, 0), 2), 2.9, (0.85, 0.87),
      "penonton_bu_desi")
 shot("11b_yanto_bawa_tikar_teko", 11, {"penonton_yanto",
-     "penonton_bu_lilis"}, (-4.5, -57.8, 1.85),
-     (-9.2, -62.9, 0.9), 37, ((1.3, 0.2, 0.06), (1.7, 0.15, 0), 2),
+     "penonton_bu_lilis"}, (-6.2, -58.6, 1.5),
+     (-9.0, -62.2, 0.9), 44, ((1.3, 0.2, 0.06), (1.7, 0.15, 0), 2),
      2.6, (0.87, 0.89), "penonton_yanto")
 shot("12a_bu_desi_bicara", 12, {"penonton_bu_desi", WASIT},
-     (-0.7, -58.5, 1.55), (-4.3, -63.0, 0.9), 40,
+     (-4.3, -58.8, 1.45), (-4.3, -63.0, 0.85), 40,
      ((0.55, 0.4, 0.06), (0.2, 0, 0.02), 3), 3.2, (0.89, 0.91),
      "penonton_bu_desi")
 shot("12b_rusli_kaget_reaksi", 12, {WASIT},
@@ -658,45 +683,45 @@ shot("12b_rusli_kaget_reaksi", 12, {WASIT},
      ((0.38, 0.34, 0.04), (0, 0, 0.03), 4), 1.35, (0.91, 0.92), WASIT)
 shot("13a_gelar_tikar", 13, {"penonton_yanto",
      "penonton_anak_rio", "penonton_bu_desi", WASIT},
-     (-0.5, -59.0, 4.1), (-3.4, -64.6, 0.4), 28,
+     (1.6, -61.9, 1.55), (-3.6, -64.7, 0.5), 40,
      ((0.6, 0.5, -0.25), (0.15, 0, 0), 2), 1.7, (0.92, 0.96),
      "penonton_yanto")
 shot("13b_transisi_sore_magrib", 13, {WASIT, RUDI, GALIH,
      "penonton_bu_desi", "penonton_yanto", "penonton_anak_salsa"},
-     (-3.2, -55.4, 4.4), (-3.0, -64.4, 0.7), 32,
-     ((0.7, -1.4, -0.6), (0.1, -0.2, -0.1), 3), 5.6, (0.55, 1.0), WASIT)
+     (0.2, -58.7, 2.0), (-3.3, -64.4, 0.75), 40,
+     ((-0.6, -0.8, -0.35), (0, 0, 0.1), 3), 5.6, (0.55, 1.0), WASIT)
 shot("14a_gol_sah_tendangan", 14, {RUDI, KRISNA, GALIH},
-     (4.5, -65.5, 2.2), (6.0, -54.2, 0.8), 36,
+     (2.0, -63.2, 1.35), (5.9, -54.0, 0.8), 38,
      ((0.7, 0.6, -0.15), (0.5, 0, 0), 3), 3.3, (1.0, 1.0), RUDI)
 shot("14b_rusli_angkat_tangan_sah", 14, {WASIT},
-     (-1.6, -55.1, 1.5), (0.8, -50.7, 1.05), 50,
+     (-0.9, -54.3, 1.35), (0.8, -50.65, 1.05), 56,
      ((0.45, 0.4, 0.06), (0, 0, 0.04), 4), 1.5, (1.0, 1.0), WASIT)
 shot("14c_anak_sorak_tertawa", 14, {"penonton_anak_dika",
      "penonton_anak_salsa", "penonton_anak_rio", RUDI, GALIH},
-     (-2.9, -63.1, 1.62), (-2.8, -57.2, 0.9), 42,
-     ((0.7, 0.4, 0.08), (0.3, 0, 0), 3), 1.6, (1.0, 1.0),
+     (-3.0, -64.9, 1.75), (-3.0, -56.6, 0.95), 38,
+     ((0.5, 0.3, 0.05), (0.2, 0, 0), 2), 1.6, (1.0, 1.0),
      "penonton_anak_salsa")
 shot("15a_rudi_tanya_sah_cu", 15, {RUDI, WASIT},
-     (-0.7, -59.3, 1.45), (-4.1, -65.1, 0.8), 40,
-     ((-0.35, 0.36, 0.04), (-0.1, 0, 0.02), 4), 1.9, (1.0, 1.0), RUDI)
+     (-3.75, -60.2, 1.35), (-3.75, -65.15, 0.72), 42,
+     ((0.3, 0.3, 0.03), (0, 0, 0.02), 3), 1.9, (1.0, 1.0), RUDI)
 shot("15b_rusli_senyum_reaksi", 15, {WASIT},
-     (-0.7, -60.7, 1.3), (-3.45, -65.3, 0.85), 46,
+     (-4.6, -61.9, 1.25), (-3.05, -65.3, 0.8), 52,
      ((0.36, 0.34, 0.05), (0, 0, 0.03), 4), 1.7, (1.0, 1.0), WASIT)
 shot("16a_rusli_bicara_gorengan", 16, {WASIT,
-     "penonton_bu_desi", "penonton_yanto", RUDI},
-     (-1.6, -58.7, 1.65), (-3.0, -64.8, 0.8), 34,
+     "penonton_bu_desi", "penonton_yanto"},
+     (-2.9, -59.8, 1.5), (-3.05, -64.9, 0.75), 36,
      ((-0.45, 0.42, 0.05), (-0.1, 0, 0.02), 4), 3.6, (1.0, 1.0), WASIT)
 shot("16b_warga_tertawa_tikar", 16, {WASIT, RUDI, GALIH,
      "penonton_bu_desi", "penonton_yanto", "penonton_anak_salsa"},
-     (-3.0, -56.7, 2.7), (-3.0, -64.7, 0.7), 38,
+     (-6.8, -59.2, 1.9), (-2.6, -64.6, 0.7), 40,
      ((0.65, 0.5, 0.15), (0.1, 0, 0), 2), 2.4, (1.0, 1.0), WASIT)
 shot("17a_duduk_bersama_magrib", 17, {WASIT, RUDI, GALIH,
      "penonton_bu_desi", "penonton_yanto", "penonton_anak_salsa",
      "penonton_anak_dika", "penonton_bu_lilis"},
-     (-3.1, -55.7, 3.9), (-3.0, -64.3, 0.7), 34,
+     (0.8, -58.9, 2.0), (-3.2, -64.5, 0.7), 42,
      ((0.8, 0.7, 0.35), (0.15, 0, 0), -2), 4.0, (1.0, 1.0), WASIT)
-shot("17b_penutup_atas_lapangan", 17, ALL, (0.6, -50.6, 5.4),
-     (-3.0, -61.6, 0.5), 32, ((2.2, 4.6, 5.6), (0, -1.2, 0), -3),
+shot("17b_penutup_atas_lapangan", 17, ALL, (-3.0, -59.5, 2.4),
+     (-3.0, -64.4, 0.7), 36, ((1.8, 3.8, 4.2), (0, -0.6, 0), -4),
      3.2, (1.0, 1.0), None)
 CU_SHOTS = {"01c_rusli_peluit_tidak_sah", "02a_rudi_protes_cu",
             "03b_kartu_kuning_cu", "04c_peluit_lagi_cu",
@@ -834,7 +859,7 @@ TIKAR_DUDUK = {
 STAGE = {
  "01a_atas_lapangan_sore": {},
  "01b_bola_masuk_gawang": {
-    RUDI: S(4.6, -55.6, 82, "tendang"),
+    RUDI: S(4.6, -55.6, 60, "tendang"),
     KRISNA: S(7.3, -53.5, -78, "kiper_dive"),
     MADE: S(5.9, -51.7, -55, "lari", move=(-0.7, -0.5)),
     GALIH: S(2.7, -57.7, 62, "lari", move=(0.9, 0.35))},
@@ -870,7 +895,7 @@ STAGE = {
     "penonton_anak_dika": S(-5.6, -46.6, -8, "diam")},
  "05b_tarno_curiga_cu": {
     "penonton_tarno": S(-7.1, -46.7, -26, "dengar_curiga"),
-    "penonton_bu_tuti": S(-8.6, -46.6, 16, "berbisik")},
+    "penonton_bu_tuti": S(-8.6, -46.6, 28, "berbisik")},
  "06a_rusli_pandang_matahari": {
     WASIT: S(-8.8, -50.8, -45, "lihat_matahari")},
  "06b_matahari_turun_wide": {
@@ -885,7 +910,7 @@ STAGE = {
     RUDI: S(2.3, -51.2, 178, "jalan", move=(0.3, 2.05))},
  "07b_lapangan_sepi": {WASIT: S(-3.0, -54.5, -14, "sedih")},
  "08a_rusli_sendiri_bangku": {
-    WASIT: S(-3.4, -62.35, 192, "sedih", duduk=0.42)},
+    WASIT: S(-3.4, -62.35, 210, "sedih", duduk=0.42)},
  "08b_bola_diam_cu": {
     WASIT: S(-3.4, -62.35, 192, "sedih", duduk=0.42)},
  "09a_rusli_bicara_sepi_cu": {
@@ -893,8 +918,8 @@ STAGE = {
  "10a_anak_bermain_suara": {
     "penonton_anak_dika": S(-5.7, -56.7, -6, "tertawa"),
     "penonton_anak_salsa": S(-4.2, -57.7, 4, "sorak"),
-    "penonton_anak_rio": S(-6.9, -58.5, 58, "lari",
-                           move=(1.1, 0.5)),
+    "penonton_anak_rio": S(-6.2, -58.5, 58, "lari",
+                           move=(0.8, 0.4)),
     RUDI: S(-2.9, -56.1, -16, "tertawa"),
     WASIT: S(-0.5, -59.7, -34, "haru")},
  "10b_rusli_haru_cu": {WASIT: S(-0.5, -59.7, -16, "haru")},
@@ -907,14 +932,14 @@ STAGE = {
     "penonton_bu_lilis": S(-10.7, -63.7, 84, "jalan_teko",
                            move=(1.95, 0.5))},
  "12a_bu_desi_bicara": {
-    "penonton_bu_desi": S(-5.7, -63.4, 58, "bicara_nampan"),
-    WASIT: S(-3.4, -62.35, 205, "kaget", duduk=0.42)},
+    "penonton_bu_desi": S(-5.2, -63.2, 100, "bicara_nampan"),
+    WASIT: S(-3.4, -62.35, 235, "kaget", duduk=0.42)},
  "12b_rusli_kaget_reaksi": {
     WASIT: S(-3.4, -62.35, 188, "kaget", duduk=0.42)},
  "13a_gelar_tikar": {
-    "penonton_yanto": S(-6.2, -64.75, 92, "gelar",
+    "penonton_yanto": S(-5.4, -64.75, 92, "gelar",
                         move=(0.55, 0.1)),
-    "penonton_anak_rio": S(0.2, -64.75, -92, "gelar",
+    "penonton_anak_rio": S(-0.6, -64.75, -92, "gelar",
                            move=(-0.55, 0.1)),
     "penonton_bu_desi": S(-6.7, -63.6, 70, "bawa_nampan"),
     WASIT: S(-5.7, -62.38, 185, "diam", duduk=0.42)},
@@ -929,14 +954,14 @@ STAGE = {
     "penonton_anak_dika": S(-4.4, -57.0, -8, "sorak"),
     "penonton_anak_salsa": S(-3.0, -57.8, 2, "tertawa"),
     "penonton_anak_rio": S(-1.7, -57.0, 10, "sorak"),
-    RUDI: S(-4.9, -55.6, -18, "tertawa"),
-    GALIH: S(-1.1, -55.5, 14, "sorak")},
+    RUDI: S(-4.9, -56.4, -18, "tertawa"),
+    GALIH: S(-1.1, -56.4, 14, "sorak")},
  "15a_rudi_tanya_sah_cu": {
-    RUDI: S(-4.45, -65.30, 196, "bicara", duduk=0.10, z=0.06),
-    WASIT: S(-3.0, -65.35, 168, "dengar_curiga", duduk=0.10,
+    RUDI: S(-4.45, -65.30, 188, "bicara", duduk=0.10, z=0.06),
+    WASIT: S(-3.0, -65.35, 172, "dengar_curiga", duduk=0.10,
              z=0.06)},
  "15b_rusli_senyum_reaksi": {
-    WASIT: S(-3.0, -65.35, 186, "angguk", duduk=0.10, z=0.06)},
+    WASIT: S(-3.0, -65.35, 205, "angguk", duduk=0.10, z=0.06)},
  "16a_rusli_bicara_gorengan": {
     WASIT: S(-3.0, -65.35, 178, "bicara_haru", duduk=0.10, z=0.06),
     "penonton_bu_desi": TIKAR_DUDUK["penonton_bu_desi"],
@@ -1104,8 +1129,13 @@ def props_update(nama, u, pos_aktor):
 PELUIT = bpy.data.objects.get("peluit")
 TALI = bpy.data.objects.get("tali_peluit")
 KARTU = bpy.data.objects.get("kartu_kuning")
-PELUIT_DADA = (0, -0.24, 0.20)
-PELUIT_MULUT = (0, -0.37, 0.54)
+PELUIT_DADA = (0, -0.26, 0.18)
+# skala RELATIF skala asli mesh (peluit 0,05/0,09/0,045;
+# kartu 0,13/0,015/0,18): menimpa absolut = kotak raksasa
+if PELUIT: PELUIT.scale = (0.095, 0.171, 0.086)
+if KARTU: KARTU.scale = (0.273, 0.032, 0.378)
+if NAMPAN: NAMPAN.scale = (1.45, 1.45, 1.45)
+PELUIT_MULUT = (0, -0.42, 0.50)
 def peluit_update(nama, u):
     if not PELUIT:
         return
@@ -1118,7 +1148,7 @@ def peluit_update(nama, u):
     PELUIT.location = _lerp3(PELUIT_DADA, PELUIT_MULUT, k)
     PELUIT.rotation_euler = (math.radians(-18 * k), 0, 0)
     if TALI:
-        _sembunyi(TALI, k > 0.25)
+        _sembunyi(TALI, False)  # tali tetap terlihat saat terangkat
     if KARTU:
         _sembunyi(KARTU, nama != "03b_kartu_kuning_cu")
 
@@ -1162,7 +1192,7 @@ def _jalan_pose(r, s, tg, bawa=None, lari=False):
             math.radians(-ayun * fase), math.radians(-13), 0)
     for k in ("siku_kiri", "siku_kanan"):
         if k in d:
-            d[k].rotation_euler = (math.radians(-20 - 8 * fase), 0, 0)
+            d[k].rotation_euler = (math.radians(-12 - 4 * fase), 0, 0)
     d["badan"].location = (0, 0, 0.55 + (0.030 if lari else 0.018)
                            * abs(kos) - 0.008)
     d["badan"].rotation_euler = (math.radians(13 if lari else 7), 0,
@@ -1223,7 +1253,7 @@ def _kiper_pose(r, u, tg):
         math.radians(-48 - 62 * k), math.radians(-42 + 18 * k), 0)
     for s_ in ("siku_kiri", "siku_kanan"):
         if s_ in d:
-            d[s_].rotation_euler = (math.radians(-26 + 16 * k), 0, 0)
+            d[s_].rotation_euler = (math.radians(-15 + 7 * k), 0, 0)
     d["kaki_kiri"].rotation_euler = (math.radians(-14 - 30 * k), 0,
                                      math.radians(16))
     d["kaki_kanan"].rotation_euler = (math.radians(12 + 34 * k), 0,
@@ -1259,7 +1289,12 @@ def manusia_update(nama, cast, u, t, tg):
         r.location = (x, y, z)
         r.rotation_euler = (0, 0, math.radians(heading))
         pos_aktor[n] = ((x, y, z), heading)
-        t_aktor = t if n in stage else t + _fase(n) * 1.37
+        # sorak/tepuk/tertawa grup tidak sinkron; gestur yang
+        # terikat prop (peluit/kartu/angkat) tetap sefase shot
+        t_aktor = t + (_fase(n) * 0.73 if seq in (
+            "tertawa", "sorak", "tepuk", "diam", "angguk",
+            "bicara_haru", "haru") else 0.0) \
+            if n in stage else t + _fase(n) * 1.37
         if seq == "tendang":
             _tendang_pose(r, u, tg)
         elif seq == "kiper_dive":
@@ -1296,7 +1331,7 @@ def cahaya_update(p, tg):
         arah = Vector(_lerp3((0.58, 0.44, -0.46),
                              (0.94, 0.28, -0.14), p)).normalized()
         SUN.rotation_euler = arah.to_track_quat("-Z", "Y").to_euler()
-        SUN.data.energy = _lerp(3.7, 1.15, p)
+        SUN.data.energy = _lerp(3.4, 0.35, p)
         SUN.data.color = _lerp3((1.0, 0.83, 0.62), (1.0, 0.48, 0.24), p)
     _ramp.color_ramp.elements[0].color = (
         *_lerp3((0.85, 0.45, 0.22), (0.80, 0.32, 0.16), p), 1)
@@ -1306,13 +1341,16 @@ def cahaya_update(p, tg):
     _mfac.inputs[1].default_value = _lerp(0.22, 0.45, p)
     _cloudmix.inputs[2].default_value = (
         *_lerp3((1.0, 0.88, 0.78), (0.85, 0.55, 0.52), p), 1)
-    _cfac.inputs[1].default_value = _lerp(0.34, 0.28, p)
-    _bg.inputs[1].default_value = _lerp(0.62, 0.50, p)
+    _cfac.inputs[1].default_value = _lerp(0.52, 0.40, p)
+    _bg.inputs[1].default_value = _lerp(0.58, 0.32, p)
+    scene.view_settings.exposure = _lerp(0.0, -0.25, p)
     _map.inputs['Location'].default_value = (tg * 0.006, 0, 0)
     k = _ss((p - 0.48) / 0.42)
-    for i, (root, m_bola, ld) in enumerate(LENTERA):
+    MATAHARI.location = (-38, -54, _lerp(7.5, 1.2, p))
+    _sembunyi(MATAHARI, p > 0.82)
+    for i, (root, m_bola, ld, lw) in enumerate(LENTERA):
         kelip = 1 + 0.05 * math.sin(tg * 7.3 + i * 2.4)
-        ld.energy = 85.0 * k * kelip
+        ld.energy = lw * k * kelip
         bs = [n for n in m_bola.node_tree.nodes
               if n.type == 'BSDF_PRINCIPLED'][0]
         bs.inputs["Emission Strength"].default_value = \
@@ -1467,6 +1505,14 @@ def siapkan(f, tl, aktif=[None], frame_set=True):
                               if n in DIALOG else 0.0)
     hidup(tg, p_cahaya)
     pos, tgt = kamera_anim(gerak, u, loc, target, lens)
+    _kanan = (tgt - pos).cross(Vector((0, 0, 1)))
+    _kanan.normalize() if _kanan.length else None
+    FILL_WAJAH.location = pos + _kanan * 0.8 + Vector((0, 0, 0.25))
+    FILL_WAJAH.data.energy = (18.0 * _ss((p_cahaya - 0.35) / 0.5)
+                              if nama in CU_SHOTS or nama in (
+                                  "08a_rusli_sendiri_bangku",
+                                  "15a_rusli_tanya_sah_cu",
+                                  "16a_rusli_bicara_gorengan") else 0.0)
     return nama, chunk, cast, pos, tgt, utama, p_cahaya, u
 
 def render(f0, f1, outdir, samples=16, lebar=720):
@@ -1685,10 +1731,12 @@ def audit():
         return BVHTree.FromPolygons(verts, polys)
     LAWAN = ("torso", "torso_garis", "kancing", "bahu",
              "lengan_atas_stick", "lengan_bawah_stick", "tangan",
-             "siku_bola", "rok", "rok_pinggang", "rok_lis_bawah")
+             "lengan_stick_atas", "lengan_stick_bawah", "siku_bola", "rok", "rok_pinggang", "rok_lis_bawah")
     tembus, diperiksa = [], 0
+    # 22 Des (pengguna: hijab masih menembus tubuh): BVH SEMUA
+    # frame yang memuat pemakai hijab, bukan frame tengah saja
     for x in tl:
-        fmid = (x[7] + x[8]) // 2
+      for fmid in range(x[7], x[8] + 1):
         siapkan(fmid, tl, aktif)
         bpy.context.view_layer.update()
         dg = bpy.context.evaluated_depsgraph_get()
@@ -1707,13 +1755,19 @@ def audit():
                      and c.type == 'MESH' and not c.hide_render]
             pj = {o.name: pohon(o, dg) for o in jilbab}
             for o in lawan:
+                # pra-cek jarak pusat: lewati yang jelas jauh
+                if all((o.matrix_world.translation
+                        - j.matrix_world.translation).length > 1.1
+                       for j in jilbab):
+                    continue
                 t_ = pohon(o, dg)
                 for j in jilbab:
                     cnt = len(pj[j.name].overlap(t_))
                     if cnt:
-                        tembus.append((x[0], n, j.name, o.name, cnt))
-    print("AUDIT_JILBAB_DIPERIKSA", diperiksa, "TEMBUS", len(tembus),
-          tembus[:12], flush=True)
+                        tembus.append((x[0], fmid, n, j.name,
+                                       o.name, cnt))
+    print("AUDIT_JILBAB_SEMUA_FRAME DIPERIKSA", diperiksa,
+          "TEMBUS", len(tembus), tembus[:20], flush=True)
     # frame diam persen: hash transform semua frame
     def hash_frame(f):
         nama, chunk, cast, pos, tgt, utama, p_c, u = siapkan(
@@ -1737,7 +1791,36 @@ def audit():
                     bagian.append(tuple(
                         round(v, 4) for v in d[k].rotation_euler))
         return hash(tuple(bagian))
+    SIKU_AUDIT = {"maks": 0.0, "menyamping": 0, "n": 0,
+                  "terburuk": None}
+    _hash_asli = hash_frame
+    def hash_frame(f):
+        h = _hash_asli(f)
+        nama_f = next(x[0] for x in tl if x[7] <= f <= x[8])
+        cast_f = next(x[2] for x in tl if x[7] <= f <= x[8])
+        for n in cast_f:
+            if n not in AM:
+                continue
+            d = _parts(AM[n])
+            for side in ("kiri", "kanan"):
+                k = "siku_" + side
+                if k not in d:
+                    continue
+                rx, ry, rz = (math.degrees(v)
+                              for v in d[k].rotation_euler)
+                SIKU_AUDIT["n"] += 1
+                if abs(ry) > 0.5 or abs(rz) > 0.5:
+                    SIKU_AUDIT["menyamping"] += 1
+                if abs(rx) > SIKU_AUDIT["maks"]:
+                    SIKU_AUDIT["maks"] = abs(rx)
+                    SIKU_AUDIT["terburuk"] = (f, nama_f, n, side,
+                                              round(rx, 1))
+        return h
     hashes = [hash_frame(f) for f in range(1, TOTAL_FRAME + 1)]
+    print("AUDIT_SIKU_SEMUA_FRAME n=", SIKU_AUDIT["n"],
+          "tekuk_maks_deg=", round(SIKU_AUDIT["maks"], 1),
+          "menyamping=", SIKU_AUDIT["menyamping"],
+          "terburuk=", SIKU_AUDIT["terburuk"], flush=True)
     diam = sum(1 for a, b in zip(hashes, hashes[1:]) if a == b)
     print(f"FRAME_DIAM {diam}/{len(hashes)-1} = "
           f"{diam/max(1,len(hashes)-1)*100:.2f}%", flush=True)

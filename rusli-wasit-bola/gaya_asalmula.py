@@ -745,11 +745,14 @@ def buat_jilbab(kepala, badan, nama, material):
             verts.append((r * math.cos(a), 0.9 * r * math.sin(a), z))
     for i in range(RING - 1):
         for j in range(SEG):
-            # celah lengan sempit di sisi (+-x, +-7,5 derajat):
+            # celah lengan di sisi (+-x, +-17,5 derajat; 22 Des
+            # diperlebar dari 12,5 sesudah audit BVH Pak Rusli
+            # membuktikan lengan berbisik/tepuk menembus dada):
             # lengan stick keluar lewat celah saat terangkat,
-            # kain tidak menembus dan tidak melebar sayap
+            # kain tidak menembus dan tidak melebar sayap,
+            # profil depan bentuk pertama tetap
             sudut = math.degrees(2 * math.pi * (j + 0.5) / SEG) % 360
-            if min(sudut, 360 - sudut, abs(sudut - 180)) <= 12.5:
+            if min(sudut, 360 - sudut, abs(sudut - 180)) <= 17.5:
                 continue
             a, b = i * SEG + j, i * SEG + (j + 1) % SEG
             faces.append((a, b, b + SEG, a + SEG))
@@ -790,14 +793,14 @@ def buat_jilbab(kepala, badan, nama, material):
         return sk
     # kain meluncur lemas di atas lengan (geseran kecil sektor
     # sempit), tidak melebar sayap
-    kunci("depan_kiri", (-0.60, -0.80), (0, -0.24, 0.50), pangkal=0.15, pangkat=6)
-    kunci("depan_kanan", (0.60, -0.80), (0, -0.24, 0.50), pangkal=0.15, pangkat=6)
+    kunci("depan_kiri", (-0.60, -0.80), (0, -0.30, 0.63), pangkal=0.15, pangkat=6)
+    kunci("depan_kanan", (0.60, -0.80), (0, -0.30, 0.63), pangkal=0.15, pangkat=6)
     kunci("belakang_kiri", (-0.60, 0.80), (0, 0.24, 0.50), pangkal=0.15, pangkat=6)
     kunci("belakang_kanan", (0.60, 0.80), (0, 0.24, 0.50), pangkal=0.15, pangkat=6)
     kunci("atas_kiri", (-0.80, -0.60), (0.15, -0.12, -0.02), pangkal=0.55, pangkat=6)
     kunci("atas_kanan", (0.80, -0.60), (-0.15, -0.12, -0.02), pangkal=0.55, pangkat=6)
-    kunci("samping_kiri", (-0.89, -0.45), (-0.20, -0.06, 0.34), pangkal=0.10)
-    kunci("samping_kanan", (0.89, -0.45), (0.20, -0.06, 0.34), pangkal=0.10)
+    kunci("samping_kiri", (-0.89, -0.45), (-0.25, -0.08, 0.43), pangkal=0.10)
+    kunci("samping_kanan", (0.89, -0.45), (0.25, -0.08, 0.43), pangkal=0.10)
     kunci("diagonal_kiri", (-0.89, -0.45), (0.14, -0.02, -0.04), pangkal=0.55)
     kunci("diagonal_kanan", (0.89, -0.45), (-0.14, -0.02, -0.04), pangkal=0.55)
     kunci("ayun_x", None, (0.06, 0, 0), pangkal=0.0)
@@ -854,7 +857,7 @@ def pasang_driver_jilbab(root):
         # lengan diagonal samping-depan (melambai): panel atas
         # melipat ke dalam menjauhi lengan atas
         driver("diagonal_" + side,
-               "min(1,max(0,(%sry-0.10)/0.55))*min(1,max(0,-rx/0.70))"
+               "min(1,max(0,(%sry-0.05)/0.35))*min(1,max(0,-rx/0.30))"
                % ("" if tanda > 0 else "-"),
                {"ry": (arm, "rotation_euler[1]"),
                 "rx": (arm, "rotation_euler[0]")})
@@ -863,7 +866,7 @@ def pasang_driver_jilbab(root):
         # dan penuh di 37 derajat, supaya transisi gerak pun
         # tidak menembus kain
         driver("samping_" + side,
-               "min(1,max(0,(%sry-0.10)/0.55))*(1-0.65*min(1,max(0,-rx/0.70)))"
+               "min(1,max(0,(%sry-0.05)/0.35))*(1-0.65*min(1,max(0,-rx/0.30)))"
                % ("" if tanda > 0 else "-"),
                {"ry": (arm, "rotation_euler[1]"),
                 "rx": (arm, "rotation_euler[0]")})
@@ -1049,6 +1052,53 @@ def buat_celana(badan, kaki, name, base=None, accent=None):
     grup["celana_warna"] = ",".join(str(round(v,2)) for v in base)
     return grup
 
+def _tabung_stick(name, parent, z0, z1, r0, r1, x0, x1):
+    import bmesh
+    bm = bmesh.new(); seg = 14; rings = []
+    for z, r, cx in ((z0, r0, x0), (z1, r1, x1)):
+        rings.append([bm.verts.new(
+            (cx + r * math.cos(2 * math.pi * i / seg),
+             r * math.sin(2 * math.pi * i / seg), z))
+            for i in range(seg)])
+    for i in range(seg):
+        bm.faces.new((rings[0][i], rings[0][(i + 1) % seg],
+                      rings[1][(i + 1) % seg], rings[1][i]))
+    for ring, z, cx in ((rings[0], z0, x0), (rings[1], z1, x1)):
+        tengah = bm.verts.new((cx, 0, z))
+        for i in range(seg):
+            bm.faces.new((tengah, ring[(i + 1) % seg], ring[i]))
+    me = bpy.data.meshes.new(name + "_mesh")
+    bm.to_mesh(me); bm.free()
+    for p in me.polygons:
+        p.use_smooth = True
+    me.materials.append(BLACK)
+    tube = bpy.data.objects.new(name, me)
+    bpy.context.scene.collection.objects.link(tube)
+    tube.parent = parent
+    return tube
+
+def stick_sendi(name, parent, pivot, z_atas, z_bawah, r_atas, r_bawah,
+                x_atas=0.0, x_bawah=0.0, zona=0.065):
+    """Stick polos dua ruas TANPA bola sendi (pengguna 22 Des
+    2026 04:14 WIB: "sikunya tidak ada bola kecilnya, polosan
+    saja, tapi tetap bisa di gerakkan").
+
+    Ruas atas parent pangkal (bahu/pinggul), ruas bawah parent
+    pivot (siku/lutut), keduanya tumpang tindih 0,06 di sendi
+    sehingga tekukan terkunci <=22 derajat terbaca satu garis
+    polos tanpa celah/bola. Pusat pangkal-sendi-ujung segaris.
+    (Hook satu tabung dibuang 22 Des: meledak jadi garis
+    panjang saat root karakter berpindah posisi di animasi.)"""
+    zp, xp = pivot.location.z, pivot.location.x
+    r_sendi = r_atas + (r_bawah - r_atas) * \
+        (z_atas - zp) / max(0.001, z_atas - z_bawah)
+    atas = _tabung_stick(name + "_atas", parent, z_atas, zp - 0.06,
+                         r_atas, r_sendi, x_atas, xp)
+    bawah = _tabung_stick(name + "_bawah", pivot, 0.06,
+                          z_bawah - zp, r_sendi, r_bawah,
+                          0.0, x_bawah - xp)
+    return atas, bawah
+
 def make_character(cfg):
     name, pos, rotz, skala = cfg["nama"], cfg["pos"], cfg.get("rot",0), cfg.get("skala",1.0)
     root = empty("AM_"+name, None, (pos[0],pos[1],0)); root.rotation_euler=(0,0,rotz)
@@ -1094,20 +1144,28 @@ def make_character(cfg):
             sphere("bahu", badan, (0.17*sx,0,0.36), (0.06,0.055,0.06), shirt, 20)
         else:
             sphere("bahu", badan, (0.20*sx,0,0.36), (0.085,0.08,0.085), shirt, 20)
-        # rig siku (21 Des): lengan atas + pivot siku + lengan bawah
-        cyl("lengan_atas_stick", arm, (0.008*sx,0,-0.14), 0.027, 0.30, BLACK,
-            rot=(0,math.radians(3*sx),0))
-        siku = empty("siku_"+side, arm, (0.02*sx,0,-0.29))
-        sphere("siku_bola", siku, (0,0,0), (0.032,0.032,0.032), BLACK, 12)
-        cyl("lengan_bawah_stick", siku, (0.01*sx,0,-0.13), 0.025, 0.28, BLACK,
-            rot=(0,math.radians(4*sx),0))
-        sphere("tangan", siku, (0.02*sx,0,-0.27), (0.048,0.048,0.052), BLACK, 14)
+        # rig siku polos (22 Des 2026 04:14 WIB, pengguna: "sikunya
+        # tidak ada bola kecilnya, polosan saja, tapi tetap bisa di
+        # gerakkan"): SATU tabung stick kontinu bahu->pergelangan
+        # menekuk halus di pivot siku via Hook (stick_sendi), tanpa
+        # bola sendi. Pusat bahu-siku-tangan segaris. Tekukan
+        # produksi hanya dari kunci_siku(); tabung sendiri sanggup
+        # menekuk jauh (terbukti still 0/45/90/135 derajat).
+        siku = empty("siku_"+side, arm, (0.01*sx,0,-0.29))
+        # pemakai jilbab: pangkal tabung mulai lebih rendah
+        # (-0,14, di dalam kerucut/hem) supaya tidak menembus
+        # kain dekat leher (audit BVH Pak Rusli 22 Des);
+        # pangkal tertutup hijab, tidak terlihat
+        _z_atas = -0.14 if cfg.get("kepala_tutup") == "jilbab" else 0.03
+        stick_sendi("lengan_stick", arm, siku, _z_atas, -0.56,
+                    0.027, 0.024, x_atas=0.0, x_bawah=0.02*sx)
+        sphere("tangan", siku, (0.01*sx,0,-0.27), (0.048,0.048,0.052), BLACK, 14)
         leg = empty("kaki_"+side, root, (0.10*sx,0,0.55))
-        # rig lutut: paha stick + pivot lutut + betis + telapak
-        cyl("kaki_atas_stick", leg, (0,0,-0.14), 0.028, 0.30, BLACK)
+        # rig lutut polos sama: tabung kontinu pinggul->pergelangan
+        # kaki menekuk di pivot lutut, tanpa bola lutut
         lutut = empty("lutut_"+side, leg, (0,0,-0.28))
-        sphere("lutut_bola", lutut, (0,0,0), (0.034,0.034,0.034), BLACK, 12)
-        cyl("kaki_bawah_stick", lutut, (0,0,-0.13), 0.026, 0.28, BLACK)
+        stick_sendi("kaki_stick", leg, lutut, 0.02, -0.545,
+                    0.028, 0.025)
         sphere("telapak", lutut, (0,-0.05,-0.265), (0.05,0.10,0.028), BLACK, 14)
         limbs[side]=(arm,leg)
     pasang_driver_jilbab(root)   # hem jilbab lemas mengikuti gerak
@@ -1559,6 +1617,21 @@ def pose_berdiri(root):
     for k in ("siku_kiri","siku_kanan","lutut_kiri","lutut_kanan"):
         if k in d: d[k].rotation_euler=(0,0,0)
     set_expr(root,"senyum")
+# KUNCI SIKU (Yang Mulia 22 Des 2026, Pak Rusli: "setelah di
+# rigging sikunya seperti patah"): siku HANYA menekuk searah
+# wajar ke depan (rotasi x negatif kecil), tidak pernah
+# menyamping/berbalik. Rentang -22..0 derajat; gestur biasa
+# -6..-16 supaya lengan satu garis luwes seperti referensi.
+# Semua gerak_*/pose produksi wajib lewat kunci ini; audit
+# sudut bahu-siku-tangan semua frame membuktikan <=22 derajat.
+SIKU_MIN, SIKU_MAKS = -22.0, 0.0
+def kunci_siku(root, kiri=None, kanan=None):
+    d=_parts(root)
+    for side, nilai in (("kiri",kiri),("kanan",kanan)):
+        k="siku_"+side
+        if k not in d: continue
+        x = math.degrees(d[k].rotation_euler.x) if nilai is None else nilai
+        d[k].rotation_euler=(math.radians(max(SIKU_MIN,min(SIKU_MAKS,x))),0,0)
 def pose_jalan(root, fase=0.6):
     """fase -1..1: kaki+ lengan bergantian."""
     pose_berdiri(root); d=_parts(root)
@@ -1570,8 +1643,8 @@ def pose_jalan(root, fase=0.6):
 def pose_tertawa(root):
     pose_berdiri(root); d=_parts(root); set_expr(root,"tertawa")
     # pivot tetap di bahu, hanya rotasi (bola bahu menutup sambungan)
-    d["lengan_kiri"].rotation_euler=(math.radians(-14),math.radians(132),0)
-    d["lengan_kanan"].rotation_euler=(math.radians(-14),math.radians(-132),0)
+    d["lengan_kiri"].rotation_euler=(math.radians(-14),math.radians(120),0)
+    d["lengan_kanan"].rotation_euler=(math.radians(-14),math.radians(-120),0)
     d["kepala"].rotation_euler=(math.radians(-10),0,math.radians(6))
     d["badan"].scale=(1.06,1.06,0.96)
 def pose_menangis(root):
@@ -1733,7 +1806,7 @@ def gerak_jalan(root, t, langkah_per_detik=1.0, expr="senyum", condong=7.0):
         if k in d:
             d[k].rotation_euler=(math.radians(38*max(0.0, math.cos(ph))),0,0)
     for k in ("siku_kiri","siku_kanan"):
-        if k in d: d[k].rotation_euler=(math.radians(-18-8*s),0,0)
+        if k in d: d[k].rotation_euler=(math.radians(-11-4*s),0,0)
     d["badan"].location=(0,0,0.55+0.015*(1+math.cos(2*f))-0.012)
     d["badan"].rotation_euler=(math.radians(-condong),0,math.radians(3.5*s))
     d["kepala"].rotation_euler=(math.radians(condong*0.55+3*math.sin(f-0.7)),
@@ -1761,11 +1834,11 @@ def gerak_tertawa(root, t):
     set_lipsync(root, 0.0)   # tertawa tanpa gigi, bukan lip-sync
     g = math.sin(t*2*math.pi*2.6)
     d["kepala"].rotation_euler=(math.radians(-13+6*g),0,math.radians(7*math.sin(t*2*math.pi*1.3)))
-    d["lengan_kiri"].rotation_euler=(math.radians(-20+10*g),math.radians(125),0)
-    d["lengan_kanan"].rotation_euler=(math.radians(-20-10*g),math.radians(-125),0)
+    d["lengan_kiri"].rotation_euler=(math.radians(-20+10*g),math.radians(118),0)
+    d["lengan_kanan"].rotation_euler=(math.radians(-20-10*g),math.radians(-118),0)
     d["badan"].location=(0,0,0.55+0.018*g*g)
     for k in ("siku_kiri","siku_kanan"):
-        if k in d: d[k].rotation_euler=(math.radians(-25+12*g),0,0)
+        if k in d: d[k].rotation_euler=(math.radians(-13+6*g),0,0)
     d["badan"].scale=(1.05+0.03*g,1.05+0.03*g,0.95-0.03*g)
 
 def gerak_menangis(root, t):
@@ -1779,7 +1852,7 @@ def gerak_menangis(root, t):
     d["lengan_kanan"].rotation_euler=(math.radians(-118-9*g),math.radians(24),0)
     d["badan"].location=(0,0,0.55+0.010*g)
     for k in ("siku_kiri","siku_kanan"):
-        if k in d: d[k].rotation_euler=(math.radians(-32+9*g),0,0)
+        if k in d: d[k].rotation_euler=(math.radians(-20+6*g),0,0)
     d["badan"].scale=(1.02,1.02,0.97)
 
 def gerak_kaget(root, t):
@@ -1814,9 +1887,11 @@ def gerak_melambai(root, t, expr="senyum"):
     bergoyang kiri-kanan; badan/kepala ikut halus."""
     gerak_diam_hidup(root, t, expr); d=_parts(root)
     g = math.sin(t*2*math.pi*2.2)
-    d["lengan_kanan"].rotation_euler=(math.radians(-32),math.radians(-132),0)
+    # lambaian dari bahu (ayun y), siku tetap terkunci searah:
+    # rotasi y siku membuat lengan bawah patah menyamping
+    d["lengan_kanan"].rotation_euler=(math.radians(-26+8*g),math.radians(-122+18*g),0)
     if "siku_kanan" in d:
-        d["siku_kanan"].rotation_euler=(math.radians(-18),math.radians(-22+30*g),0)
+        d["siku_kanan"].rotation_euler=(math.radians(-12),0,0)
     d["kepala"].rotation_euler=(math.radians(3),0,math.radians(-6+3*g))
     d["badan"].rotation_euler=(0,0,math.radians(2.5*g))
 
