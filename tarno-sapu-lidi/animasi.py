@@ -31,12 +31,12 @@ Mode:
   blender -b <blend> --python animasi.py -- total
 gaya_asalmula.py dicari di folder script ini lalu ~/workspace/desa-tetap.
 """
-from mathutils import Vector
+from mathutils import Euler, Matrix, Vector
 from bpy_extras.object_utils import world_to_camera_view
 
 import glob, json, math, os, random, sys
 import bpy
-from mathutils import Vector
+from mathutils import Euler, Matrix, Vector
 from bpy_extras.object_utils import world_to_camera_view
 
 BASE = os.path.dirname(os.path.abspath(__file__))
@@ -180,8 +180,12 @@ def mat_simple(nama, warna, rough=0.6, emit=0.0, alpha=None):
 LENTERA = []
 _m_bambu_l = mat_simple("BT_BambuLentera", (0.72, 0.58, 0.30), 0.85)
 _m_atap_l = mat_simple("BT_AtapLentera", (0.35, 0.20, 0.10), 0.9)
-_LENTERA_POS = ((2.40, 28.58, 3.02, 62.0), (5.90, 27.55, 1.85, 44.0),
-                (-0.55, 26.85, 1.95, 40.0))
+# Tiang lampu WAJIB di tepi, bukan tengah jalan/gang (teguran
+# pengguna 22 Des): jalan utama x -2..2, gang Kijan y 27,3..28,8.
+# Lentera 1 di tepi selatan gang, lentera 2 di tepi barat jalan;
+# lampu 0 menempel tiang listrik tepi timur jalan (2,4;29).
+_LENTERA_POS = ((2.40, 28.58, 3.02, 62.0), (5.90, 27.02, 1.85, 44.0),
+                (-2.38, 26.85, 1.95, 40.0))
 for _i, (_lx, _ly, _lz, _lw) in enumerate(_LENTERA_POS):
     _root = G.empty(f"bt_lentera_{_i}", None, (_lx, _ly, 0))
     if _i:  # lentera pagar/jalan: tiang bambu + atap kerucut
@@ -903,24 +907,81 @@ SAPU_BASE = ((1.98, 28.30, 0.06), -38.0)
 SAPU2_BASE = ((4.42, 29.62, 0.10), -45.0)
 # motor: (mulai, selesai, rotz_deg, u_mulai, u_selesai); maju
 # kontinu, roda berputar sebanding jarak, Joko mengikuti.
+# Jalur SEJAJAR hadap motor (maju lokal +Y): titik mulai dihitung
+# mundur dari titik akhir sepanjang arah hadap, supaya roda
+# menggelinding searah gerak, bukan menyeret menyamping.
 MOTOR_PATH = {
- "06a_motor_matic_datang": ((-1.0, 26.6), (0.45, 27.55), -78.0,
+ "06a_motor_matic_datang": ((-1.246, 27.189), (0.45, 27.55), -78.0,
                             0.05, 0.95),
- "06b_motor_merah_cu": ((0.45, 27.55), (0.45, 27.55), -78.0, 0, 1),
- "06c_joko_helm_cu": ((0.45, 27.55), (0.45, 27.55), -78.0, 0, 1),
- "07a_sapu_kena_lampu_cu": ((0.45, 27.55), (0.45, 27.55), -78.0,
+ "06b_motor_merah_cu": ((0.45, 27.55), (0.45, 27.55), -90.0, 0, 1),
+ "06c_joko_helm_cu": ((0.45, 27.55), (0.45, 27.55), -90.0, 0, 1),
+ "07a_sapu_kena_lampu_cu": ((0.45, 27.55), (0.45, 27.55), -90.0,
                             0, 1),
- "07b_joko_lihat_sapu": ((0.45, 27.55), (0.45, 27.55), -78.0, 0, 1),
- "08a_joko_turun_tertawa": ((0.35, 28.15), (0.35, 28.15), -72.0,
+ "07b_joko_lihat_sapu": ((0.45, 27.55), (0.45, 27.55), -90.0, 0, 1),
+ "08a_joko_turun_tertawa": ((0.35, 28.15), (0.35, 28.15), -84.0,
                             0, 1),
- "08b_tarno_tertawa_cu": ((0.35, 28.15), (0.35, 28.15), -72.0,
+ "08b_tarno_tertawa_cu": ((0.35, 28.15), (0.35, 28.15), -84.0,
                           0, 1),
- "14a_motor_masuk_gang_tepat": ((-0.7, 27.0), (1.05, 27.95), -80.0,
-                                0.05, 0.95),
+ "14a_motor_masuk_gang_tepat": ((-0.912, 27.604), (1.05, 27.95),
+                                -80.0, 0.05, 0.95),
  "14b_joko_berhenti_senyum_cu": ((1.05, 27.95), (1.05, 27.95),
-                                 -80.0, 0, 1),
+                                 -90.0, 0, 1),
 }
+# Belok masuk gang wajar: datang menyusuri jalan utama ke utara
+# (x -0,85, hadap +Y), belok kanan mulus ke timur masuk mulut
+# Gang Kijan. Kurva Bezier kuadrat; hadap motor = tangen kurva
+# setiap frame, badan miring ke dalam belokan sebanding laju
+# perubahan hadap. (P0, P1 kontrol, P2)
+MOTOR_BELOK = {
+ "06a_motor_matic_datang": ((-0.85, 25.90), (-0.85, 27.55),
+                            (0.45, 27.55)),
+ "14a_motor_masuk_gang_tepat": ((-0.85, 26.20), (-0.85, 27.95),
+                                (1.05, 27.95)),
+}
+def _bezier(p, k):
+    (ax, ay), (cx, cy), (bx, by) = p
+    q = 1 - k
+    return (q*q*ax + 2*q*k*cx + k*k*bx,
+            q*q*ay + 2*q*k*cy + k*k*by)
+def _bezier_tangen(p, k):
+    (ax, ay), (cx, cy), (bx, by) = p
+    return (2*(1-k)*(cx-ax) + 2*k*(bx-cx),
+            2*(1-k)*(cy-ay) + 2*k*(by-cy))
+def _bezier_panjang(p, k=1.0, n=200):
+    tot, prev = 0.0, _bezier(p, 0.0)
+    for i in range(1, n+1):
+        cur = _bezier(p, k*i/n)
+        tot += math.hypot(cur[0]-prev[0], cur[1]-prev[1]); prev = cur
+    return tot
 MOTOR_POS = [None]  # posisi motor frame ini (audit/hash)
+# Roda: SEMUA bagian yang berputar (ban, velg, jari-jari velg,
+# hub, cakram depan) originnya tepat di poros roda. Rotasi dasar
+# tiap bagian dicatat sekali saat muat; putaran gelinding =
+# rotasi murni sumbu X lokal motor (poros roda) dikomposisikan
+# DI DEPAN rotasi dasar. Cara lama (Euler (0, 90deg, -jarak/R))
+# memutar cakram ban/velg/hub mengelilingi sumbu tegak sesudah
+# Y 90deg -> roda goyang seperti koin, dan jari-jari velg tidak
+# ikut berputar sama sekali (teguran pengguna 22 Des 23:11).
+RODA_NAMA = ("BT_ban", "BT_velg", "BT_jari_velg", "BT_hub",
+             "BT_cakram_depan")
+RODA_BASE = {}
+if MOTOR:
+    for _o in MOTOR.children_recursive:
+        if _o.name.split('.')[0] in RODA_NAMA:
+            RODA_BASE[_o.name] = tuple(_o.rotation_euler)
+R_BAN = 0.30 * 1.05  # jari-jari ban x skala motor (dunia)
+def _panjang_jalur(nama):
+    if nama in MOTOR_BELOK:
+        return _bezier_panjang(MOTOR_BELOK[nama])
+    (ax, ay), (bx, by) = MOTOR_PATH[nama][0], MOTOR_PATH[nama][1]
+    return math.hypot(bx - ax, by - ay)
+# Odometer kontinu antar-shot: shot diam meneruskan sudut akhir
+# shot jalan sebelumnya (tidak reset nol / melompat).
+RODA_OFFSET = {}
+_kum = 0.0
+for _nm in MOTOR_PATH:
+    RODA_OFFSET[_nm] = _kum
+    _kum += _panjang_jalur(_nm)
 def _prop_tampil(root, on):
     if not root:
         return
@@ -936,17 +997,38 @@ def motor_update(nama, u, tg):
         MOTOR_POS[0] = None
         return None
     (ax, ay), (bx, by), rotz, u0, u1 = MOTOR_PATH[nama]
-    k = _halus5((u - u0) / max(1e-6, u1 - u0)) if u1 > u0 else 1.0
-    x, y = _lerp(ax, bx, k), _lerp(ay, by, k)
+    _lin = max(0.0, min(1.0, (u - u0) / max(1e-6, u1 - u0)))
+    k = 0.35 * _lin + 0.65 * _halus5(_lin) if u1 > u0 else 1.0
+    miring = 0.0
+    if nama in MOTOR_BELOK:
+        kurva = MOTOR_BELOK[nama]
+        x, y = _bezier(kurva, k)
+        dx, dy = _bezier_tangen(kurva, k)
+        # hadap motor sejajar arah gerak (tangen kurva)
+        rotz = -math.degrees(math.atan2(dx, dy))
+        # miring ke dalam belokan kanan, maks ~9 derajat di
+        # tengah belokan, tegak lagi saat lurus/berhenti
+        miring = math.radians(9.0) * math.sin(math.pi * k)
+        jarak_tempuh = _bezier_panjang(kurva, k, 60)
+    else:
+        x, y = _lerp(ax, bx, k), _lerp(ay, by, k)
+        jarak_tempuh = math.hypot(bx - ax, by - ay) * k
     _prop_tampil(MOTOR, True)
-    MOTOR.location = (x, y, 0.02)
-    MOTOR.rotation_euler = (0, 0, math.radians(rotz))
+    MOTOR.location = (x, y, 0.0)  # ban tepat menempel tanah
+    MOTOR.rotation_euler = (Matrix.Rotation(math.radians(rotz), 4, 'Z')
+                            @ Matrix.Rotation(miring, 4, 'Y')
+                            ).to_euler('XYZ')
     MOTOR.scale = (1.05, 1.05, 1.05)
-    jarak = math.hypot(bx - ax, by - ay) * k
+    # Gelinding maju (+Y lokal): puncak roda bergerak +Y, jadi
+    # sudut poros X = -jarak/R_BAN. Komposisi Rx(sudut) x dasar
+    # menjaga bidang roda tetap tegak di porosnya, tanpa goyang.
+    jarak = RODA_OFFSET[nama] + jarak_tempuh
+    putar = Matrix.Rotation(-jarak / R_BAN, 4, 'X')
     for o in MOTOR.children_recursive:
-        if o.name.split('.')[0] in ("BT_ban", "BT_velg", "BT_hub"):
-            o.rotation_euler = (0, math.radians(90),
-                                -jarak / 0.30)
+        dasar = RODA_BASE.get(o.name)
+        if dasar is not None:
+            o.rotation_euler = (putar @ Euler(dasar).to_matrix()
+                                .to_4x4()).to_euler('XYZ')
     MOTOR_POS[0] = (x, y, rotz)
     # lampu depan menyorot sapu saat magrib
     fx, fy = -math.sin(math.radians(rotz)), math.cos(math.radians(rotz))
@@ -960,8 +1042,9 @@ def helm_update(nama, u, tg, pos_joko):
         # helm biru pas di kepala Joko (tidak melayang)
         _prop_tampil(HELM, True)
         HELM.scale = (0.88, 0.88, 0.88)
-        HELM.location = (pos_joko[0] + 0.06, pos_joko[1] + 0.02, 1.62)
-        HELM.rotation_euler = (0, 0, math.radians(-82))
+        HELM.location = (pos_joko[0], pos_joko[1], 1.62)
+        _hr = MOTOR_POS[0][2] if MOTOR_POS[0] else -90.0
+        HELM.rotation_euler = (0, 0, math.radians(_hr))
     elif nama.startswith("08"):
         # helm dilepas, dipegang di samping badan Joko
         _prop_tampil(HELM, True)
@@ -1153,7 +1236,13 @@ def manusia_update(nama, cast, u, t, tg):
         ue = 0.12 * u + 0.88 * _halus5(u)
         if seq.startswith("motor") and MOTOR_POS[0]:
             mx, my, _rotz = MOTOR_POS[0]
-            x, y = mx + 0.18, my + 0.05
+            # pengendara sejajar hadap motor: posisi duduk lokal
+            # (0, 0,19) diputar mengikuti hadap motor, heading
+            # badan = -rotz (konvensi heading karakter)
+            _r = math.radians(_rotz)
+            x = mx - 0.19 * math.sin(_r)
+            y = my + 0.19 * math.cos(_r)
+            heading = -_rotz
             r.scale = (0.95, 0.95, 0.95)
         else:
             r.scale = (1.0, 1.0, 1.0)
