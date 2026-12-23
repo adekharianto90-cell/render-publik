@@ -1,0 +1,1726 @@
+{
+ "atempo": 1.16,
+ "total": 97.768,
+ "words": [
+  {
+   "word": "Jam",
+   "start": 0.15,
+   "end": 0.357,
+   "chunk": "01",
+   "penutur": "Narator",
+   "jenis": "narasi"
+  },
+  {
+   "word": "tiga",
+   "start": 0.357,
+   "end": 0.65,
+   "chunk": "01",
+   "penutur": "Narator",
+   "jenis": "narasi"
+  },
+  {
+   "word": "pagi",
+   "start": 0.65,
+   "end": 1.219,
+   "chunk": "01",
+   "penutur": "Narator",
+   "jenis": "narasi"
+  },
+  {
+   "word": "kentongan",
+   "start": 1.503,
+   "end": 2.055,
+   "chunk": "01",
+   "penutur": "Narator",
+   "jenis": "narasi"
+  },
+  {
+   "word": "ini",
+   "start": 2.055,
+   "end": 2.383,
+   "chunk": "01",
+   "penutur": "Narator",
+   "jenis": "narasi"
+  },
+  {
+   "word": "berbunyi",
+   "start": 2.383,
+   "end": 3.124,
+   "chunk": "01",
+   "penutur": "Narator",
+   "jenis": "narasi"
+  },
+  {
+   "word": "sendiri.",
+   "start": 3.124,
+   "end": 3.503,
+   "chunk": "01",
+   "penutur": "Narator",
+   "jenis": "narasi"
+  },
+  {
+   "word": "Tok,",
+   "start": 4.081,
+   "end": 4.297,
+   "chunk": "01",
+   "penutur": "Narator",
+   "jenis": "narasi"
+  },
+  {
+   "word": "tok,",
+   "start": 4.779,
+   "end": 4.891,
+   "chunk": "01",
+   "penutur": "Narator",
+   "jenis": "narasi"
+  },
+  {
+   "word": "tok.",
+   "start": 5.366,
+   "end": 5.736,
+   "chunk": "01",
+   "penutur": "Narator",
+   "jenis": "narasi"
+  },
+  {
+   "word": "Mbah",
+   "start": 6.043,
+   "end": 6.293,
+   "chunk": "02",
+   "penutur": "Narator",
+   "jenis": "narasi"
+  },
+  {
+   "word": "Karto",
+   "start": 6.293,
+   "end": 6.543,
+   "chunk": "02",
+   "penutur": "Narator",
+   "jenis": "narasi"
+  },
+  {
+   "word": "terbangun,",
+   "start": 6.543,
+   "end": 7.147,
+   "chunk": "02",
+   "penutur": "Narator",
+   "jenis": "narasi"
+  },
+  {
+   "word": "tapi",
+   "start": 7.371,
+   "end": 7.595,
+   "chunk": "02",
+   "penutur": "Narator",
+   "jenis": "narasi"
+  },
+  {
+   "word": "pos",
+   "start": 7.595,
+   "end": 7.785,
+   "chunk": "02",
+   "penutur": "Narator",
+   "jenis": "narasi"
+  },
+  {
+   "word": "ronda",
+   "start": 7.785,
+   "end": 8.129,
+   "chunk": "02",
+   "penutur": "Narator",
+   "jenis": "narasi"
+  },
+  {
+   "word": "kosong.",
+   "start": 8.129,
+   "end": 8.595,
+   "chunk": "02",
+   "penutur": "Narator",
+   "jenis": "narasi"
+  },
+  {
+   "word": "Jam",
+   "start": 8.854,
+   "end": 9.095,
+   "chunk": "02",
+   "penutur": "Narator",
+   "jenis": "narasi"
+  },
+  {
+   "word": "dinding",
+   "start": 9.095,
+   "end": 9.422,
+   "chunk": "02",
+   "penutur": "Narator",
+   "jenis": "narasi"
+  },
+  {
+   "word": "tepat",
+   "start": 9.422,
+   "end": 9.957,
+   "chunk": "02",
+   "penutur": "Narator",
+   "jenis": "narasi"
+  },
+  {
+   "word": "menunjuk",
+   "start": 9.957,
+   "end": 10.371,
+   "chunk": "02",
+   "penutur": "Narator",
+   "jenis": "narasi"
+  },
+  {
+   "word": "angka",
+   "start": 10.371,
+   "end": 10.681,
+   "chunk": "02",
+   "penutur": "Narator",
+   "jenis": "narasi"
+  },
+  {
+   "word": "tiga.",
+   "start": 10.681,
+   "end": 10.94,
+   "chunk": "02",
+   "penutur": "Narator",
+   "jenis": "narasi"
+  },
+  {
+   "word": "Bu",
+   "start": 11.241,
+   "end": 11.448,
+   "chunk": "02",
+   "penutur": "Narator",
+   "jenis": "narasi"
+  },
+  {
+   "word": "Rina",
+   "start": 11.448,
+   "end": 11.655,
+   "chunk": "02",
+   "penutur": "Narator",
+   "jenis": "narasi"
+  },
+  {
+   "word": "membuka",
+   "start": 11.655,
+   "end": 12.0,
+   "chunk": "02",
+   "penutur": "Narator",
+   "jenis": "narasi"
+  },
+  {
+   "word": "pintu,",
+   "start": 12.0,
+   "end": 12.397,
+   "chunk": "02",
+   "penutur": "Narator",
+   "jenis": "narasi"
+  },
+  {
+   "word": "tidak",
+   "start": 12.655,
+   "end": 12.845,
+   "chunk": "02",
+   "penutur": "Narator",
+   "jenis": "narasi"
+  },
+  {
+   "word": "ada",
+   "start": 12.845,
+   "end": 12.983,
+   "chunk": "02",
+   "penutur": "Narator",
+   "jenis": "narasi"
+  },
+  {
+   "word": "siapa-siapa.",
+   "start": 12.983,
+   "end": 13.535,
+   "chunk": "02",
+   "penutur": "Narator",
+   "jenis": "narasi"
+  },
+  {
+   "word": "Warga",
+   "start": 13.854,
+   "end": 14.233,
+   "chunk": "02",
+   "penutur": "Narator",
+   "jenis": "narasi"
+  },
+  {
+   "word": "keluar",
+   "start": 14.233,
+   "end": 14.474,
+   "chunk": "02",
+   "penutur": "Narator",
+   "jenis": "narasi"
+  },
+  {
+   "word": "ke",
+   "start": 14.474,
+   "end": 14.681,
+   "chunk": "02",
+   "penutur": "Narator",
+   "jenis": "narasi"
+  },
+  {
+   "word": "gang,",
+   "start": 14.681,
+   "end": 14.957,
+   "chunk": "02",
+   "penutur": "Narator",
+   "jenis": "narasi"
+  },
+  {
+   "word": "anak-anak",
+   "start": 15.336,
+   "end": 15.767,
+   "chunk": "02",
+   "penutur": "Narator",
+   "jenis": "narasi"
+  },
+  {
+   "word": "menutup",
+   "start": 15.767,
+   "end": 16.095,
+   "chunk": "02",
+   "penutur": "Narator",
+   "jenis": "narasi"
+  },
+  {
+   "word": "telinga.",
+   "start": 16.095,
+   "end": 16.44,
+   "chunk": "02",
+   "penutur": "Narator",
+   "jenis": "narasi"
+  },
+  {
+   "word": "Kentongannya",
+   "start": 16.69,
+   "end": 17.241,
+   "chunk": "02",
+   "penutur": "Narator",
+   "jenis": "narasi"
+  },
+  {
+   "word": "diam",
+   "start": 17.241,
+   "end": 17.5,
+   "chunk": "02",
+   "penutur": "Narator",
+   "jenis": "narasi"
+  },
+  {
+   "word": "Siapa",
+   "start": 17.952,
+   "end": 18.263,
+   "chunk": "03",
+   "penutur": "Mbah Karto",
+   "jenis": "dialog"
+  },
+  {
+   "word": "yang",
+   "start": 18.263,
+   "end": 18.4,
+   "chunk": "03",
+   "penutur": "Mbah Karto",
+   "jenis": "dialog"
+  },
+  {
+   "word": "ronda?",
+   "start": 18.4,
+   "end": 18.625,
+   "chunk": "03",
+   "penutur": "Mbah Karto",
+   "jenis": "dialog"
+  },
+  {
+   "word": "talinya",
+   "start": 19.046,
+   "end": 19.34,
+   "chunk": "04",
+   "penutur": "Narator",
+   "jenis": "narasi"
+  },
+  {
+   "word": "saja",
+   "start": 19.34,
+   "end": 19.702,
+   "chunk": "04",
+   "penutur": "Narator",
+   "jenis": "narasi"
+  },
+  {
+   "word": "bergoyang",
+   "start": 19.702,
+   "end": 20.167,
+   "chunk": "04",
+   "penutur": "Narator",
+   "jenis": "narasi"
+  },
+  {
+   "word": "pelan.",
+   "start": 20.167,
+   "end": 20.564,
+   "chunk": "04",
+   "penutur": "Narator",
+   "jenis": "narasi"
+  },
+  {
+   "word": "Pagi",
+   "start": 20.912,
+   "end": 21.24,
+   "chunk": "05",
+   "penutur": "Narator",
+   "jenis": "narasi"
+  },
+  {
+   "word": "harinya",
+   "start": 21.24,
+   "end": 21.688,
+   "chunk": "05",
+   "penutur": "Narator",
+   "jenis": "narasi"
+  },
+  {
+   "word": "warga",
+   "start": 21.904,
+   "end": 22.438,
+   "chunk": "05",
+   "penutur": "Narator",
+   "jenis": "narasi"
+  },
+  {
+   "word": "menulis",
+   "start": 22.438,
+   "end": 22.921,
+   "chunk": "05",
+   "penutur": "Narator",
+   "jenis": "narasi"
+  },
+  {
+   "word": "satu",
+   "start": 22.921,
+   "end": 23.317,
+   "chunk": "05",
+   "penutur": "Narator",
+   "jenis": "narasi"
+  },
+  {
+   "word": "garis",
+   "start": 23.317,
+   "end": 23.697,
+   "chunk": "05",
+   "penutur": "Narator",
+   "jenis": "narasi"
+  },
+  {
+   "word": "kapur:",
+   "start": 23.697,
+   "end": 24.145,
+   "chunk": "05",
+   "penutur": "Narator",
+   "jenis": "narasi"
+  },
+  {
+   "word": "malam",
+   "start": 24.378,
+   "end": 24.86,
+   "chunk": "05",
+   "penutur": "Narator",
+   "jenis": "narasi"
+  },
+  {
+   "word": "pertama.",
+   "start": 24.86,
+   "end": 25.188,
+   "chunk": "05",
+   "penutur": "Narator",
+   "jenis": "narasi"
+  },
+  {
+   "word": "Kok",
+   "start": 25.72,
+   "end": 25.979,
+   "chunk": "06",
+   "penutur": "Bu Mira",
+   "jenis": "dialog"
+  },
+  {
+   "word": "bisa",
+   "start": 25.979,
+   "end": 26.22,
+   "chunk": "06",
+   "penutur": "Bu Mira",
+   "jenis": "dialog"
+  },
+  {
+   "word": "bunyi",
+   "start": 26.22,
+   "end": 26.496,
+   "chunk": "06",
+   "penutur": "Bu Mira",
+   "jenis": "dialog"
+  },
+  {
+   "word": "sendiri?",
+   "start": 26.496,
+   "end": 26.789,
+   "chunk": "06",
+   "penutur": "Bu Mira",
+   "jenis": "dialog"
+  },
+  {
+   "word": "Anak-anak",
+   "start": 27.588,
+   "end": 28.312,
+   "chunk": "07",
+   "penutur": "Narator",
+   "jenis": "narasi"
+  },
+  {
+   "word": "jadi",
+   "start": 28.312,
+   "end": 28.536,
+   "chunk": "07",
+   "penutur": "Narator",
+   "jenis": "narasi"
+  },
+  {
+   "word": "takut",
+   "start": 28.536,
+   "end": 29.036,
+   "chunk": "07",
+   "penutur": "Narator",
+   "jenis": "narasi"
+  },
+  {
+   "word": "lewat",
+   "start": 29.036,
+   "end": 29.295,
+   "chunk": "07",
+   "penutur": "Narator",
+   "jenis": "narasi"
+  },
+  {
+   "word": "gang.",
+   "start": 29.295,
+   "end": 29.45,
+   "chunk": "07",
+   "penutur": "Narator",
+   "jenis": "narasi"
+  },
+  {
+   "word": "Tenang,",
+   "start": 29.827,
+   "end": 30.224,
+   "chunk": "08",
+   "penutur": "Bu Mira",
+   "jenis": "dialog"
+  },
+  {
+   "word": "besok",
+   "start": 30.456,
+   "end": 30.801,
+   "chunk": "08",
+   "penutur": "Bu Mira",
+   "jenis": "dialog"
+  },
+  {
+   "word": "kita",
+   "start": 30.801,
+   "end": 30.939,
+   "chunk": "08",
+   "penutur": "Bu Mira",
+   "jenis": "dialog"
+  },
+  {
+   "word": "cari",
+   "start": 30.939,
+   "end": 31.267,
+   "chunk": "08",
+   "penutur": "Bu Mira",
+   "jenis": "dialog"
+  },
+  {
+   "word": "sebabnya.",
+   "start": 31.267,
+   "end": 31.629,
+   "chunk": "08",
+   "penutur": "Bu Mira",
+   "jenis": "dialog"
+  },
+  {
+   "word": "Malam",
+   "start": 32.224,
+   "end": 32.517,
+   "chunk": "09",
+   "penutur": "Narator",
+   "jenis": "narasi"
+  },
+  {
+   "word": "kedua",
+   "start": 32.517,
+   "end": 32.828,
+   "chunk": "09",
+   "penutur": "Narator",
+   "jenis": "narasi"
+  },
+  {
+   "word": "tok,",
+   "start": 33.276,
+   "end": 33.397,
+   "chunk": "09",
+   "penutur": "Narator",
+   "jenis": "narasi"
+  },
+  {
+   "word": "tok,",
+   "start": 33.397,
+   "end": 33.845,
+   "chunk": "09",
+   "penutur": "Narator",
+   "jenis": "narasi"
+  },
+  {
+   "word": "tok,",
+   "start": 33.845,
+   "end": 34.31,
+   "chunk": "09",
+   "penutur": "Narator",
+   "jenis": "narasi"
+  },
+  {
+   "word": "bunyi",
+   "start": 34.31,
+   "end": 34.672,
+   "chunk": "09",
+   "penutur": "Narator",
+   "jenis": "narasi"
+  },
+  {
+   "word": "lagi",
+   "start": 34.672,
+   "end": 34.914,
+   "chunk": "09",
+   "penutur": "Narator",
+   "jenis": "narasi"
+  },
+  {
+   "word": "tepat",
+   "start": 34.914,
+   "end": 35.379,
+   "chunk": "09",
+   "penutur": "Narator",
+   "jenis": "narasi"
+  },
+  {
+   "word": "jam",
+   "start": 35.379,
+   "end": 35.569,
+   "chunk": "09",
+   "penutur": "Narator",
+   "jenis": "narasi"
+  },
+  {
+   "word": "tiga!",
+   "start": 35.569,
+   "end": 35.81,
+   "chunk": "09",
+   "penutur": "Narator",
+   "jenis": "narasi"
+  },
+  {
+   "word": "Pak",
+   "start": 36.095,
+   "end": 36.302,
+   "chunk": "09",
+   "penutur": "Narator",
+   "jenis": "narasi"
+  },
+  {
+   "word": "Salim",
+   "start": 36.302,
+   "end": 36.543,
+   "chunk": "09",
+   "penutur": "Narator",
+   "jenis": "narasi"
+  },
+  {
+   "word": "kaget,",
+   "start": 36.543,
+   "end": 36.922,
+   "chunk": "09",
+   "penutur": "Narator",
+   "jenis": "narasi"
+  },
+  {
+   "word": "Bu",
+   "start": 37.138,
+   "end": 37.284,
+   "chunk": "09",
+   "penutur": "Narator",
+   "jenis": "narasi"
+  },
+  {
+   "word": "Rina",
+   "start": 37.284,
+   "end": 37.431,
+   "chunk": "09",
+   "penutur": "Narator",
+   "jenis": "narasi"
+  },
+  {
+   "word": "melotot,",
+   "start": 37.431,
+   "end": 37.828,
+   "chunk": "09",
+   "penutur": "Narator",
+   "jenis": "narasi"
+  },
+  {
+   "word": "warga",
+   "start": 38.138,
+   "end": 38.603,
+   "chunk": "09",
+   "penutur": "Narator",
+   "jenis": "narasi"
+  },
+  {
+   "word": "keluar",
+   "start": 38.603,
+   "end": 38.966,
+   "chunk": "09",
+   "penutur": "Narator",
+   "jenis": "narasi"
+  },
+  {
+   "word": "bersama.",
+   "start": 38.966,
+   "end": 39.414,
+   "chunk": "09",
+   "penutur": "Narator",
+   "jenis": "narasi"
+  },
+  {
+   "word": "Pos",
+   "start": 39.647,
+   "end": 39.922,
+   "chunk": "09",
+   "penutur": "Narator",
+   "jenis": "narasi"
+  },
+  {
+   "word": "tetap",
+   "start": 39.922,
+   "end": 40.181,
+   "chunk": "09",
+   "penutur": "Narator",
+   "jenis": "narasi"
+  },
+  {
+   "word": "kosong,",
+   "start": 40.181,
+   "end": 40.474,
+   "chunk": "09",
+   "penutur": "Narator",
+   "jenis": "narasi"
+  },
+  {
+   "word": "kopi",
+   "start": 40.733,
+   "end": 40.991,
+   "chunk": "09",
+   "penutur": "Narator",
+   "jenis": "narasi"
+  },
+  {
+   "word": "ronda",
+   "start": 40.991,
+   "end": 41.25,
+   "chunk": "09",
+   "penutur": "Narator",
+   "jenis": "narasi"
+  },
+  {
+   "word": "masih",
+   "start": 41.25,
+   "end": 41.836,
+   "chunk": "09",
+   "penutur": "Narator",
+   "jenis": "narasi"
+  },
+  {
+   "word": "utuh.",
+   "start": 41.836,
+   "end": 42.147,
+   "chunk": "09",
+   "penutur": "Narator",
+   "jenis": "narasi"
+  },
+  {
+   "word": "Pagi",
+   "start": 42.499,
+   "end": 42.758,
+   "chunk": "10",
+   "penutur": "Narator",
+   "jenis": "narasi"
+  },
+  {
+   "word": "harinya",
+   "start": 42.758,
+   "end": 43.206,
+   "chunk": "10",
+   "penutur": "Narator",
+   "jenis": "narasi"
+  },
+  {
+   "word": "garis",
+   "start": 43.534,
+   "end": 43.81,
+   "chunk": "10",
+   "penutur": "Narator",
+   "jenis": "narasi"
+  },
+  {
+   "word": "kapur",
+   "start": 43.81,
+   "end": 44.137,
+   "chunk": "10",
+   "penutur": "Narator",
+   "jenis": "narasi"
+  },
+  {
+   "word": "jadi",
+   "start": 44.137,
+   "end": 44.327,
+   "chunk": "10",
+   "penutur": "Narator",
+   "jenis": "narasi"
+  },
+  {
+   "word": "dua.",
+   "start": 44.327,
+   "end": 44.568,
+   "chunk": "10",
+   "penutur": "Narator",
+   "jenis": "narasi"
+  },
+  {
+   "word": "Pak",
+   "start": 44.81,
+   "end": 45.051,
+   "chunk": "10",
+   "penutur": "Narator",
+   "jenis": "narasi"
+  },
+  {
+   "word": "Lurah",
+   "start": 45.051,
+   "end": 45.447,
+   "chunk": "10",
+   "penutur": "Narator",
+   "jenis": "narasi"
+  },
+  {
+   "word": "berkata,",
+   "start": 45.447,
+   "end": 45.81,
+   "chunk": "10",
+   "penutur": "Narator",
+   "jenis": "narasi"
+  },
+  {
+   "word": "Malam",
+   "start": 46.224,
+   "end": 46.465,
+   "chunk": "11",
+   "penutur": "Pak Lurah",
+   "jenis": "dialog"
+  },
+  {
+   "word": "ini",
+   "start": 46.465,
+   "end": 46.62,
+   "chunk": "11",
+   "penutur": "Pak Lurah",
+   "jenis": "dialog"
+  },
+  {
+   "word": "kita",
+   "start": 46.844,
+   "end": 47.129,
+   "chunk": "11",
+   "penutur": "Pak Lurah",
+   "jenis": "dialog"
+  },
+  {
+   "word": "tunggu",
+   "start": 47.129,
+   "end": 47.422,
+   "chunk": "11",
+   "penutur": "Pak Lurah",
+   "jenis": "dialog"
+  },
+  {
+   "word": "diam-diam.",
+   "start": 47.422,
+   "end": 47.819,
+   "chunk": "11",
+   "penutur": "Pak Lurah",
+   "jenis": "dialog"
+  },
+  {
+   "word": "Malam",
+   "start": 48.803,
+   "end": 49.045,
+   "chunk": "12",
+   "penutur": "Narator",
+   "jenis": "narasi"
+  },
+  {
+   "word": "ketiga,",
+   "start": 49.045,
+   "end": 49.355,
+   "chunk": "12",
+   "penutur": "Narator",
+   "jenis": "narasi"
+  },
+  {
+   "word": "warga",
+   "start": 49.579,
+   "end": 49.924,
+   "chunk": "12",
+   "penutur": "Narator",
+   "jenis": "narasi"
+  },
+  {
+   "word": "bersembunyi",
+   "start": 49.924,
+   "end": 50.476,
+   "chunk": "12",
+   "penutur": "Narator",
+   "jenis": "narasi"
+  },
+  {
+   "word": "di",
+   "start": 50.476,
+   "end": 50.596,
+   "chunk": "12",
+   "penutur": "Narator",
+   "jenis": "narasi"
+  },
+  {
+   "word": "balik",
+   "start": 50.596,
+   "end": 50.786,
+   "chunk": "12",
+   "penutur": "Narator",
+   "jenis": "narasi"
+  },
+  {
+   "word": "pagar.",
+   "start": 50.786,
+   "end": 51.148,
+   "chunk": "12",
+   "penutur": "Narator",
+   "jenis": "narasi"
+  },
+  {
+   "word": "Jam",
+   "start": 51.398,
+   "end": 51.657,
+   "chunk": "12",
+   "penutur": "Narator",
+   "jenis": "narasi"
+  },
+  {
+   "word": "tiga",
+   "start": 51.657,
+   "end": 51.898,
+   "chunk": "12",
+   "penutur": "Narator",
+   "jenis": "narasi"
+  },
+  {
+   "word": "tepat,",
+   "start": 51.898,
+   "end": 52.295,
+   "chunk": "12",
+   "penutur": "Narator",
+   "jenis": "narasi"
+  },
+  {
+   "word": "angin",
+   "start": 52.536,
+   "end": 52.777,
+   "chunk": "12",
+   "penutur": "Narator",
+   "jenis": "narasi"
+  },
+  {
+   "word": "malam",
+   "start": 52.777,
+   "end": 53.105,
+   "chunk": "12",
+   "penutur": "Narator",
+   "jenis": "narasi"
+  },
+  {
+   "word": "lewat,",
+   "start": 53.105,
+   "end": 53.415,
+   "chunk": "12",
+   "penutur": "Narator",
+   "jenis": "narasi"
+  },
+  {
+   "word": "daun-daun",
+   "start": 53.622,
+   "end": 54.131,
+   "chunk": "12",
+   "penutur": "Narator",
+   "jenis": "narasi"
+  },
+  {
+   "word": "beterbangan.",
+   "start": 54.131,
+   "end": 54.639,
+   "chunk": "12",
+   "penutur": "Narator",
+   "jenis": "narasi"
+  },
+  {
+   "word": "Lalu",
+   "start": 55.035,
+   "end": 55.397,
+   "chunk": "13",
+   "penutur": "Narator",
+   "jenis": "narasi"
+  },
+  {
+   "word": "dari",
+   "start": 55.69,
+   "end": 55.949,
+   "chunk": "13",
+   "penutur": "Narator",
+   "jenis": "narasi"
+  },
+  {
+   "word": "gelap,",
+   "start": 55.949,
+   "end": 56.346,
+   "chunk": "13",
+   "penutur": "Narator",
+   "jenis": "narasi"
+  },
+  {
+   "word": "seekor",
+   "start": 56.621,
+   "end": 56.949,
+   "chunk": "13",
+   "penutur": "Narator",
+   "jenis": "narasi"
+  },
+  {
+   "word": "kelelawar",
+   "start": 56.949,
+   "end": 57.363,
+   "chunk": "13",
+   "penutur": "Narator",
+   "jenis": "narasi"
+  },
+  {
+   "word": "besar",
+   "start": 57.363,
+   "end": 57.673,
+   "chunk": "13",
+   "penutur": "Narator",
+   "jenis": "narasi"
+  },
+  {
+   "word": "terbang",
+   "start": 57.673,
+   "end": 58.035,
+   "chunk": "13",
+   "penutur": "Narator",
+   "jenis": "narasi"
+  },
+  {
+   "word": "turun",
+   "start": 58.035,
+   "end": 58.466,
+   "chunk": "13",
+   "penutur": "Narator",
+   "jenis": "narasi"
+  },
+  {
+   "word": "dan",
+   "start": 58.466,
+   "end": 58.69,
+   "chunk": "13",
+   "penutur": "Narator",
+   "jenis": "narasi"
+  },
+  {
+   "word": "hinggap",
+   "start": 58.69,
+   "end": 59.104,
+   "chunk": "13",
+   "penutur": "Narator",
+   "jenis": "narasi"
+  },
+  {
+   "word": "di",
+   "start": 59.104,
+   "end": 59.259,
+   "chunk": "13",
+   "penutur": "Narator",
+   "jenis": "narasi"
+  },
+  {
+   "word": "tali",
+   "start": 59.259,
+   "end": 59.415,
+   "chunk": "13",
+   "penutur": "Narator",
+   "jenis": "narasi"
+  },
+  {
+   "word": "kentongan.",
+   "start": 59.415,
+   "end": 59.932,
+   "chunk": "13",
+   "penutur": "Narator",
+   "jenis": "narasi"
+  },
+  {
+   "word": "Bobotnya",
+   "start": 60.173,
+   "end": 60.794,
+   "chunk": "13",
+   "penutur": "Narator",
+   "jenis": "narasi"
+  },
+  {
+   "word": "menarik",
+   "start": 60.794,
+   "end": 61.19,
+   "chunk": "13",
+   "penutur": "Narator",
+   "jenis": "narasi"
+  },
+  {
+   "word": "kentongan",
+   "start": 61.19,
+   "end": 61.535,
+   "chunk": "13",
+   "penutur": "Narator",
+   "jenis": "narasi"
+  },
+  {
+   "word": "miring,",
+   "start": 61.535,
+   "end": 61.88,
+   "chunk": "13",
+   "penutur": "Narator",
+   "jenis": "narasi"
+  },
+  {
+   "word": "dan",
+   "start": 62.13,
+   "end": 62.371,
+   "chunk": "13",
+   "penutur": "Narator",
+   "jenis": "narasi"
+  },
+  {
+   "word": "pemukul",
+   "start": 62.371,
+   "end": 62.785,
+   "chunk": "13",
+   "penutur": "Narator",
+   "jenis": "narasi"
+  },
+  {
+   "word": "yang",
+   "start": 62.785,
+   "end": 62.871,
+   "chunk": "13",
+   "penutur": "Narator",
+   "jenis": "narasi"
+  },
+  {
+   "word": "tergantung",
+   "start": 62.871,
+   "end": 63.285,
+   "chunk": "13",
+   "penutur": "Narator",
+   "jenis": "narasi"
+  },
+  {
+   "word": "miring",
+   "start": 63.285,
+   "end": 63.682,
+   "chunk": "13",
+   "penutur": "Narator",
+   "jenis": "narasi"
+  },
+  {
+   "word": "ikut",
+   "start": 63.682,
+   "end": 63.958,
+   "chunk": "13",
+   "penutur": "Narator",
+   "jenis": "narasi"
+  },
+  {
+   "word": "bergoyang",
+   "start": 63.958,
+   "end": 64.475,
+   "chunk": "13",
+   "penutur": "Narator",
+   "jenis": "narasi"
+  },
+  {
+   "word": "tertiup",
+   "start": 64.475,
+   "end": 64.871,
+   "chunk": "13",
+   "penutur": "Narator",
+   "jenis": "narasi"
+  },
+  {
+   "word": "angin.",
+   "start": 64.871,
+   "end": 65.165,
+   "chunk": "13",
+   "penutur": "Narator",
+   "jenis": "narasi"
+  },
+  {
+   "word": "Tok,",
+   "start": 65.492,
+   "end": 65.751,
+   "chunk": "13",
+   "penutur": "Narator",
+   "jenis": "narasi"
+  },
+  {
+   "word": "tok,",
+   "start": 65.897,
+   "end": 66.199,
+   "chunk": "13",
+   "penutur": "Narator",
+   "jenis": "narasi"
+  },
+  {
+   "word": "tok!",
+   "start": 66.371,
+   "end": 66.561,
+   "chunk": "13",
+   "penutur": "Narator",
+   "jenis": "narasi"
+  },
+  {
+   "word": "Itu",
+   "start": 67.766,
+   "end": 67.922,
+   "chunk": "14",
+   "penutur": "Pak Lurah",
+   "jenis": "dialog"
+  },
+  {
+   "word": "pelakunya!",
+   "start": 67.922,
+   "end": 68.335,
+   "chunk": "14",
+   "penutur": "Pak Lurah",
+   "jenis": "dialog"
+  },
+  {
+   "word": "Talinya",
+   "start": 68.953,
+   "end": 69.419,
+   "chunk": "15",
+   "penutur": "Narator",
+   "jenis": "narasi"
+  },
+  {
+   "word": "sudah",
+   "start": 69.419,
+   "end": 69.66,
+   "chunk": "15",
+   "penutur": "Narator",
+   "jenis": "narasi"
+  },
+  {
+   "word": "melar,",
+   "start": 69.66,
+   "end": 70.126,
+   "chunk": "15",
+   "penutur": "Narator",
+   "jenis": "narasi"
+  },
+  {
+   "word": "pemukulnya",
+   "start": 70.522,
+   "end": 71.109,
+   "chunk": "15",
+   "penutur": "Narator",
+   "jenis": "narasi"
+  },
+  {
+   "word": "tergantung",
+   "start": 71.109,
+   "end": 71.609,
+   "chunk": "15",
+   "penutur": "Narator",
+   "jenis": "narasi"
+  },
+  {
+   "word": "miring,",
+   "start": 71.609,
+   "end": 71.971,
+   "chunk": "15",
+   "penutur": "Narator",
+   "jenis": "narasi"
+  },
+  {
+   "word": "tinggal",
+   "start": 72.134,
+   "end": 72.634,
+   "chunk": "15",
+   "penutur": "Narator",
+   "jenis": "narasi"
+  },
+  {
+   "word": "menunggu",
+   "start": 72.634,
+   "end": 72.928,
+   "chunk": "15",
+   "penutur": "Narator",
+   "jenis": "narasi"
+  },
+  {
+   "word": "angin.",
+   "start": 72.928,
+   "end": 73.272,
+   "chunk": "15",
+   "penutur": "Narator",
+   "jenis": "narasi"
+  },
+  {
+   "word": "Kelelawar",
+   "start": 73.591,
+   "end": 74.057,
+   "chunk": "15",
+   "penutur": "Narator",
+   "jenis": "narasi"
+  },
+  {
+   "word": "itu",
+   "start": 74.057,
+   "end": 74.247,
+   "chunk": "15",
+   "penutur": "Narator",
+   "jenis": "narasi"
+  },
+  {
+   "word": "terbang",
+   "start": 74.247,
+   "end": 74.626,
+   "chunk": "15",
+   "penutur": "Narator",
+   "jenis": "narasi"
+  },
+  {
+   "word": "pergi,",
+   "start": 74.626,
+   "end": 74.919,
+   "chunk": "15",
+   "penutur": "Narator",
+   "jenis": "narasi"
+  },
+  {
+   "word": "warga",
+   "start": 75.376,
+   "end": 75.79,
+   "chunk": "15",
+   "penutur": "Narator",
+   "jenis": "narasi"
+  },
+  {
+   "word": "tertawa",
+   "start": 75.79,
+   "end": 76.479,
+   "chunk": "15",
+   "penutur": "Narator",
+   "jenis": "narasi"
+  },
+  {
+   "word": "lega.",
+   "start": 76.479,
+   "end": 76.859,
+   "chunk": "15",
+   "penutur": "Narator",
+   "jenis": "narasi"
+  },
+  {
+   "word": "Pagi",
+   "start": 77.15,
+   "end": 77.339,
+   "chunk": "16",
+   "penutur": "Narator",
+   "jenis": "narasi"
+  },
+  {
+   "word": "harinya",
+   "start": 77.339,
+   "end": 77.753,
+   "chunk": "16",
+   "penutur": "Narator",
+   "jenis": "narasi"
+  },
+  {
+   "word": "tali",
+   "start": 78.15,
+   "end": 78.477,
+   "chunk": "16",
+   "penutur": "Narator",
+   "jenis": "narasi"
+  },
+  {
+   "word": "diganti",
+   "start": 78.477,
+   "end": 78.805,
+   "chunk": "16",
+   "penutur": "Narator",
+   "jenis": "narasi"
+  },
+  {
+   "word": "baru,",
+   "start": 78.805,
+   "end": 79.098,
+   "chunk": "16",
+   "penutur": "Narator",
+   "jenis": "narasi"
+  },
+  {
+   "word": "pemukul",
+   "start": 79.4,
+   "end": 79.9,
+   "chunk": "16",
+   "penutur": "Narator",
+   "jenis": "narasi"
+  },
+  {
+   "word": "digantung",
+   "start": 79.9,
+   "end": 80.658,
+   "chunk": "16",
+   "penutur": "Narator",
+   "jenis": "narasi"
+  },
+  {
+   "word": "lurus",
+   "start": 80.658,
+   "end": 80.951,
+   "chunk": "16",
+   "penutur": "Narator",
+   "jenis": "narasi"
+  },
+  {
+   "word": "menjauh,",
+   "start": 80.951,
+   "end": 81.624,
+   "chunk": "16",
+   "penutur": "Narator",
+   "jenis": "narasi"
+  },
+  {
+   "word": "lampu",
+   "start": 81.658,
+   "end": 82.003,
+   "chunk": "16",
+   "penutur": "Narator",
+   "jenis": "narasi"
+  },
+  {
+   "word": "kecil",
+   "start": 82.003,
+   "end": 82.331,
+   "chunk": "16",
+   "penutur": "Narator",
+   "jenis": "narasi"
+  },
+  {
+   "word": "dipasang",
+   "start": 82.486,
+   "end": 82.865,
+   "chunk": "16",
+   "penutur": "Narator",
+   "jenis": "narasi"
+  },
+  {
+   "word": "di",
+   "start": 82.865,
+   "end": 82.951,
+   "chunk": "16",
+   "penutur": "Narator",
+   "jenis": "narasi"
+  },
+  {
+   "word": "pos.",
+   "start": 82.951,
+   "end": 83.141,
+   "chunk": "16",
+   "penutur": "Narator",
+   "jenis": "narasi"
+  },
+  {
+   "word": "Malam",
+   "start": 83.391,
+   "end": 83.779,
+   "chunk": "16",
+   "penutur": "Narator",
+   "jenis": "narasi"
+  },
+  {
+   "word": "berikutnya,",
+   "start": 83.779,
+   "end": 84.227,
+   "chunk": "16",
+   "penutur": "Narator",
+   "jenis": "narasi"
+  },
+  {
+   "word": "kentongan",
+   "start": 84.451,
+   "end": 84.831,
+   "chunk": "16",
+   "penutur": "Narator",
+   "jenis": "narasi"
+  },
+  {
+   "word": "diam.",
+   "start": 84.831,
+   "end": 85.003,
+   "chunk": "16",
+   "penutur": "Narator",
+   "jenis": "narasi"
+  },
+  {
+   "word": "Anak-anak",
+   "start": 85.434,
+   "end": 85.779,
+   "chunk": "16",
+   "penutur": "Narator",
+   "jenis": "narasi"
+  },
+  {
+   "word": "berani",
+   "start": 85.779,
+   "end": 86.089,
+   "chunk": "16",
+   "penutur": "Narator",
+   "jenis": "narasi"
+  },
+  {
+   "word": "lewat",
+   "start": 86.089,
+   "end": 86.348,
+   "chunk": "16",
+   "penutur": "Narator",
+   "jenis": "narasi"
+  },
+  {
+   "word": "gang",
+   "start": 86.348,
+   "end": 86.469,
+   "chunk": "16",
+   "penutur": "Narator",
+   "jenis": "narasi"
+  },
+  {
+   "word": "lagi",
+   "start": 86.469,
+   "end": 86.762,
+   "chunk": "16",
+   "penutur": "Narator",
+   "jenis": "narasi"
+  },
+  {
+   "word": "sambil",
+   "start": 86.969,
+   "end": 87.176,
+   "chunk": "16",
+   "penutur": "Narator",
+   "jenis": "narasi"
+  },
+  {
+   "word": "melambai.",
+   "start": 87.176,
+   "end": 87.538,
+   "chunk": "16",
+   "penutur": "Narator",
+   "jenis": "narasi"
+  },
+  {
+   "word": "Akhirnya",
+   "start": 87.83,
+   "end": 88.657,
+   "chunk": "17",
+   "penutur": "Bu Mira",
+   "jenis": "dialog"
+  },
+  {
+   "word": "tidur",
+   "start": 88.657,
+   "end": 89.123,
+   "chunk": "17",
+   "penutur": "Bu Mira",
+   "jenis": "dialog"
+  },
+  {
+   "word": "nyenyak.",
+   "start": 89.123,
+   "end": 89.588,
+   "chunk": "17",
+   "penutur": "Bu Mira",
+   "jenis": "dialog"
+  },
+  {
+   "word": "Tulisan",
+   "start": 90.456,
+   "end": 90.766,
+   "chunk": "18",
+   "penutur": "Narator",
+   "jenis": "narasi"
+  },
+  {
+   "word": "kapur",
+   "start": 90.766,
+   "end": 91.128,
+   "chunk": "18",
+   "penutur": "Narator",
+   "jenis": "narasi"
+  },
+  {
+   "word": "pun",
+   "start": 91.128,
+   "end": 91.284,
+   "chunk": "18",
+   "penutur": "Narator",
+   "jenis": "narasi"
+  },
+  {
+   "word": "dicoret:",
+   "start": 91.284,
+   "end": 91.663,
+   "chunk": "18",
+   "penutur": "Narator",
+   "jenis": "narasi"
+  },
+  {
+   "word": "sudah",
+   "start": 91.922,
+   "end": 92.473,
+   "chunk": "18",
+   "penutur": "Narator",
+   "jenis": "narasi"
+  },
+  {
+   "word": "aman.",
+   "start": 92.473,
+   "end": 92.766,
+   "chunk": "18",
+   "penutur": "Narator",
+   "jenis": "narasi"
+  },
+  {
+   "word": "Sekarang",
+   "start": 93.094,
+   "end": 93.689,
+   "chunk": "18",
+   "penutur": "Narator",
+   "jenis": "narasi"
+  },
+  {
+   "word": "kentongan",
+   "start": 93.844,
+   "end": 94.223,
+   "chunk": "18",
+   "penutur": "Narator",
+   "jenis": "narasi"
+  },
+  {
+   "word": "Sei",
+   "start": 94.223,
+   "end": 94.603,
+   "chunk": "18",
+   "penutur": "Narator",
+   "jenis": "narasi"
+  },
+  {
+   "word": "Rotan",
+   "start": 94.603,
+   "end": 94.982,
+   "chunk": "18",
+   "penutur": "Narator",
+   "jenis": "narasi"
+  },
+  {
+   "word": "hanya",
+   "start": 94.982,
+   "end": 95.31,
+   "chunk": "18",
+   "penutur": "Narator",
+   "jenis": "narasi"
+  },
+  {
+   "word": "berbunyi",
+   "start": 95.31,
+   "end": 95.758,
+   "chunk": "18",
+   "penutur": "Narator",
+   "jenis": "narasi"
+  },
+  {
+   "word": "kalau",
+   "start": 95.758,
+   "end": 95.947,
+   "chunk": "18",
+   "penutur": "Narator",
+   "jenis": "narasi"
+  },
+  {
+   "word": "ada",
+   "start": 95.947,
+   "end": 96.154,
+   "chunk": "18",
+   "penutur": "Narator",
+   "jenis": "narasi"
+  },
+  {
+   "word": "bahaya",
+   "start": 96.154,
+   "end": 96.551,
+   "chunk": "18",
+   "penutur": "Narator",
+   "jenis": "narasi"
+  },
+  {
+   "word": "sungguhan.",
+   "start": 96.551,
+   "end": 96.982,
+   "chunk": "18",
+   "penutur": "Narator",
+   "jenis": "narasi"
+  }
+ ]
+}
