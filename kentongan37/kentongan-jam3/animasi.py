@@ -232,21 +232,95 @@ LURAH = wajib("AM_lurah"); ANAK = wajib("AM_anak_ngaji1")
 ANAK2 = wajib("AM_anak_ngaji2"); WULAN = wajib("AM_bu_wulan")
 SEMUA_AM = [o for o in bpy.data.objects if o.name.startswith("AM_") and o.parent is None]
 
+# cache anak: children_recursive O(n^2) di scene desa (terukur staging
+# 11 dtk/frame lokal, tampil 9 dtk) — cache sekali, staging <0,1 dtk
+_ANAK = {}
+def anak(root):
+    if root.name not in _ANAK:
+        _ANAK[root.name] = list(root.children_recursive)
+    return _ANAK[root.name]
+
+_PARTS = {}
+def _parts_cache(root):
+    if root.name not in _PARTS:
+        _PARTS[root.name] = {c.name.split('.')[0]: c for c in anak(root)}
+    return _PARTS[root.name]
+G._parts = _parts_cache
+
+_EXPR_TERAKHIR = {}
+def _set_expr_cache(root, expr):
+    if _EXPR_TERAKHIR.get(root.name) == expr:
+        return
+    _EXPR_TERAKHIR[root.name] = expr
+    for c in anak(root):
+        if c.name.startswith("wajah_"):
+            on = c.name.split('.')[0] == "wajah_" + expr
+            for o in [c] + anak(c):
+                o.hide_render = not on; o.hide_viewport = not on
+G.set_expr = _set_expr_cache
+
+_MULUT = {}
+def _pastikan_cache(root):
+    if root.name not in _MULUT:
+        _MULUT[root.name] = G.pastikan_lipsync(root)
+        _ANAK.pop(root.name, None)  # mulut baru masuk daftar anak
+    return _MULUT[root.name]
+
+def _set_lipsync_cache(root, amp):
+    amp = max(0.0, min(1.0, float(amp or 0.0)))
+    mulut = _pastikan_cache(root)
+    if mulut is None:
+        return 0.0
+    lidah = None; wajah_aktif = None; statis = []
+    for c in anak(root):
+        nm = c.name.split('.')[0]
+        if nm == "lidah_lipsync":
+            lidah = c
+        elif nm.startswith("wajah_") and not c.hide_render:
+            wajah_aktif = nm[6:]
+        elif nm.startswith("mulut_") and nm != "mulut_lipsync":
+            statis.append(c)
+    if wajah_aktif in ("tertawa", "menangis"):
+        amp = 0.0
+    aktif = amp > 0.07
+    mulut.hide_render = mulut.hide_viewport = not aktif
+    if aktif:
+        mulut.scale = (0.078 - 0.018 * amp, 0.085, 0.012 + 0.058 * amp)
+        mulut.location = (0, -0.305, -0.145 - 0.010 * amp)
+    if lidah is not None:
+        lidah.hide_render = lidah.hide_viewport = not (aktif and amp > 0.35)
+        if aktif:
+            lidah.scale = (0.040 + 0.012 * amp, 0.040, 0.008 + 0.014 * amp)
+            lidah.location = (0, -0.345, -0.168 - 0.018 * amp)
+    for c in statis:
+        grup = c.parent.name.split('.')[0] if c.parent else ""
+        tampil_statis = (not aktif) and grup == "wajah_" + str(wajah_aktif)
+        c.hide_render = c.hide_viewport = not tampil_statis
+    return amp if aktif else 0.0
+G.set_lipsync = _set_lipsync_cache
+
+_TAMPIL_TERAKHIR = [None]
 def tampil(daftar):
+    kunci = frozenset(o.name for o in daftar)
+    if _TAMPIL_TERAKHIR[0] == kunci:
+        for o in daftar:
+            G.set_lipsync(o, 0.0)
+        return
+    sebelum = _TAMPIL_TERAKHIR[0] or frozenset()
+    _TAMPIL_TERAKHIR[0] = kunci
     for o in SEMUA_AM:
-        for x in o.children_recursive:
-            if x.type == 'MESH' and x.data.shape_keys:
-                for kb in x.data.shape_keys.key_blocks[1:]:
-                    kb.value = 0.0
         on = o in daftar
-        for x in [o] + list(o.children_recursive):
-            p, wajah = x, False
-            while p is not None:
-                if p.name.startswith("wajah_"):
-                    wajah = True; break
-                p = p.parent
-            if wajah and on:
-                continue
+        if (o.name in sebelum) == on and sebelum:
+            continue  # keadaan sama, jangan sentuh hide_render ribuan objek
+        for x in [o] + anak(o):
+            if on:
+                p, wajah = x, False
+                while p is not None:
+                    if p.name.startswith("wajah_"):
+                        wajah = True; break
+                    p = p.parent
+                if wajah:
+                    continue
             x.hide_render = not on
     for o in daftar:
         G.set_lipsync(o, 0.0)
@@ -266,8 +340,12 @@ def kepala(root, x=0, z=0):
 def badan(root, x=0):
     G._parts(root)["badan"].rotation_euler = (math.radians(x), 0, 0)
 
+_ASET_TERAKHIR = {}
 def aset(root, on):
-    for x in [root] + list(root.children_recursive):
+    if _ASET_TERAKHIR.get(root.name) == on:
+        return
+    _ASET_TERAKHIR[root.name] = on
+    for x in [root] + anak(root):
         x.hide_render = not on
 
 def keadaan(tally_n=0, aman=False, miring=True, bat=False, lampu_baru=False):
@@ -281,7 +359,7 @@ def keadaan(tally_n=0, aman=False, miring=True, bat=False, lampu_baru=False):
 def daun_di(daftar):
     for i, d in enumerate(DAUN):
         if i < len(daftar):
-            d.location = daftar[i][:3]
+            d.location = daftar[i][:3]; d.scale = (2.2, 2.2, 2.2)
             d.rotation_euler = tuple(math.radians(a) for a in daftar[i][3:6])
             aset(d, True)
         else:
@@ -497,25 +575,39 @@ def _solusi_tangan(root, side, target, siku=-12):
     elb.rotation_euler = (math.radians(siku), 0, 0)
     hand = [c for c in elb.children if c.name.split('.')[0] == "tangan"][0]
     tgt = Vector(target); best = None
-    for x in range(-170, 31, 10):
-        for y in range(-150, 151, 10):
-            arm.rotation_euler = (math.radians(x), math.radians(y), 0)
-            bpy.context.view_layer.update()
-            dist = (hand.matrix_world.translation - tgt).length
-            if best is None or dist < best[0]:
-                best = (dist, x, y)
-    _, bx, by = best
-    for step in (2.0, 0.5, 0.1):
-        improved = True
-        while improved:
-            improved = False
-            for dx, dy in ((step, 0), (-step, 0), (0, step), (0, -step)):
-                arm.rotation_euler = (math.radians(bx + dx), math.radians(by + dy), 0)
-                bpy.context.view_layer.update()
-                dist = (hand.matrix_world.translation - tgt).length
-                if dist < best[0] - 1e-6:
-                    best = (dist, bx + dx, by + dy); bx, by = bx + dx, by + dy
-                    improved = True
+    # scene kecil khusus karakter: update depsgraph 1000x lebih cepat
+    # daripada scene desa penuh (terukur 0,08 vs ~80 dtk/solusi lokal)
+    sc = bpy.data.scenes.get("KJ3_IK") or bpy.data.scenes.new("KJ3_IK")
+    for o in [root] + list(root.children_recursive):
+        if o.name not in sc.collection.objects:
+            try:
+                sc.collection.objects.link(o)
+            except Exception:
+                pass
+    win = bpy.context.window; scene_lama = win.scene; win.scene = sc
+    def _dist():
+        dg = bpy.context.evaluated_depsgraph_get()
+        return (hand.evaluated_get(dg).matrix_world.translation - tgt).length
+    try:
+        for x in range(-170, 31, 10):
+            for y in range(-150, 151, 10):
+                arm.rotation_euler = (math.radians(x), math.radians(y), 0)
+                dist = _dist()
+                if best is None or dist < best[0]:
+                    best = (dist, x, y)
+        _, bx, by = best
+        for step in (2.0, 0.5, 0.1):
+            improved = True
+            while improved:
+                improved = False
+                for dx, dy in ((step, 0), (-step, 0), (0, step), (0, -step)):
+                    arm.rotation_euler = (math.radians(bx + dx), math.radians(by + dy), 0)
+                    dist = _dist()
+                    if dist < best[0] - 1e-6:
+                        best = (dist, bx + dx, by + dy); bx, by = bx + dx, by + dy
+                        improved = True
+    finally:
+        win.scene = scene_lama
     _IK_CACHE[kunci] = [bx, by, siku]
     try:
         with open(_IK_FILE, "w") as _f:
@@ -629,17 +721,17 @@ KAM = {
     "papan":   (( -0.30, -16.35, 1.40), (-3.62, -16.80, 1.08), 40),
     "kentongan": ((-1.15, -16.35, 1.70), (-3.88, -15.62, 1.52), 52),   # still 02 revisi
     "kentongan2": ((-0.85, -16.70, 1.50), (-3.86, -15.62, 1.45), 46),  # still 11 revisi
-    "mbah":    ((0.95, -15.15, 1.60), (-2.55, -17.35, 1.02), 38),
+    "mbah":    ((1.15, -15.00, 1.60), (-2.40, -17.50, 1.02), 36),
     "jam":     ((-1.90, -17.28, 2.06), (-3.78, -17.50, 1.92), 46),
     "topdown": ((3.00, -13.35, 5.60), (-2.55, -16.85, 0.15), 40),      # still 05 revisi
-    "diskusi": ((1.00, -15.70, 1.72), (-3.05, -16.95, 1.02), 38),
+    "diskusi": ((1.25, -15.40, 1.72), (-3.00, -17.00, 1.02), 34),
     "anak":    ((0.40, -14.05, 1.52), (-2.95, -15.25, 0.92), 40),
     "intip":   ((2.30, -14.55, 2.00), (-2.70, -18.30, 0.95), 34),      # still 08 revisi
     "kelelawar": ((-0.15, -18.30, 0.85), (-2.90, -15.30, 2.55), 40),   # still 09 revisi
-    "lurah":   ((1.05, -14.75, 1.72), (-3.00, -16.95, 1.22), 38),
-    "ganti":   ((0.30, -14.65, 1.78), (-3.45, -16.55, 1.28), 40),
+    "lurah":   ((1.35, -14.60, 1.72), (-2.95, -17.00, 1.22), 34),
+    "ganti":   ((0.75, -14.40, 1.85), (-3.50, -16.50, 1.45), 36),
     "tenang":  ((0.80, -13.65, 1.68), (-3.05, -16.35, 1.08), 38),
-    "penutup": ((2.70, -13.40, 2.20), (-2.70, -17.70, 1.00), 32),      # still 15 revisi
+    "penutup": ((2.70, -13.40, 2.20), (-2.85, -17.70, 1.00), 30),      # still 15 revisi
 }
 # no, durasi, kamera, cahaya, teks narasi/dialog shot itu
 SHOTS = [
@@ -844,8 +936,8 @@ def staging_shot(no, t, dur):
         LAMP_POS.data.energy = 48 * smootherstep((u - 0.45) / 0.4)
         LAMP_GANG.data.energy = 48 * smootherstep((u - 0.45) / 0.4)
         tampil([KARTO, LURAH])
-        jalan(KARTO, t, (-1.30, -18.90), (-1.85, -18.65), 245, "netral")
-        jalan(LURAH, t, (-0.95, -17.30), (-1.50, -17.05), 245, "netral", fase0=2.0)
+        jalan(KARTO, t, (-0.90, -18.60), (-1.45, -18.35), 245, "netral")
+        jalan(LURAH, t, (-0.60, -17.20), (-1.15, -16.95), 245, "netral", fase0=2.0)
     elif no == 16:  # bunyi lagi, sudut berlawanan, kontak selaras VO
         tampil([])
         kentongan_goyang(t, miring_dasar=5.0)
@@ -885,7 +977,7 @@ def staging_shot(no, t, dur):
         tampil([LURAH, KARTO, MIRA])
         taruh(LURAH, -2.60, -16.55, 102); hidup(LURAH, t, "senyum")
         lengan(LURAH, (-24, 0, 34),
-               (-152 + 7 * math.sin(2 * math.pi * 1.3 * t), -18, 0), siku=(-12, -8))
+               (-20, -150 + 7 * math.sin(2 * math.pi * 1.3 * t), 0), siku=(-12, -8))
         kepala(LURAH, -6, -8)
         dialog_vo(LURAH, tg, "Pak Lurah", "senyum")
         taruh(KARTO, -2.85, -18.45, 98); hidup(KARTO, t, "netral", kepala_z=-6)
@@ -924,7 +1016,7 @@ def staging_shot(no, t, dur):
         tampil([])
         daun_di([(-2.9 + 0.3 * t, -15.2, 2.1 - 0.2 * t, 20 + 60 * t, 40, 70),
                  (-3.3 + 0.25 * t, -17.8, 1.6, 60, 10 + 40 * t, 30)])
-        kelelawar_terbang(t, dur=dur + 1.6)
+        kelelawar_terbang(t, dur=dur + 1.6, dari=(-1.90, -14.30, 3.45))
         kentongan_goyang(t, amp=1.0, frek=0.6)
     elif no == 28:  # REVEAL hinggap, kentongan miring oleh bobot
         tampil([]); LAMP_POS.location = (-3.15, -15.05, 2.15)
@@ -952,8 +1044,8 @@ def staging_shot(no, t, dur):
         kentongan_goyang(t, miring_dasar=7.0, amp=1.2)
         taruh(LURAH, -2.60, -16.55, 102); hidup(LURAH, t, "kaget")
         kepala(LURAH, -12, -10)
-        tangan_gerak(LURAH, "kanan", t, [(0.0, (-3.55, -15.95, 1.95), -8),
-                                         (dur, (-3.55, -15.95, 1.95), -8)])
+        lengan(LURAH, (-24, 0, 34), (-92 + 5 * math.sin(2 * math.pi * 1.4 * t), 0, -6),
+               siku=(-12, -8))
         dialog_vo(LURAH, tg, "Pak Lurah", "kaget")
         taruh(KARTO, -2.85, -18.45, 98); hidup(KARTO, t, "kaget", kepala_z=-8, kepala_x=-10)
         lengan(KARTO, (-58, 0, 36), (-58, 0, -36), siku=(-14, -14))
@@ -965,9 +1057,10 @@ def staging_shot(no, t, dur):
         sayap_pose(0.92, kepak=1.2 * math.sin(2 * math.pi * 0.7 * t))
         kentongan_goyang(t, miring_dasar=7.0, amp=1.0)
         PIVOT_MIRING.rotation_euler = (0, math.radians(-6.5 + 1.8 * math.sin(2 * math.pi * 0.7 * t)), 0)
-        taruh(LURAH, -2.60, -16.55, 102); hidup(LURAH, t, "senyum")
+        taruh(LURAH, -2.15, -17.70, 102); hidup(LURAH, t, "senyum")
         kepala(LURAH, -10, -10)
-        tangan_gerak(LURAH, "kanan", t, [
+        lengan(LURAH, (-24, 0, 34), (-88 + 5 * math.sin(2 * math.pi * 1.2 * t), 0, -6), siku=(-12, -8))
+        tangan_gerak(LURAH, "kiri", t, [
             (0.0, (-3.72, -15.80, 2.12), -8), (2.05, (-3.72, -15.80, 2.12), -8),
             (2.55, (-3.62, -15.80, 1.52), -8), (dur, (-3.62, -15.80, 1.52), -8)])
     elif no == 33:  # kelelawar pergi, warga tertawa lega
@@ -989,7 +1082,7 @@ def staging_shot(no, t, dur):
             keadaan(tally_n=2, miring=False, lampu_baru=False)
         tampil([KARTO, LURAH])
         aset(TALI_BARU, True); TALI_BARU.location = (-3.05, -16.35, 0.78)
-        taruh(KARTO, -2.92, -16.95, 104); hidup(KARTO, t, "senyum")
+        taruh(KARTO, -3.02, -16.30, 108); hidup(KARTO, t, "senyum")
         kepala(KARTO, -10, -6)
         ikat = [(0.0, (-3.68, -15.88, 1.92), -10), (0.55, (-3.78, -15.72, 1.80), -12),
                 (1.10, (-3.62, -15.92, 1.86), -10), (1.65, (-3.76, -15.70, 1.96), -12),
@@ -1009,7 +1102,7 @@ def staging_shot(no, t, dur):
         tangan_gerak(LURAH, "kanan", t, [(0.0, (-3.55, -16.90, 2.10), -10),
                                          (0.75, (-3.72, -16.55, 2.32), -10),
                                          (dur, (-3.72, -16.55, 2.32), -10)])
-        taruh(KARTO, -2.92, -16.95, 104); hidup(KARTO, t, "senyum", kepala_x=-12, kepala_z=-6)
+        taruh(KARTO, -2.75, -17.60, 104); hidup(KARTO, t, "senyum", kepala_x=-12, kepala_z=-6)
         nyala = smootherstep((t - 0.75) / 0.45)
         LAMP_POS.location = (-3.80, -16.50, 2.32)
         LAMP_POS.data.energy = 6 + 52 * nyala * (0.92 + 0.08 * math.sin(2 * math.pi * 7 * t) * (1 - nyala))
@@ -1022,7 +1115,7 @@ def staging_shot(no, t, dur):
     elif no == 37:  # malam berikutnya tenang, kentongan diam
         LAMP_POS.location = (-3.80, -16.50, 2.32); LAMP_POS.data.energy = 40
         tampil([KARTO])
-        taruh(KARTO, -2.20, -18.20, 104); hidup(KARTO, t, "senyum", kepala_z=6)
+        taruh(KARTO, -1.95, -17.55, 104); hidup(KARTO, t, "senyum", kepala_z=6)
         kentongan_goyang(t, amp=0.35, frek=0.4)
         pemukul_ayun(t, kontak=False)
         daun_di([(-2.9 + 0.18 * t, -16.0, 2.0 - 0.08 * t, 25 * t, 40, 45 * t)])
@@ -1038,12 +1131,12 @@ def staging_shot(no, t, dur):
     elif no == 39:  # DIALOG Bu Mira lega, tangan di dada
         LAMP_POS.location = (-3.80, -16.50, 2.32); LAMP_POS.data.energy = 40
         tampil([MIRA, ANAK])
-        taruh(MIRA, -1.55, -17.85, 96); hidup(MIRA, t, "senyum")
-        tangan_gerak(MIRA, "kanan", t, [(0.0, (-1.38, -17.72, 1.02), -16),
-                                        (dur, (-1.38, -17.72, 1.02), -16)])
+        taruh(MIRA, -2.00, -16.95, 96); hidup(MIRA, t, "senyum")
+        tangan_gerak(MIRA, "kanan", t, [(0.0, (-1.82, -16.82, 1.02), -16),
+                                        (dur, (-1.82, -16.82, 1.02), -16)])
         kepala(MIRA, -5, 6)
         dialog_vo(MIRA, tg, "Bu Mira", "senyum")
-        taruh(ANAK, -2.15, -15.45, 72); hidup(ANAK, t, "senyum", kepala_z=10)
+        taruh(ANAK, -2.30, -15.70, 84); hidup(ANAK, t, "senyum", kepala_z=10)
         G.gerak_melambai(ANAK, t, "senyum"); G.kunci_siku(ANAK)
     elif no == 40:  # tertawa bersama di depan pos
         tampil([KARTO, MIRA, LURAH, ANAK, WULAN])
@@ -1081,14 +1174,14 @@ def staging_shot(no, t, dur):
         tampil([KARTO]); taruh(KARTO, -2.65, -18.60, 100); hidup(KARTO, t)
 
 KAM_TAMBAH = {
-    "papan_dekat": ((-0.90, -16.90, 1.28), (-3.60, -16.85, 1.02), 46),
-    "rehat": ((0.20, -16.20, 1.55), (-2.20, -17.60, 1.05), 42),
-    "kopi": ((-3.35, -15.55, 1.18), (-4.80, -16.85, 0.82), 44),
+    "papan_dekat": ((-0.55, -16.85, 1.15), (-3.60, -16.85, 0.88), 42),
+    "rehat": ((1.10, -15.40, 1.60), (-2.25, -17.70, 1.05), 36),
+    "kopi": ((-3.15, -15.75, 1.05), (-4.75, -16.85, 0.85), 40),
     "angin": ((1.60, -14.20, 2.20), (-3.00, -16.80, 1.20), 36),
     "kelelawar_samping": ((-0.40, -17.60, 1.60), (-3.50, -15.80, 2.00), 38),
     "tali_atas": ((-0.85, -16.70, 1.90), (-3.85, -15.62, 2.02), 46),
     "lebar": ((3.60, -12.60, 2.60), (-2.70, -17.70, 1.00), 30),
-    "langit": ((2.20, -12.80, 2.40), (-3.20, -17.50, 1.55), 32),
+    "langit": ((2.60, -12.50, 2.40), (-2.90, -17.60, 1.40), 30),
 }
 KAM.update(KAM_TAMBAH)
 KAM_SHOT = {1: "papan", 2: "kentongan", 3: "mbah", 4: "jam", 5: "rehat",
@@ -1192,6 +1285,19 @@ def audit():
 if __name__ == "__main__" or os.environ.get("JALAN_ANIMASI") == "1":
     if os.environ.get("AUDIT") == "1":
         audit()
+    elif os.environ.get("QA_FRAMES"):
+        out = os.environ.get("OUT", os.path.join(BASE, "kentongan-jam3", "qa"))
+        os.makedirs(out, exist_ok=True)
+        batas = [(no, int(round(TIMING[no][0] * 24)), int(round(TIMING[no][1] * 24)), TIMING[no][2])
+                 for no in range(1, 43)]
+        for gf in [int(x) for x in os.environ["QA_FRAMES"].split(",")]:
+            no, f0, f1, dur = next(b for b in batas if b[1] <= gf < b[2])
+            staging_shot(no, (gf - f0) / 24, dur)
+            kamera_shot(no, (gf - f0) / 24, dur)
+            scene.render.filepath = os.path.join(out, f"qa_{gf:04d}_shot{no:02d}.png")
+            bpy.ops.render.render(write_still=True)
+            print(f"QA_FRAME {gf} shot{no:02d}", flush=True)
+        print("SELESAI_QA", out)
     elif os.environ.get("FRAME_GLOBAL_AWAL") is not None:
         out = os.environ.get("OUT", os.path.join(BASE, "kentongan-jam3", "frames"))
         os.makedirs(out, exist_ok=True)
