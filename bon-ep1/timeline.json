@@ -1,0 +1,312 @@
+{
+ "total": 111.361,
+ "lines": [
+  {
+   "i": 1,
+   "sp": "sinta",
+   "text": "Tokennya bunyi lagi! Kamu beneran nggak punya uang, kan?",
+   "start": 0.4,
+   "end": 4.171,
+   "dur": 3.771,
+   "file": "vo/01-sinta.wav",
+   "humor": false
+  },
+  {
+   "i": 2,
+   "sp": "raka",
+   "text": "Sayang... yang aku punya cuma bunyi tokennya.",
+   "start": 4.391,
+   "end": 7.482,
+   "dur": 3.091,
+   "file": "vo/02-raka.wav",
+   "humor": false
+  },
+  {
+   "i": 3,
+   "sp": "sinta",
+   "text": "Kulkas mati, kipas mati. Kita ini hemat, atau lagi dihukum?",
+   "start": 7.702,
+   "end": 12.913,
+   "dur": 5.211,
+   "file": "vo/03-sinta.wav",
+   "humor": false
+  },
+  {
+   "i": 4,
+   "sp": "sinta",
+   "text": "Lilinnya satu, yang gelap satu rumah.",
+   "start": 13.133,
+   "end": 16.104,
+   "dur": 2.971,
+   "file": "vo/04-sinta.wav",
+   "humor": false
+  },
+  {
+   "i": 5,
+   "sp": "raka",
+   "text": "Tenang, Sayang. Gelap-gelapan itu romantis.",
+   "start": 16.324,
+   "end": 19.23,
+   "dur": 2.906,
+   "file": "vo-baru-proses/h1-raka.wav",
+   "humor": true
+  },
+  {
+   "i": 6,
+   "sp": "sinta",
+   "text": "Romantis apanya? Aku injak kaki kamu!",
+   "start": 19.45,
+   "end": 22.22,
+   "dur": 2.77,
+   "file": "vo-baru-proses/h2-sinta.wav",
+   "humor": true
+  },
+  {
+   "i": 7,
+   "sp": "raka_narasi",
+   "text": "Seminggu ini aku berusaha meyakinkan Sinta, kami baik-baik saja.",
+   "start": 22.44,
+   "end": 26.971,
+   "dur": 4.531,
+   "file": "vo/05-raka_narasi.wav",
+   "humor": false
+  },
+  {
+   "i": 8,
+   "sp": "raka",
+   "text": "Kulkasnya kosong, Sayang. Isinya sudah aku pindah semua.",
+   "start": 27.191,
+   "end": 30.802,
+   "dur": 3.611,
+   "file": "vo/06-raka.wav",
+   "humor": false
+  },
+  {
+   "i": 9,
+   "sp": "sinta",
+   "text": "Pindah ke mana? Ke perut kamu?",
+   "start": 31.022,
+   "end": 33.593,
+   "dur": 2.571,
+   "file": "vo/07-sinta.wav",
+   "humor": false
+  },
+  {
+   "i": 10,
+   "sp": "raka",
+   "text": "Perutku ini kulkas berjalan, Sayang.",
+   "start": 33.813,
+   "end": 36.549,
+   "dur": 2.736,
+   "file": "vo-baru-proses/h3-raka.wav",
+   "humor": true
+  },
+  {
+   "i": 11,
+   "sp": "buhaji",
+   "text": "Seperti biasa ya, Ka. Nasi sama kuah saja?",
+   "start": 36.769,
+   "end": 40.14,
+   "dur": 3.371,
+   "file": "vo/08-buhaji.wav",
+   "humor": false
+  },
+  {
+   "i": 12,
+   "sp": "sinta",
+   "text": "Seperti biasa? Jadi kamu sering makan nggak pakai lauk di sini?",
+   "start": 40.36,
+   "end": 44.091,
+   "dur": 3.731,
+   "file": "vo/09-sinta.wav",
+   "humor": false
+  },
+  {
+   "i": 13,
+   "sp": "raka",
+   "text": "Kuahnya gratis nambah, Sayang. Itu namanya strategi.",
+   "start": 44.311,
+   "end": 48.642,
+   "dur": 4.331,
+   "file": "vo/10-raka.wav",
+   "humor": false
+  },
+  {
+   "i": 14,
+   "sp": "buhaji",
+   "text": "Sinta, suamimu ini pelanggan paling rajin saya.",
+   "start": 48.862,
+   "end": 52.633,
+   "dur": 3.771,
+   "file": "vo/11-buhaji.wav",
+   "humor": false
+  },
+  {
+   "i": 15,
+   "sp": "raka",
+   "text": "Bu Haji, jangan dibocorkan dong rahasia dapurnya.",
+   "start": 52.853,
+   "end": 56.224,
+   "dur": 3.371,
+   "file": "vo/12-raka.wav",
+   "humor": false
+  },
+  {
+   "i": 16,
+   "sp": "sinta",
+   "text": "Rajin ngutang maksudnya, Bu?",
+   "start": 56.444,
+   "end": 58.215,
+   "dur": 1.771,
+   "file": "vo/13-sinta.wav",
+   "humor": false
+  },
+  {
+   "i": 17,
+   "sp": "sinta",
+   "text": "Kuah doang? Pantes timbangan kamu nggak naik-naik.",
+   "start": 58.435,
+   "end": 61.177,
+   "dur": 2.742,
+   "file": "vo-baru-proses/h4-sinta.wav",
+   "humor": true
+  },
+  {
+   "i": 18,
+   "sp": "raka_narasi",
+   "text": "Malamnya, aku mengantar galon ke warteg Bu Haji.",
+   "start": 61.397,
+   "end": 65.008,
+   "dur": 3.611,
+   "file": "vo/14-raka_narasi.wav",
+   "humor": false
+  },
+  {
+   "i": 19,
+   "sp": "sinta",
+   "text": "Jam sebelas malam kamu angkat galon. Kerja sampingan, ya?",
+   "start": 65.228,
+   "end": 69.519,
+   "dur": 4.291,
+   "file": "vo/15-sinta.wav",
+   "humor": false
+  },
+  {
+   "i": 20,
+   "sp": "raka",
+   "text": "Bukan sampingan. Ini... olahraga angkat beban.",
+   "start": 69.739,
+   "end": 73.27,
+   "dur": 3.531,
+   "file": "vo/16-raka.wav",
+   "humor": false
+  },
+  {
+   "i": 21,
+   "sp": "buhaji",
+   "text": "Ka, token sama beras sebulan sudah Ibu siapkan. Nol rupiah.",
+   "start": 73.49,
+   "end": 78.381,
+   "dur": 4.891,
+   "file": "vo/17-buhaji.wav",
+   "humor": false
+  },
+  {
+   "i": 22,
+   "sp": "sinta",
+   "text": "Nol rupiah? Kok bisa, Bu?",
+   "start": 78.601,
+   "end": 80.612,
+   "dur": 2.011,
+   "file": "vo/18-sinta.wav",
+   "humor": false
+  },
+  {
+   "i": 23,
+   "sp": "buhaji",
+   "text": "Raka menukar tenaga. Antar galon, bersih-bersih warteg, sebulan penuh.",
+   "start": 80.832,
+   "end": 87.043,
+   "dur": 6.211,
+   "file": "vo/19-buhaji.wav",
+   "humor": false
+  },
+  {
+   "i": 24,
+   "sp": "sinta",
+   "text": "Jadi kulkas mati itu, karena isinya sudah aman di sini?",
+   "start": 87.263,
+   "end": 91.473,
+   "dur": 4.211,
+   "file": "vo/20-sinta.wav",
+   "humor": false
+  },
+  {
+   "i": 25,
+   "sp": "raka",
+   "text": "Token dan beras sebulan, yang keluar cuma keringat, Sayang.",
+   "start": 91.693,
+   "end": 96.384,
+   "dur": 4.691,
+   "file": "vo/21-raka.wav",
+   "humor": false
+  },
+  {
+   "i": 26,
+   "sp": "sinta",
+   "text": "Keringatmu ini mata uang apa, sih?",
+   "start": 96.604,
+   "end": 98.557,
+   "dur": 1.952,
+   "file": "vo-baru-proses/h5-sinta.wav",
+   "humor": true
+  },
+  {
+   "i": 27,
+   "sp": "sinta",
+   "text": "Pantes Bu Haji sayang banget sama kamu...",
+   "start": 98.777,
+   "end": 101.748,
+   "dur": 2.971,
+   "file": "vo/22-sinta.wav",
+   "humor": false
+  },
+  {
+   "i": 28,
+   "sp": "raka",
+   "text": "Sayang, bukan gitu—",
+   "start": 101.968,
+   "end": 103.819,
+   "dur": 1.851,
+   "file": "vo/23-raka.wav",
+   "humor": false
+  },
+  {
+   "i": 29,
+   "sp": "sinta",
+   "text": "Ha ha ha! Muka kamu panik banget!",
+   "start": 104.039,
+   "end": 106.65,
+   "dur": 2.611,
+   "file": "vo/24-sinta.wav",
+   "humor": false
+  },
+  {
+   "i": 30,
+   "sp": "raka_narasi",
+   "text": "Lima puluh ribu lagi. Bon terakhir itu makin dekat lunas.",
+   "start": 106.87,
+   "end": 110.761,
+   "dur": 3.891,
+   "file": "vo/25-raka_narasi.wav",
+   "humor": false
+  }
+ ],
+ "sfx": [
+  {
+   "nama": "beep_token",
+   "momen": "awal 0,00-0,90 dtk (3 beep) + saat token disebut Bu Haji & Raka",
+   "level": "-18 dB di bawah dialog"
+  }
+ ]
+}
