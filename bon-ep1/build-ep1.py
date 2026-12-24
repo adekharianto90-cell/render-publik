@@ -28,6 +28,17 @@ os.makedirs(OUT + '/stills', exist_ok=True); os.makedirs(OUT + '/qa-seq', exist_
 ARGS = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else ['stills']
 MODE = ARGS[0] if ARGS else 'stills'
 
+def all_fcurves(action):
+    """Blender 4.5 legacy + 5.x slotted action fcurves."""
+    if action is None: return []
+    if hasattr(action, "fcurves"): return list(action.fcurves)
+    out=[]
+    for layer in getattr(action, "layers", []):
+        for strip in getattr(layer, "strips", []):
+            for bag in getattr(strip, "channelbags", []) or []:
+                out.extend(list(bag.fcurves))
+    return out
+
 # ---------- karakter Claude terpatch gabungan (kaos hijau polos, tanpa
 # kancing, rambut Sinta bergelombang meruncing) ----------
 code = open(CHAR_SRC).read()
@@ -177,13 +188,13 @@ amplop.scale = (1.7, 1.7, 1.7); amplop.rotation_euler.z = math.radians(-8)
 f30 = int(TL['lines'][29]['start'] * FPS)
 for o in amplop.children_recursive:
     if o.animation_data and o.animation_data.action:
-        for fc in o.animation_data.action.fcurves:
+        for fc in all_fcurves(o.animation_data.action):
             for kp in fc.keyframe_points:
                 kp.co.x = f30 + kp.co.x * 0.55; kp.handle_left.x = f30 + kp.handle_left.x * 0.55; kp.handle_right.x = f30 + kp.handle_right.x * 0.55
         o.animation_data.action.update_tag()
 for _f, _z in ((1, -0.60), (f30 - 1, -0.60), (f30, 0.45)):  # di laci, belum tampil
     amplop.location = (-0.05, -0.88, _z); amplop.keyframe_insert('location', frame=_f)
-for fc in amplop.animation_data.action.fcurves:
+for fc in all_fcurves(amplop.animation_data.action):
     for kp in fc.keyframe_points: kp.interpolation = 'CONSTANT'
 
 # ---------- karakter ----------
@@ -286,13 +297,13 @@ for L in TL['lines']:
 _f18 = int(TL['lines'][17]['start'] * FPS); _f20e = int(TL['lines'][19]['end'] * FPS)
 for _nm, ch in CHARS.items():
     if ch["rig"].animation_data and ch["rig"].animation_data.action:
-        for fc in ch["rig"].animation_data.action.fcurves:
+        for fc in all_fcurves(ch["rig"].animation_data.action):
             for kp in fc.keyframe_points:
                 if fc.data_path in ('location', 'rotation_euler'):
                     kp.interpolation = 'LINEAR' if (_nm == 'raka' and _f18 <= kp.co.x <= _f20e) else 'CONSTANT'
                 else:
                     kp.interpolation = 'LINEAR'
-for fc in face_light.animation_data.action.fcurves:
+for fc in all_fcurves(face_light.animation_data.action):
     for kp in fc.keyframe_points: kp.interpolation = 'CONSTANT'
 
 # Raka jalan bawa galon di gang (baris 18-20): langkah ~1/dtk, kaki bergantian
@@ -316,7 +327,7 @@ key_obj(galon, 1, loc=(GX - 1.51, -0.42, 0.34)); key_obj(galon, f18 - 1, loc=(GX
 f21 = int(TL['lines'][20]['start'] * FPS)
 key_obj(galon, f21, loc=(WX - 1.75, 0.55, 0.34))  # galon sampai di warteg
 if galon.animation_data and galon.animation_data.action:
-    for fc in galon.animation_data.action.fcurves:
+    for fc in all_fcurves(galon.animation_data.action):
         for kp in fc.keyframe_points:
             if kp.co.x in (f18 - 1, f21): kp.interpolation = 'CONSTANT'
 
@@ -365,7 +376,7 @@ for L in TL['lines']:
     cam.keyframe_insert('location', frame=a); cam.keyframe_insert('rotation_euler', frame=a)
     cam_data.keyframe_insert('lens', frame=a)
 set_cam(*SHOTCAM[30]); cam.keyframe_insert('location', frame=FRAMES); cam.keyframe_insert('rotation_euler', frame=FRAMES)
-for fc in cam.animation_data.action.fcurves:
+for fc in all_fcurves(cam.animation_data.action):
     for kp in fc.keyframe_points: kp.interpolation = 'CONSTANT'
 
 # ---------- render setup ----------
