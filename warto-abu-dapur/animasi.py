@@ -196,6 +196,19 @@ AM_BASE = {n: (tuple(o.location), tuple(o.rotation_euler))
            for n, o in AM.items()}
 PARTS = {n: {c.name.split('.')[0]: c for c in o.children_recursive}
          for n, o in AM.items()}
+# Hijab Claude v2 tanpa celah: gabungan shape key driver
+# (depan+atas+diagonal+samping) pada pose tabur meledak jadi
+# sayap raksasa (still fix 25 Des f1578) — batasi tiap kunci
+# driver dilepas, nilai statis lembut supaya kain wajar.
+for _n in ("bu_mira", "bu_wulan"):
+    if _n in AM:
+        for _c in AM[_n].children_recursive:
+            if _c.name.split('.')[0].startswith("jilbab") \
+                    and _c.type == 'MESH' and _c.data.shape_keys:
+                for _kb in _c.data.shape_keys.key_blocks:
+                    _kb.driver_remove("value")
+                    _kb.value = 0.25 if _kb.name.startswith(
+                        "depan") else 0.0
 WAJAH, ANAK_AM, ALIS = {}, {}, {}
 for _n, _o in AM.items():
     ANAK_AM[_n] = [_o] + list(_o.children_recursive)
@@ -567,13 +580,13 @@ def shot(nama, chunk, cast, loc, target, lens, gerak, bobot,
     SHOTS.append((nama, chunk, set(cast), loc, target, lens,
                   gerak, bobot, fase, utama))
 shot("01a_hook_papan_kapur_cu", 1, set(),
-     (3.02, 17.02, 1.30), (5.62, 19.12, 1.02), 42,
-     ((0.28, 0.26, 0.03), (0, 0, 0.02), 3), 2.4, (0.0, 0.02), "papan")
+     (2.35, 16.35, 1.32), (5.48, 18.92, 1.00), 36,
+     ((0.22, 0.20, 0.03), (0, 0, 0.02), 2), 2.4, (0.0, 0.02), "papan")
 shot("01b_warto_jalan_bawa_ember", 1, {WARTO, CUCU},
-     (-0.52, 16.08, 1.70), (4.15, 20.05, 0.92), 35,
+     (-0.95, 15.65, 1.75), (4.45, 20.10, 0.92), 31,
      ((0.35, 0.4, 0.05), (0.08, 0, 0.03), 3), 2.6, (0.02, 0.04), WARTO)
 shot("01c_warto_tabur_lingkaran", 1, {WARTO, CUCU},
-     (-0.52, 16.08, 1.70), (4.15, 20.05, 0.92), 35,
+     (-0.95, 15.65, 1.75), (4.45, 20.10, 0.92), 31,
      ((0.4, 0.45, 0.05), (0.1, 0, 0.03), 3), 2.8, (0.04, 0.06), WARTO)
 shot("01d_ember_abu_cu", 1, {WARTO},
      (1.70, 17.41, 1.20), (3.35, 19.15, 0.78), 44,
@@ -603,10 +616,10 @@ shot("04a_warto_senyum_tenang_cu", 4, {WARTO},
      (2.08, 16.98, 1.55), (4.55, 19.05, 1.18), 46,
      ((0.3, 0.32, 0.04), (0, 0, 0.02), 4), 1.5, (0.15, 0.16), WARTO)
 shot("04b_warto_buka_pintu_kandang", 4, {WARTO, CUCU},
-     (-0.37, 16.54, 1.65), (4.35, 20.20, 0.85), 37,
+     (-0.85, 16.10, 1.70), (4.65, 20.25, 0.85), 32,
      ((0.4, 0.45, 0.05), (0.1, 0, 0.02), 3), 2.6, (0.16, 0.17), WARTO)
 shot("04c_ayam_berlarian_ke_abu", 4, {WARTO, CUCU},
-     (-0.37, 16.54, 1.65), (4.35, 20.20, 0.85), 37,
+     (-0.85, 16.10, 1.70), (4.65, 20.25, 0.85), 32,
      ((0.4, 0.45, 0.05), (0.1, 0, 0.02), 3), 3.0, (0.17, 0.18), "ayam")
 shot("04d_kaki_sayap_ayam_lari_cu", 4, set(),
      (2.55, 18.55, 0.72), (4.85, 20.25, 0.32), 48,
@@ -630,11 +643,11 @@ shot("07a_abu_menempel_bulu_cu", 7, set(),
      (2.72, 18.52, 0.78), (3.98, 20.03, 0.36), 50,
      ((0.26, 0.28, 0.03), (0, 0, 0.02), 4), 2.6, (0.22, 0.22), "kutu")
 shot("07b_kutu_di_bulu_cu", 7, set(),
-     (3.10, 18.90, 0.62), (4.00, 20.02, 0.34), 50,
-     ((0.24, 0.26, 0.02), (0, 0, 0.01), 4), 2.8, (0.22, 0.23), "kutu")
+     (2.82, 18.52, 0.60), (3.70, 19.90, 0.32), 48,
+     ((0.16, 0.18, 0.02), (0, 0, 0.01), 3), 2.8, (0.22, 0.23), "kutu")
 shot("07c_kutu_pergi_abu_beterbangan", 7, set(),
-     (3.30, 18.30, 0.70), (4.05, 20.05, 0.34), 50,
-     ((0.24, 0.24, 0.03), (0, 0, 0.02), 4), 2.0, (0.23, 0.23), "kutu")
+     (2.92, 18.22, 0.66), (3.72, 19.92, 0.32), 46,
+     ((0.16, 0.18, 0.02), (0, 0, 0.01), 3), 2.0, (0.23, 0.23), "kutu")
 shot("07d_warto_tunjuk_ayam", 7, {WARTO, MIRA},
      (-0.18, 16.34, 1.60), (4.30, 19.90, 0.95), 37,
      ((0.4, 0.45, 0.05), (0.1, 0, 0.02), 3), 1.5, (0.23, 0.24), WARTO)
@@ -660,8 +673,8 @@ shot("10a_mira_ikut_menabur_sore", 10, {MIRA, WARTO},
      (-0.25, 16.20, 1.60), (4.55, 20.05, 0.92), 36,
      ((0.4, 0.45, 0.05), (0.1, 0, 0.02), 3), 3.0, (0.80, 0.82), MIRA)
 shot("10b_ember_mira_cu", 10, {MIRA},
-     (3.35, 17.85, 1.15), (5.22, 19.42, 0.72), 46,
-     ((0.3, 0.32, 0.04), (0, 0, 0.02), 4), 1.5, (0.82, 0.83), "ember_mira")
+     (2.45, 17.05, 1.28), (5.18, 19.50, 0.88), 40,
+     ((0.24, 0.26, 0.04), (0, 0, 0.02), 3), 1.5, (0.82, 0.83), "ember_mira")
 shot("10c_sarang_telur_cu", 10, set(),
      (2.05, 17.55, 0.85), (3.70, 18.95, 0.22), 46,
      ((0.3, 0.3, 0.04), (0, 0, 0.02), 4), 2.2, (0.83, 0.84), "sarang")
@@ -696,10 +709,10 @@ shot("13c_lingkaran_abu_tanah_cu", 13, set(),
      (2.85, 18.70, 0.95), (4.45, 20.25, 0.18), 46,
      ((0.26, 0.26, 0.04), (0, 0, 0.02), 4), 1.4, (0.11, 0.11), "lingkaran")
 shot("14a_warto_tertawa_dialog", 14, {WARTO, CUCU},
-     (0.02, 16.74, 1.50), (4.40, 20.10, 0.80), 38,
+     (-0.35, 16.35, 1.60), (4.45, 20.05, 0.85), 34,
      ((0.4, 0.45, 0.05), (0.1, 0, 0.02), 3), 2.8, (0.11, 0.11), WARTO)
 shot("14b_mira_cucu_tertawa", 14, {MIRA, CUCU},
-     (-0.25, 16.20, 1.60), (4.55, 20.05, 0.92), 36,
+     (-0.65, 15.95, 1.65), (4.55, 20.10, 0.92), 32,
      ((0.4, 0.45, 0.05), (0.1, 0, 0.02), 3), 1.5, (0.11, 0.11), MIRA)
 shot("14c_ayam_ramai_reaksi", 14, set(),
      (3.35, 18.60, 0.88), (4.55, 20.30, 0.32), 48,
@@ -984,11 +997,11 @@ STAGE = {
     WARTO: S(3.45, 19.55, -52, "angkat_ember")},
  "13c_lingkaran_abu_tanah_cu": {},
  "14a_warto_tertawa_dialog": {
-    WARTO: S(5.05, 19.55, -70, "tertawa"),
-    CUCU: S(3.55, 19.05, -54, "tertawa")},
+    WARTO: S(3.85, 20.95, -64, "tertawa"),
+    CUCU: S(4.55, 18.75, -58, "tertawa")},
  "14b_mira_cucu_tertawa": {
-    MIRA: S(5.35, 19.60, -58, "tertawa"),
-    CUCU: S(3.55, 19.05, -54, "tertawa")},
+    MIRA: S(3.95, 21.05, -66, "tertawa"),
+    CUCU: S(4.55, 18.75, -58, "tertawa")},
  "14c_ayam_ramai_reaksi": {},
  "15a_penutup_pungut_telur_ramai": {
     WARTO: S(5.05, 19.55, -70, "jalan_pungut", move=(-1.00, -0.80)),
@@ -1031,6 +1044,11 @@ for i in range(12):
         "kaki_kiri": _obj(f"WA_ayam{i}_kaki_kiri"),
         "kaki_kanan": _obj(f"WA_ayam{i}_kaki_kanan"),
     })
+# kutu pindah sayap kanan ayam0 (sisi menghadap kamera SW):
+# di sayap kiri kutu tertutup kepala/jengger (still fix25 r3)
+if KUTU and AYAM[0]["sayap_kanan"]:
+    KUTU.parent = AYAM[0]["sayap_kanan"]
+    KUTU.matrix_parent_inverse.identity()
 print("ASET_WA kandang=", bool(KANDANG), "pintu=", bool(PINTU),
       "ember=", bool(EMBER_W), bool(EMBER_M),
       "lingkaran=", bool(LINGKARAN), bool(LINGKARAN2),
@@ -1121,6 +1139,11 @@ def _ayam_target(nama, chunk, u, tg, i):
         return (x, y, h + 14 * math.sin(tg * 1.1 + i * 1.3), "mandi")
     if chunk == 7 and i == 0:
         return (3.95, 20.05, 215, "hero")
+    if chunk == 7:
+        # ayam lain ke latar timur kandang: ayam hero+kutu
+        # tidak tertutup badan ayam lain (fix 25 Des)
+        x, y, h = _AYAM_KANDANG[i]
+        return (x + 0.4, y, h, "kandang")
     x, y, h = _AYAM_SEHAT[i]
     return (x + 0.06 * math.sin(tg * 0.55 + i * 2.1),
             y + 0.06 * math.cos(tg * 0.48 + i * 1.6),
@@ -1200,14 +1223,21 @@ def ayam_update(nama, chunk, u, tg):
     if KUTU:
         if nama == "07c_kutu_pergi_abu_beterbangan":
             k = _halus5(u)
-            KUTU.location = (_lerp(-0.11, -0.34, k),
-                             _lerp(-0.02, -0.16, k),
-                             _lerp(0.02, -0.10, k))
-            s = _lerp(1.0, 0.55, k)
+            KUTU.location = (_lerp(0.17, 0.42, k),
+                             _lerp(-0.02, -0.18, k),
+                             _lerp(0.07, -0.08, k))
+            s = _lerp(1.7, 0.85, k)
             KUTU.scale = (s, s, s)
             KUTU.rotation_euler = (0, 0, math.radians(-40 * k))
         elif chunk >= 8:
             KUTU.scale = (0.001, 0.001, 0.001)  # sudah pergi
+        elif chunk == 7:
+            # diperbesar 1,7x + di permukaan luar sayap menghadap
+            # kamera supaya terbaca sebagai kutu berkaki (fix 25 Des)
+            KUTU.location = (0.17 + 0.012 * math.sin(tg * 2.6),
+                             -0.02 + 0.02 * math.sin(tg * 1.9),
+                             0.07)
+            KUTU.scale = (1.7, 1.7, 1.7)
         else:
             KUTU.location = (-0.11 + 0.012 * math.sin(tg * 2.6),
                              -0.02 + 0.02 * math.sin(tg * 1.9),
@@ -1253,8 +1283,15 @@ def props_update(nama, chunk, u, tg, frame):
         LINGKARAN2.location = (4.60, 23.10, 0)
         _prop_tampil(LINGKARAN2, chunk >= 10)
     if PAPAN:
-        PAPAN.location = (5.62, 19.12, 1.02)
-        PAPAN.rotation_euler = (0, 0, math.radians(38))
+        if nama == "01a_hook_papan_kapur_cu":
+            # geser ke barat-daya muka kandang + hadap kamera:
+            # teks "ABU DAPUR?" utuh, R? tidak tertutup panel
+            # pintu cokelat (fix 25 Des)
+            PAPAN.location = (5.38, 18.82, 1.02)
+            PAPAN.rotation_euler = (0, 0, math.radians(46))
+        else:
+            PAPAN.location = (5.62, 19.12, 1.02)
+            PAPAN.rotation_euler = (0, 0, math.radians(38))
         _prop_tampil(PAPAN, True)
     if SARANG:
         SARANG.location = (3.70, 18.95, 0)
@@ -1279,7 +1316,9 @@ def props_update(nama, chunk, u, tg, frame):
         else:
             EMBER_W.location = (3.18, 19.02, 0)
             EMBER_W.rotation_euler = (0, 0, 0)
-        _prop_tampil(EMBER_W, True)
+        _prop_tampil(EMBER_W, nama not in (
+            "07b_kutu_di_bulu_cu",
+            "07c_kutu_pergi_abu_beterbangan"))
     if EMBER_M:
         EMBER_M.location = (5.12, 19.28, 0)
         _prop_tampil(EMBER_M, chunk >= 10)
@@ -1452,7 +1491,7 @@ def _grip_tabur_override(r, nama_aktor, nama_shot, tg):
     sapu = math.sin(tg * 2 * math.pi * 0.85)
     # Mira berjilbab: sapuan tangan kanan tetap di luar
     # kerucut jilbab_dada (y sangat negatif = keluar kanan)
-    y_sapu = (-84 + 8 * math.cos(tg * 2 * math.pi * 0.85)
+    y_sapu = (-56 + 8 * math.cos(tg * 2 * math.pi * 0.85)
               if nama_aktor == MIRA else
               -28 + 26 * math.cos(tg * 2 * math.pi * 0.85))
     x_sapu = (-38 + 12 * sapu if nama_aktor == MIRA

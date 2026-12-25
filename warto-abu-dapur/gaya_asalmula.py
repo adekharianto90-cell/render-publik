@@ -675,183 +675,382 @@ def envelope_dari_wav(path, fps=24):
         hasil.append(0.0 if v < 0.10 else (v - 0.10) / 0.90)
     return hasil
 
-def buat_jilbab(kepala, badan, nama, material):
-    """Jilbab bentuk PERTAMA persis (koreksi Yang Mulia 21 Des
-    2026 06:03 WIB: "perbaiki bentuk jilbab seperti yang
-    pertama" — hasil sebelumnya melebar seperti sayap saat
-    lengan terangkat): bola kepala (loc y 0,09 z 0,02, skala
-    0,44/0,44/0,46) + kerucut dada dimensi pertama persis
-    (r bawah 0,34, r atas 0,22, tinggi 0,46, skala y 0,9,
-    lebar 0,68) mengalir menutup dada/punggung. TIDAK
-    diperlebar. Anti-tembus (kunci 02:49) dijaga tanpa
-    mengubah profil: kerucut menempel di BADAN (anggukan
-    kepala tidak menyeret kain ke baju; bola tetap di kepala),
-    hem bawah terbuka, bola bahu pemakai jilbab dikecilkan di
-    dalam kerucut (make_character/perbaiki script).
+# ---------- hijab Claude v2 (perintah Yang Mulia 24 Des 2026
+# 22:22 WIB "Gas ganti 8 pemakai hijab", sesudah still uji
+# hijab-claude/uji-desa disetujui) ----------
+# Geometri grid dari karakter_hijab_sei_rotan_v2.py buatan Claude
+# (hijab-claude/): tepi wajah oval membingkai wajah, kain menutup
+# kepala sampai dada kecuali wajah, juntaian bawah lentur
+# berlipat halus. Solver per-frame Claude TIDAK dipakai (handler
+# tidak ikut render GitHub); sebagai gantinya kain dipecah dua
+# seperti hijab lama — cangkang `jilbab` menempel kepala,
+# juntaian `jilbab_dada` menempel badan — dengan shape key +
+# driver pasang_driver_jilbab yang sama namanya, sehingga pose
+# produksi lama tetap anti-tembus dan hasil tersimpan di blend.
+# Skala: karakter Claude utuh 0,90-0,92 sebanding warga, tetapi
+# kepala desa lebih besar (r 0,385) daripada kepala Claude
+# (r 0,38 di pusat z 1,40); skala utuh 0,91 membuat cangkang
+# tenggelam di kepala. Jadi cangkang dipaskan ke kepala desa
+# (xy 1,015, z 1,04 dari pusat kepala z 1,26) dan skala 0,92
+# diterapkan menirus ke ujung bawah juntaian. Warna satu
+# material untuk depan/belakang/dalam + emisi kecil sewarna
+# supaya sisi belakang krem tidak terbaca cokelat seperti
+# rambut di cahaya desa (cacat still uji 24 Des).
+_HIJAB_NPHI, _HIJAB_MK, _HIJAB_MJ = 80, 18, 26
 
-    Bagian bawah LEMAS menekuk halus mengikuti gerak (03:13)
-    TANPA melebar sayap: celah lengan sempit di kedua sisi
-    kerucut (lengan keluar lewat celah, profil depan tetap
-    pertama) + shape key sektor (membesar ke hem) membuat
-    kain terangkat vertikal lemas di sisi lengan yang maju/
-    terangkat sehingga lengan keluar di bawah hem tanpa
-    memotong kain dan panel tidak terdorong ke depan pipi
-    (perbaikan tembus Ep5 23 Des, lihat kunci depan/belakang
-    di bawah). Geseran lama keluar 0,38 + naik 0,88 sektor
-    lebar (sayap) dibuang.
-    ayun_x/ayun_y: hem berayun lemas kecil mengikuti condong
-    badan/anggukan kepala.
-    Audit BVH: audit_jilbab_anti_tembus.py (14 pose x semua
-    pemakai) + audit semua frame animasi Ep5."""
-    # bola awal sebagai lathe terpotong z kepala -0,21 (badan 0,50,
-    # di atas bahu 0,445 dan puncak torso 0,47): siluet bola persis
-    # sama, bagian bawah yang tersembunyi di dalam kerucut dibuang
-    SEG_B, RING_B = 36, 12
-    # pusat bola digeser ke belakang 0,04 (23 Des 09:05 bentuk
-    # hijab): bukaan wajah lebih lebar, tepi kain membingkai
-    # pipi tidak menutupnya saat kepala miring; siluet tetap.
-    YB = 0.13
-    vb, fb = [(0, YB, 0.48)], []
-    for i in range(RING_B):
-        zz = 0.44 - 0.65 * i / (RING_B - 1)      # 0,44 .. -0,21
-        rr = 0.44 * math.sqrt(max(0.0, 1 - ((zz - 0.02) / 0.46) ** 2))
-        for j in range(SEG_B):
-            a = 2 * math.pi * j / SEG_B
-            vb.append((rr * math.cos(a), YB + rr * math.sin(a), zz))
-    for j in range(SEG_B):
-        fb.append((0, 1 + (j + 1) % SEG_B, 1 + j))
-    for i in range(RING_B - 1):
-        for j in range(SEG_B):
-            a, b = 1 + i * SEG_B + j, 1 + i * SEG_B + (j + 1) % SEG_B
-            fb.append((a, b, b + SEG_B, a + SEG_B))
-    mb = bpy.data.meshes.new("jilbab_mesh")
-    mb.from_pydata(vb, [], fb); mb.update()
-    for pol in mb.polygons:
+def _grid_hijab_claude():
+    """Grid [baris][kolom] hijab Claude v2 di ruang root desa.
+    Baris 0 tepi wajah oval, baris 18 lepas dari kepala,
+    baris akhir ujung bawah juntaian."""
+    HR, HZ = 0.38, 1.40
+    def norm(v):
+        l = math.sqrt(sum(x*x for x in v)) or 1.0
+        return tuple(x/l for x in v)
+    def slerp(a, b, t):
+        w = math.acos(max(-1.0, min(1.0, sum(x*y for x, y in zip(a, b)))))
+        if w < 1e-5:
+            return a
+        s = math.sin(w)
+        return tuple((x*math.sin((1-t)*w) + y*math.sin(t*w))/s
+                     for x, y in zip(a, b))
+    def halus(t):
+        t = max(0.0, min(1.0, t)); return t*t*(3-2*t)
+    NPHI, MK, MJ = _HIJAB_NPHI, _HIJAB_MK, _HIJAB_MJ
+    Rg = HR + 0.016
+    grid = [[None]*NPHI for _ in range(MK+MJ+1)]
+    for j in range(NPHI):
+        phi = 2*math.pi*j/NPHI
+        beta = math.pi - phi
+        c = math.cos(beta)
+        x = 0.274*math.sin(phi)
+        dz = -0.02 + 0.320*math.cos(phi)
+        y = -math.sqrt(max(1e-4, HR*HR - x*x - dz*dz))
+        d0 = norm((x, y, dz))
+        el = math.radians(-35 + (-33*c*c if c > 0 else 5*c*c))
+        d1 = (math.cos(el)*math.sin(beta), -math.cos(el)*math.cos(beta),
+              math.sin(el))
+        for i in range(MK+1):
+            u = i/MK
+            d = slerp(d0, d1, u)
+            lip = (0.0055*math.sin(math.pi*u)*(0.5+0.5*math.sin(11*phi))**2
+                   + 0.004*math.sin(math.pi*u)*(0.5+0.5*math.sin(5*phi+1.0)))
+            grid[i][j] = (d[0]*(Rg+lip), d[1]*(Rg+lip), HZ + d[2]*(Rg+lip))
+        P = grid[MK][j]
+        zh = 0.86 - (0.21 if c > 0 else 0.18)*abs(c)**1.5 \
+            + 0.010*math.sin(9*beta)
+        H = (0.42*math.sin(beta), -0.365*c, zh)
+        T = norm(tuple(a-b for a, b in zip(d1, slerp(d0, d1, 0.97))))
+        T = norm(tuple(0.35*a + 0.65*b for a, b in
+                       zip(T, norm((math.sin(beta), -c, -0.9)))))
+        L = math.sqrt(sum((a-b)**2 for a, b in zip(H, P)))
+        C1 = tuple(P[k] + T[k]*L*0.38 for k in range(3))
+        if c > 0:
+            C1 = (C1[0], C1[1] - 0.12*c**4, C1[2] + 0.01*c**4)
+        C2 = (H[0], H[1], H[2] + L*0.38)
+        for k in range(1, MJ+1):
+            t = k/MJ
+            q = tuple(P[m]*(1-t)**3 + C1[m]*3*t*(1-t)**2
+                      + C2[m]*3*t*t*(1-t) + H[m]*t**3 for m in range(3))
+            lipat = t**0.9*(0.021*math.sin(9*beta+0.4*t)
+                            + 0.008*math.sin(17*beta+1.3) + 0.008)
+            rad = norm((q[0], q[1], 0.0))
+            grid[MK+k][j] = tuple(q[m] + rad[m]*lipat for m in range(3))
+    # peta ke ruang root desa: pusat kepala Claude z 1,40 ->
+    # pusat kepala desa z 1,26; cangkang pas kepala, juntaian
+    # menirus skala 0,92 di ujung bawah (lihat catatan di atas)
+    hasil = []
+    for i, row in enumerate(grid):
+        t = halus((i-MK)/MJ)
+        s_xy = 1.015 + (0.92-1.015)*t
+        s_z = 1.04 + (0.95-1.04)*t
+        baris = []
+        for j, p in enumerate(row):
+            x, y, z = p[0]*s_xy, p[1]*s_xy, 1.26 + (p[2]-HZ)*s_z
+            # torso desa lebih gemuk dari badan Claude: kain
+            # depan baris bawah cangkang/juntaian didorong
+            # keluar supaya tidak masuk torso saat kepala
+            # mengangguk/membungkuk (audit BVH 24 Des)
+            c = math.cos(math.pi - 2*math.pi*j/NPHI)
+            if c > 0 and i <= 6:
+                # tepi dagu bukaan wajah menjauhi torso atas
+                y -= 0.12*(1-i/7.0)*c*c
+                z += 0.05*(1-i/7.0)*c*c
+            if c > 0 and i >= 10:
+                dorong = 0.30*halus((i-10)/10.0)*(1-0.40*t)*c*c
+                y -= dorong
+            baris.append((x, y, z))
+        hasil.append(baris)
+    return hasil
+
+def _mesh_grid(nama, grid, i0, i1, geser_z, material, parent,
+               tuck=1.0):
+    """Mesh dari baris grid i0..i1; vertex lokal parent
+    (z dikurangi geser_z). tuck<1 mengecilkan xy baris atas
+    juntaian supaya tersembunyi di dalam cangkang."""
+    NPHI = _HIJAB_NPHI
+    verts = []
+    for i in range(i0, i1+1):
+        f = tuck + (1.0-tuck)*min(1.0, (i-i0)/4.0) if tuck < 1.0 else 1.0
+        for p in grid[i]:
+            verts.append((p[0]*f, p[1]*f, p[2]-geser_z))
+    faces = []
+    for i in range(i1-i0):
+        for j in range(NPHI):
+            # TANPA celah lengan (perintah Yang Mulia 25 Des
+            # 2026 09:49 WIB "Hapus celah itu"): kain utuh
+            # menutup kepala-dada kecuali wajah; lengan keluar
+            # dari BAWAH juntaian, pose ekstrem juntaian
+            # terdorong lengan lewat shape key/driver
+            a, b = i*NPHI+j, i*NPHI+(j+1) % NPHI
+            faces.append((a, b, b+NPHI, a+NPHI))
+    me = bpy.data.meshes.new(nama+"_mesh")
+    me.from_pydata(verts, [], faces); me.update()
+    # arah normal keluar: uji satu poligon sisi belakang
+    if me.polygons and me.polygons[len(me.polygons)//2].normal.y < 0 \
+            and grid[(i0+i1)//2][0][1] > 0:
+        me.flip_normals()
+    for pol in me.polygons:
         pol.use_smooth = True
     if material:
-        mb.materials.append(material)
-    bola = bpy.data.objects.new("jilbab", mb)
-    bpy.context.collection.objects.link(bola); bola.parent = kepala
-    bola.shape_key_add(name="Basis")
-    def kunci_bola(nama_k, arah, geser):
-        sk = bola.shape_key_add(name=nama_k, from_mix=False)
+        me.materials.append(material)
+    o = bpy.data.objects.new(nama, me)
+    bpy.context.collection.objects.link(o)
+    o.parent = parent
+    sol = o.modifiers.new("Tebal", "SOLIDIFY")
+    sol.thickness = 0.004; sol.offset = 0.0
+    return o
+
+def _kunci_hijab(obj, grid, i0, i1, geser_z, cangkang=False):
+    """Shape key lemas hijab Claude: nama sama dengan hijab lama
+    supaya driver pasang_driver_jilbab berlaku apa adanya.
+    Bobot membesar ke ujung bawah, sektor mengikuti arah xy."""
+    NPHI = _HIJAB_NPHI
+    obj.shape_key_add(name="Basis")
+    def kunci(nama_k, arah, geser, pangkal=0.0, pangkat=12,
+              profil_tengah=False):
+        sk = obj.shape_key_add(name=nama_k, from_mix=False)
         sk.slider_min, sk.slider_max = -1.0, 1.0
-        for v in sk.data:
+        for idx, v in enumerate(sk.data):
+            i = i0 + idx//NPHI
             x, y, z = v.co
-            dalam = max(0.0, (0.25 - z) / 0.46) ** 1.3
-            r = math.hypot(x, y - YB) or 1.0
-            dot = (x / r) * arah[0] + ((y - YB) / r) * arah[1]
-            w = dalam * max(0.0, dot) ** 6
-            v.co = (x + geser[0] * w, y + geser[1] * w, z + geser[2] * w)
-    # tepi bawah bola melipat kecil ke dalam, tidak melebar
-    kunci_bola("depan_kiri", (-0.45, -0.89), (-0.05, -0.06, 0.07))
-    kunci_bola("depan_kanan", (0.45, -0.89), (0.05, -0.06, 0.07))
-    kunci_bola("atas_kiri", (-0.80, -0.60), (0.08, -0.06, 0.02))
-    kunci_bola("atas_kanan", (0.80, -0.60), (-0.08, -0.06, 0.02))
-    kunci_bola("samping_kiri", (-1.0, 0.0), (-0.10, 0, 0.16))
-    kunci_bola("samping_kanan", (1.0, 0.0), (0.10, 0, 0.16))
-    # tepi bawah bola sisi lengan diagonal (melambai) terangkat
-    # keluar menjauhi stick: sisa tembus Ep5 sesudah panel dada
-    # beres ialah bola vs stick melambai Mira (38/1004 probe)
-    kunci_bola("diagonal_kiri", (-0.89, -0.45), (-0.12, -0.02, 0.14))
-    kunci_bola("diagonal_kanan", (0.89, -0.45), (0.12, -0.02, 0.14))
-    induk = badan if badan is not None else kepala
-    # kerucut pertama persis: z badan 0 (hem) .. 0,46 (leher),
-    # r 0,34 -> 0,22, lebar 0,68 (dimensi blend sebelum anti-tembus)
-    SEG, RING = 72, 11
-    verts, faces = [], []
-    for i in range(RING):
-        t = i / (RING - 1)              # 0 hem, 1 leher
-        r = 0.34 + (0.22 - 0.34) * t
-        z = 0.46 * t
-        for j in range(SEG):
-            a = 2 * math.pi * j / SEG
-            verts.append((r * math.cos(a), 0.9 * r * math.sin(a), z))
-    for i in range(RING - 1):
-        for j in range(SEG):
-            # celah lengan di sisi (+-x, +-17,5 derajat; 22 Des
-            # diperlebar dari 12,5 sesudah audit BVH Pak Rusli
-            # membuktikan lengan berbisik/tepuk menembus dada):
-            # lengan stick keluar lewat celah saat terangkat,
-            # kain tidak menembus dan tidak melebar sayap,
-            # profil depan bentuk pertama tetap
-            sudut = math.degrees(2 * math.pi * (j + 0.5) / SEG) % 360
-            if min(sudut, 360 - sudut, abs(sudut - 180)) <= 17.5:
-                continue
-            a, b = i * SEG + j, i * SEG + (j + 1) % SEG
-            faces.append((a, b, b + SEG, a + SEG))
-    # tanpa tutup atas/bawah: atas tersembunyi di dalam bola,
-    # hem terbuka tempat lengan keluar
-    me = bpy.data.meshes.new("jilbab_dada_mesh")
+            if cangkang:
+                dalam = max(0.0, (0.05-z)/0.42)**1.3
+                if z < -0.05 and abs(x) > 0.15:
+                    # tepi bawah bukaan wajah ikut penuh
+                    # menjauh saat lengan ke mata
+                    dalam = max(dalam, 0.85)
+            else:
+                t_bawah = max(0.0, (i-16)/28.0)
+                dalam = pangkal + (1-pangkal)*t_bawah**1.2
+                if profil_tengah:
+                    dalam *= 0.25 + 0.75*math.sin(
+                        math.pi*min(1.0, t_bawah))**0.7
+            if arah is None:
+                w = dalam
+            else:
+                r = math.hypot(x, y) or 1.0
+                dot = (x/r)*arah[0] + (y/r)*arah[1]
+                w = dalam*max(0.0, dot)**pangkat
+            v.co = (x+geser[0]*w, y+geser[1]*w, z+geser[2]*w)
+    if cangkang:
+        kunci("depan_kiri", (-0.45, -0.89), (-0.42, -0.42, 0.12))
+        kunci("depan_kanan", (0.45, -0.89), (0.42, -0.42, 0.12))
+        kunci("atas_kiri", (-0.80, -0.60), (-0.42, -0.34, 0.10))
+        kunci("atas_kanan", (0.80, -0.60), (0.42, -0.34, 0.10))
+        kunci("samping_kiri", (-1.0, 0.0), (-0.10, 0, 0.16))
+        kunci("samping_kanan", (1.0, 0.0), (0.10, 0, 0.16))
+        kunci("diagonal_kiri", (-0.89, -0.45), (-0.12, -0.02, 0.14))
+        kunci("diagonal_kanan", (0.89, -0.45), (0.12, -0.02, 0.14))
+        kunci("ayun_x", None, (0.04, 0, 0))
+        kunci("ayun_y", None, (0, -0.13, 0.13))
+    else:
+        kunci("depan_kiri", (-0.60, -0.80), (-0.10, -0.26, 0.40),
+              pangkal=0.25, pangkat=5)
+        kunci("depan_kanan", (0.60, -0.80), (0.10, -0.26, 0.40),
+              pangkal=0.25, pangkat=5)
+        kunci("belakang_kiri", (-0.60, 0.80), (-0.10, 0.15, 0.38),
+              pangkal=0.25, pangkat=5)
+        kunci("belakang_kanan", (0.60, 0.80), (0.10, 0.15, 0.38),
+              pangkal=0.25, pangkat=5)
+        # tanpa celah (25 Des 2026): kain sisi/depan-samping
+        # TERDORONG lengan — terangkat keluar-atas mengikuti
+        # lengan, bukan ditarik masuk (tarikan masuk lama
+        # menembus torso begitu celahnya ditutup)
+        kunci("atas_kiri", (-0.80, -0.60), (-0.42, -0.34, 0.16),
+              pangkal=0.55, pangkat=4)
+        kunci("atas_kanan", (0.80, -0.60), (0.42, -0.34, 0.16),
+              pangkal=0.55, pangkat=4)
+        # lengan naik ke samping: kain sisi melipat MASUK
+        # ke bawah lengan (mengangkat kain justru masuk
+        # jalur stick, audit 1668) tetapi tarikan dibatasi
+        # + diturunkan supaya tidak menembus torso
+        kunci("samping_kiri", (-0.89, -0.45), (0.135, -0.02, -0.18),
+              pangkal=0.10, pangkat=4, profil_tengah=True)
+        kunci("samping_kanan", (0.89, -0.45), (-0.135, -0.02, -0.18),
+              pangkal=0.10, pangkat=4, profil_tengah=True)
+        kunci("diagonal_kiri", (-0.89, -0.45), (0.14, -0.02, -0.08),
+              pangkal=0.55)
+        kunci("diagonal_kanan", (0.89, -0.45), (-0.14, -0.02, -0.08),
+              pangkal=0.55)
+        kunci("ayun_x", None, (0.06, 0, 0))
+        kunci("ayun_y", None, (0, 0.05, 0))
+
+def _garis_tepi_hijab(src, parent, pusat=(0, 0, 0)):
+    """Outline hitam tipis hijab: salinan mesh digeser keluar
+    sepanjang normal 0,005, normal dibalik, material OUTLINE
+    standar; shape key ikut tersalin, driver dipasang
+    pasang_driver_jilbab."""
+    o = src.copy(); o.data = src.data.copy()
+    o.name = src.name + "_garis"
+    bpy.context.collection.objects.link(o)
+    o.parent = parent; o.location = src.location
+    o.rotation_euler = src.rotation_euler; o.scale = src.scale
+    me = o.data
+    # offset radial ke DALAM dari pusat kepala/badan: salinan
+    # outline tertutup kain di tengah, hanya siluetnya yang
+    # menyembul hitam; offset keluar menggelapkan seluruh kain
+    # (terbukti hijab krem jadi abu cokelat)
+    def geser(verts):
+        for v in verts:
+            n = tuple(v.co[k] - pusat[k] for k in range(3))
+            l = math.sqrt(sum(x*x for x in n)) or 1.0
+            v.co = tuple(v.co[k] - 0.004*n[k]/l for k in range(3))
+    geser(me.vertices)
+    if me.shape_keys:
+        for kb in me.shape_keys.key_blocks[1:]:
+            geser(kb.data)
+    me.materials.clear(); me.materials.append(OUTLINE)
+    # normal dibalik: material OUTLINE (LayerWeight Facing)
+    # transparan di tengah, hitam hanya di siluet
+    me.flip_normals()
+    o.visible_shadow = False
+    return o
+
+def _tabung_tepi(nama, titik, radius, material, parent):
+    """Tabung tertutup mengelilingi titik-titik tepi kain
+    (tepi wajah / ujung bawah hijab Claude)."""
+    n = len(titik); sisi = 8
+    verts = []
+    for i, p in enumerate(titik):
+        a = titik[(i-1) % n]; b = titik[(i+1) % n]
+        t = tuple(b[k]-a[k] for k in range(3))
+        l = math.sqrt(sum(x*x for x in t)) or 1.0
+        t = tuple(x/l for x in t)
+        ref = (0, 1, 0) if abs(t[1]) < 0.9 else (1, 0, 0)
+        u = (t[1]*ref[2]-t[2]*ref[1], t[2]*ref[0]-t[0]*ref[2],
+             t[0]*ref[1]-t[1]*ref[0])
+        l = math.sqrt(sum(x*x for x in u)) or 1.0
+        u = tuple(x/l for x in u)
+        v = (t[1]*u[2]-t[2]*u[1], t[2]*u[0]-t[0]*u[2],
+             t[0]*u[1]-t[1]*u[0])
+        for k in range(sisi):
+            an = 2*math.pi*k/sisi
+            verts.append(tuple(p[m] + radius*(math.cos(an)*u[m]
+                               + math.sin(an)*v[m]) for m in range(3)))
+    faces = []
+    for i in range(n):
+        for k in range(sisi):
+            a, b = i*sisi+k, i*sisi+(k+1) % sisi
+            c, d = ((i+1) % n)*sisi+k, ((i+1) % n)*sisi+(k+1) % sisi
+            faces.append((a, c, d, b))
+    me = bpy.data.meshes.new(nama+"_mesh")
     me.from_pydata(verts, [], faces); me.update()
     for pol in me.polygons:
         pol.use_smooth = True
     if material:
         me.materials.append(material)
-    o = bpy.data.objects.new("jilbab_dada", me)
+    o = bpy.data.objects.new(nama, me)
     bpy.context.collection.objects.link(o)
-    o.parent = induk
-    o.location = (0, 0, 0.05 if badan is not None else -0.66)
-    # shape key lemas: bobot halus membesar ke hem
-    o.shape_key_add(name="Basis")
-    def kunci(nama_k, arah, geser, pangkal=0.0, lonceng=False, pangkat=12):
-        sk = o.shape_key_add(name=nama_k, from_mix=False)
+    o.parent = parent
+    return o
+
+def buat_jilbab(kepala, badan, nama, material):
+    """Hijab Claude v2 permanen (24 Des 2026): cangkang `jilbab`
+    di kepala (baris grid 0-20, tepi wajah oval) + juntaian
+    `jilbab_dada` di badan (baris 16-akhir, menutup dada/
+    punggung, ujung bawah lentur berlipat), outline tipis
+    standar, tabung tepi wajah + ujung bawah sewarna kain.
+    Satu material semua sisi + emisi kecil sewarna (belakang
+    krem tidak cokelat). Shape key/driver anti-tembus nama
+    sama dengan hijab lama; audit BVH audit_jilbab_anti_tembus."""
+    if material and material.node_tree:
+        bs = [n for n in material.node_tree.nodes
+              if n.type == 'BSDF_PRINCIPLED']
+        if bs:
+            warna = tuple(bs[0].inputs["Base Color"].default_value)
+            bs[0].inputs["Emission Color"].default_value = warna
+            bs[0].inputs["Emission Strength"].default_value = 0.12
+            bs[0].inputs["Roughness"].default_value = 0.92
+    grid = _grid_hijab_claude()
+    akhir = len(grid)-1
+    cangkang = _mesh_grid("jilbab", grid, 0, 20, 1.26, material,
+                          kepala)
+    _kunci_hijab(cangkang, grid, 0, 20, 1.26, cangkang=True)
+    _garis_tepi_hijab(cangkang, kepala)
+    tepi = [(p[0], p[1], p[2]-1.26) for p in grid[0]]
+    tabung_tepi = _tabung_tepi("jilbab_tepi_wajah", tepi, 0.0068,
+                               material, kepala)
+    tabung_tepi.shape_key_add(name="Basis")
+    for nama_k, arah, geser_k in (
+            ("depan_kiri", (-0.45, -0.89), (-0.38, -0.38, 0.10)),
+            ("depan_kanan", (0.45, -0.89), (0.38, -0.38, 0.10)),
+            ("atas_kiri", (-0.80, -0.60), (-0.38, -0.32, 0.08)),
+            ("atas_kanan", (0.80, -0.60), (0.38, -0.32, 0.08)),
+            ("ayun_y", None, (0, -0.13, 0.13))):
+        sk = tabung_tepi.shape_key_add(name=nama_k, from_mix=False)
         sk.slider_min, sk.slider_max = -1.0, 1.0
         for v in sk.data:
             x, y, z = v.co
-            # bobot 0 di leher, 1 di hem (kuadratik): tekukan
-            # lemas terkumpul di bagian bawah, profil atas tetap
-            t_bawah = max(0.0, (0.46 - z) / 0.46)
-            if lonceng:
-                # puncak di tengah kerucut: kain terangkat di
-                # atas lengan, hem hanya ikut sedikit (lemas)
-                t_bawah = math.sin(math.pi * t_bawah * 0.85)
-            dalam = pangkal + (1 - pangkal) * t_bawah
+            dalam = max(0.0, (0.05-z)/0.42)**1.3
+            if z < -0.05 and abs(x) > 0.15:
+                dalam = max(dalam, 0.85)
             if arah is None:
                 w = dalam
             else:
-                r = math.hypot(x, y / 0.9) or 1.0
-                dot = (x / r) * arah[0] + (y / 0.9 / r) * arah[1]
-                w = dalam * max(0.0, dot) ** pangkat
-            v.co = (x + geser[0] * w, y + geser[1] * w, z + geser[2] * w)
-        return sk
-    # kain meluncur lemas di atas lengan, tidak melebar sayap.
-    # Riwayat: angkatan lama (0,-0,30,0,63) membuat panel depan
-    # jadi flap runcing menutup pipi/mulut (koreksi Yang Mulia
-    # 23 Des 09:05, still Ep5 04/09) karena panel didorong
-    # MAJU ke depan wajah; penggantinya (geser sisi 0,14 +
-    # maju 0,20 + angkat 0,30) terbukti audit BVH Ep5 TEMBUS
-    # 1197/1992: lengan stick yang maju (rx -70..-96 derajat)
-    # memotong kerucut dada, panel terangkat separuh justru
-    # masuk jalur lengan. Angkatan vertikal penuh 0,58 memang
-    # BVH-bersih tetapi panel dada hilang terangkat ke dagu
-    # (frame QA Ep5 649/1296, ditolak visual). Perbaikan 23
-    # Des (tembus hijab Ep5) gabungan kain+pose: panel
-    # terangkat secukupnya (0,40, sektor pangkat 5 pangkal
-    # 0,25, dorongan maju dikurangi 0,15 supaya tidak menutup
-    # pipi, geser sisi 0,10) DAN pose lengan pemakai hijab di
-    # animasi diarahkan keluar di bawah hem (rx dibatasi
-    # -70 derajat, ry keluar <=32 derajat saat maju; pola
-    # Ep4 tertawa atas-depan). Simulasi jarak kerucut-vs-
-    # stick pose terbatas itu: clearance min +0,018 m;
-    # siluet basis persis bentuk pertama, hem tetap menutup
-    # dada. Bukti akhir audit BVH animasi Ep5 semua frame +
-    # audit_jilbab_anti_tembus.
-    kunci("depan_kiri", (-0.60, -0.80), (-0.10, -0.15, 0.40), pangkal=0.25, pangkat=5)
-    kunci("depan_kanan", (0.60, -0.80), (0.10, -0.15, 0.40), pangkal=0.25, pangkat=5)
-    kunci("belakang_kiri", (-0.60, 0.80), (-0.10, 0.15, 0.38), pangkal=0.25, pangkat=5)
-    kunci("belakang_kanan", (0.60, 0.80), (0.10, 0.15, 0.38), pangkal=0.25, pangkat=5)
-    # panel atas ikut terangkat vertikal (geseran lama ke
-    # dalam/bawah justru menarik kain ke jalur lengan atas)
-    kunci("atas_kiri", (-0.80, -0.60), (0, 0, 0.30), pangkal=0.55, pangkat=6)
-    kunci("atas_kanan", (0.80, -0.60), (0, 0, 0.30), pangkal=0.55, pangkat=6)
-    kunci("samping_kiri", (-0.89, -0.45), (-0.18, -0.05, 0.26), pangkal=0.10)
-    kunci("samping_kanan", (0.89, -0.45), (0.18, -0.05, 0.26), pangkal=0.10)
-    kunci("diagonal_kiri", (-0.89, -0.45), (0.14, -0.02, -0.04), pangkal=0.55)
-    kunci("diagonal_kanan", (0.89, -0.45), (-0.14, -0.02, -0.04), pangkal=0.55)
-    kunci("ayun_x", None, (0.06, 0, 0), pangkal=0.0)
-    kunci("ayun_y", None, (0, 0.05, 0), pangkal=0.0)
-    return o
+                r = math.hypot(x, y) or 1.0
+                w = dalam*max(0.0, (x/r)*arah[0]
+                              + (y/r)*arah[1])**12
+            v.co = (x+geser_k[0]*w, y+geser_k[1]*w, z+geser_k[2]*w)
+    induk = badan if badan is not None else kepala
+    geser = 0.55 if badan is not None else 1.26
+    dada = _mesh_grid("jilbab_dada", grid, 16, akhir, geser,
+                      material, induk, tuck=0.96)
+    _kunci_hijab(dada, grid, 16, akhir, geser)
+    _garis_tepi_hijab(dada, induk, pusat=(0, 0, 0.16))
+    ujung = [(p[0], p[1], p[2]-geser) for p in grid[akhir]]
+    tabung_ujung = _tabung_tepi("jilbab_ujung", ujung, 0.0066,
+                                material, induk)
+    # ujung bawah ikut shape key juntaian: bobot per kolom sama
+    # dengan baris terakhir grid
+    tabung_ujung.shape_key_add(name="Basis")
+    NPHI = _HIJAB_NPHI
+    for nama_k, arah, geser_k, pangkal, pangkat in (
+            ("depan_kiri", (-0.60, -0.80), (-0.10, -0.26, 0.40), 0.25, 5),
+            ("depan_kanan", (0.60, -0.80), (0.10, -0.26, 0.40), 0.25, 5),
+            ("belakang_kiri", (-0.60, 0.80), (-0.10, 0.15, 0.38), 0.25, 5),
+            ("belakang_kanan", (0.60, 0.80), (0.10, 0.15, 0.38), 0.25, 5),
+            ("atas_kiri", (-0.80, -0.60), (-0.42, -0.34, 0.16), 0.55, 4),
+            ("atas_kanan", (0.80, -0.60), (0.42, -0.34, 0.16), 0.55, 4),
+            ("samping_kiri", (-0.89, -0.45), (0.03, -0.005, -0.035), 0.10, 4),
+            ("samping_kanan", (0.89, -0.45), (-0.03, -0.005, -0.035), 0.10, 4),
+            ("diagonal_kiri", (-0.89, -0.45), (0.14, -0.02, -0.08), 0.55, 12),
+            ("diagonal_kanan", (0.89, -0.45), (-0.14, -0.02, -0.08), 0.55, 12),
+            ("ayun_x", None, (0.06, 0, 0), 0.0, 12),
+            ("ayun_y", None, (0, 0.05, 0), 0.0, 12)):
+        sk = tabung_ujung.shape_key_add(name=nama_k, from_mix=False)
+        sk.slider_min, sk.slider_max = -1.0, 1.0
+        dalam = pangkal + (1-pangkal)*1.0
+        for idx, v in enumerate(sk.data):
+            j = idx//8
+            x, y, z = v.co
+            if arah is None:
+                w = dalam
+            else:
+                r = math.hypot(x, y) or 1.0
+                w = dalam*max(0.0, (x/r)*arah[0]
+                              + (y/r)*arah[1])**pangkat
+            v.co = (x+geser_k[0]*w, y+geser_k[1]*w, z+geser_k[2]*w)
+    return dada
 
 def pasang_driver_jilbab(root):
     """Driver shape key jilbab dari rotasi lengan/badan/kepala:
@@ -860,16 +1059,21 @@ def pasang_driver_jilbab(root):
     lengan dibuat, dan perbaiki_jilbab_anti_tembus.py untuk
     penduduk lama di blend."""
     d = _parts(root)
-    dada = None; bola = None
-    for c in root.children_recursive:
-        if c.name.split('.')[0] == "jilbab_dada":
-            dada = c
-        elif c.name.split('.')[0] == "jilbab":
-            bola = c
-    if dada is None or not dada.data.shape_keys:
+    # hijab Claude v2: cangkang + juntaian + outline + ujung
+    # bawah semuanya ber-shape key nama sama, driver sama
+    bagian = [c for c in root.children_recursive
+              if c.name.split('.')[0] in ("jilbab", "jilbab_dada",
+                                          "jilbab_garis",
+                                          "jilbab_dada_garis",
+                                          "jilbab_ujung",
+                                          "jilbab_tepi_wajah")
+              and c.type == 'MESH' and c.data.shape_keys]
+    dada = next((c for c in bagian
+                 if c.name.split('.')[0] == "jilbab_dada"), None)
+    if dada is None:
         return None
-    def driver(nama_k, ekspresi, variabel):
-        for obj in (dada, bola):
+    def driver(nama_k, ekspresi, variabel, subset=None):
+        for obj in (subset if subset is not None else bagian):
             if obj is None or not obj.data.shape_keys:
                 continue
             kb = obj.data.shape_keys.key_blocks
@@ -895,8 +1099,20 @@ def pasang_driver_jilbab(root):
         # menurunkan panel kembali ke jalur lengan capit/
         # kayu/kaget -92..-96 derajat; kunci atas menambah
         # angkatan, bukan menggantikan)
+        # juntaian: panel mereda turun saat lengan sangat ke
+        # atas (tangan ke mata) supaya tidak terangkat masuk
+        # lengan bawah; cangkang tetap penuh menjauhi torso
+        driver("depan_" + side,
+               "min(1,max(0,-rx/0.70))*(1-min(1,max(0,(-rx-1.60)/0.35)))",
+               {"rx": (arm, "rotation_euler[0]")},
+               subset=[c for c in bagian if c.name.split('.')[0]
+                       in ("jilbab_dada", "jilbab_dada_garis",
+                           "jilbab_ujung")])
         driver("depan_" + side, "min(1,max(0,-rx/0.70))",
-               {"rx": (arm, "rotation_euler[0]")})
+               {"rx": (arm, "rotation_euler[0]")},
+               subset=[c for c in bagian if c.name.split('.')[0]
+                       in ("jilbab", "jilbab_garis",
+                           "jilbab_tepi_wajah")])
         driver("belakang_" + side, "min(1,max(0,rx/0.70))",
                {"rx": (arm, "rotation_euler[0]")})
         # lengan ke atas-depan (menangis tangan ke mata):
@@ -914,11 +1130,13 @@ def pasang_driver_jilbab(root):
         # negatif; lipatan mulai sesudah pose diam (13 derajat)
         # dan penuh di 37 derajat, supaya transisi gerak pun
         # tidak menembus kain
+        # lengan ke samping/atas (tertawa/kaget): kain samping
+        # ditarik masuk ke dalam lengan, penuh tanpa redaman rx
+        # (juntaian Claude lebih lebar dari kerucut lama)
         driver("samping_" + side,
-               "min(1,max(0,(%sry-0.05)/0.35))*(1-0.65*min(1,max(0,-rx/0.30)))"
+               "min(1,max(0,(%sry-0.05)/0.35))"
                % ("" if tanda > 0 else "-"),
-               {"ry": (arm, "rotation_euler[1]"),
-                "rx": (arm, "rotation_euler[0]")})
+               {"ry": (arm, "rotation_euler[1]")})
     badan, kepala = d.get("badan"), d.get("kepala")
     if badan is not None and kepala is not None:
         # hem berayun lemas berlawanan condong badan + anggukan
@@ -927,7 +1145,19 @@ def pasang_driver_jilbab(root):
                 "kz": (kepala, "rotation_euler[2]")})
         driver("ayun_y", "max(-1,min(1,rx*1.6+kx*0.9))",
                {"rx": (badan, "rotation_euler[0]"),
-                "kx": (kepala, "rotation_euler[0]")})
+                "kx": (kepala, "rotation_euler[0]")},
+               subset=[c for c in bagian if c.name.split('.')[0]
+                       in ("jilbab_dada", "jilbab_dada_garis",
+                           "jilbab_ujung")])
+        # cangkang/tepi wajah: tanda dibalik — membungkuk
+        # (badan rx negatif) mengangkat tepi bawah cangkang
+        # menjauhi torso, anggukan kepala tetap menjauh
+        driver("ayun_y", "max(-1,min(1,-rx*1.6+kx*0.9))",
+               {"rx": (badan, "rotation_euler[0]"),
+                "kx": (kepala, "rotation_euler[0]")},
+               subset=[c for c in bagian if c.name.split('.')[0]
+                       in ("jilbab", "jilbab_garis",
+                           "jilbab_tepi_wajah")])
     return dada
 
 def headgear(head, kind, color, nama="x", badan=None):
