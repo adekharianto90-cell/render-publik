@@ -111,7 +111,7 @@ jobs:
         if: steps.cek.outputs.ada == 'false'
         run: |
           gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern 'slim_desa_warto.blend' --dir "$RUNNER_TEMP"
-          echo "21fd9ab0e27e85c04fc7dcf32e768cb1  $RUNNER_TEMP/slim_desa_warto.blend" | md5sum -c -
+          echo "32fefaa31a3a2b12e58010077291e2ab  $RUNNER_TEMP/slim_desa_warto.blend" | md5sum -c -
       - name: Render chunk (restart Blender tiap 25 frame, anti OOM)
         if: steps.cek.outputs.ada == 'false'
         run: |
