@@ -1,0 +1,299 @@
+{
+ "total": 106.13,
+ "lines": [
+  {
+   "i": 1,
+   "sp": "sinta",
+   "text": "Kondangan jam sepuluh, motornya mogok lagi! Kamu sengaja nggak beli bensin, kan?",
+   "start": 0.4,
+   "end": 5.207,
+   "dur": 4.807,
+   "file": "vo/01-sinta.wav"
+  },
+  {
+   "i": 2,
+   "sp": "raka",
+   "text": "Sayang, bensinnya ada. Yang mogok itu dompetnya.",
+   "start": 5.427,
+   "end": 9.518,
+   "dur": 4.092,
+   "file": "vo/02-raka.wav"
+  },
+  {
+   "i": 3,
+   "sp": "sinta",
+   "text": "Aku sudah dandan, amplop sudah siap. Masa kita jalan kaki?",
+   "start": 9.738,
+   "end": 13.658,
+   "dur": 3.92,
+   "file": "vo/03-sinta.wav"
+  },
+  {
+   "i": 4,
+   "sp": "raka",
+   "text": "Jalan kaki itu sehat. Pengantinnya juga nggak lari.",
+   "start": 13.878,
+   "end": 16.544,
+   "dur": 2.666,
+   "file": "vo/04-raka.wav"
+  },
+  {
+   "i": 5,
+   "sp": "sinta",
+   "text": "Sehat apanya? Bedakku luntur sebelum sampai!",
+   "start": 16.764,
+   "end": 20.037,
+   "dur": 3.273,
+   "file": "vo/05-sinta.wav"
+  },
+  {
+   "i": 6,
+   "sp": "raka_narasi",
+   "text": "Pagi itu, motor kami bunyinya cuma cetek, cetek, lalu diam.",
+   "start": 20.257,
+   "end": 24.716,
+   "dur": 4.459,
+   "file": "vo/06-raka_narasi.wav"
+  },
+  {
+   "i": 7,
+   "sp": "sinta",
+   "text": "Bengkel bilang turun mesin delapan ratus ribu. Kita punya segitu?",
+   "start": 24.936,
+   "end": 28.445,
+   "dur": 3.509,
+   "file": "vo/07-sinta.wav"
+  },
+  {
+   "i": 8,
+   "sp": "raka",
+   "text": "Punya, Sayang. Tapi itu uang orang.",
+   "start": 28.665,
+   "end": 30.622,
+   "dur": 1.958,
+   "file": "vo/08-raka.wav"
+  },
+  {
+   "i": 9,
+   "sp": "sinta",
+   "text": "Uang orang? Kamu ngutang lagi, ya?",
+   "start": 30.842,
+   "end": 32.762,
+   "dur": 1.92,
+   "file": "vo/09-sinta.wav"
+  },
+  {
+   "i": 10,
+   "sp": "buhaji",
+   "text": "Ka, pesanan katering kondangan sudah siap. Motor Ibu pakai saja.",
+   "start": 32.982,
+   "end": 36.222,
+   "dur": 3.24,
+   "file": "vo/10-buhaji.wav"
+  },
+  {
+   "i": 11,
+   "sp": "sinta",
+   "text": "Bu Haji, Raka ini sebenarnya kerja apa di sini?",
+   "start": 36.442,
+   "end": 39.623,
+   "dur": 3.181,
+   "file": "vo/11-sinta.wav"
+  },
+  {
+   "i": 12,
+   "sp": "buhaji",
+   "text": "Antar pesanan, bersih-bersih, kadang jadi tukang dadakan.",
+   "start": 39.843,
+   "end": 43.781,
+   "dur": 3.938,
+   "file": "vo/12-buhaji.wav"
+  },
+  {
+   "i": 13,
+   "sp": "raka",
+   "text": "Bu, jangan dibocorkan semua. Nanti aku nggak misterius.",
+   "start": 44.001,
+   "end": 47.533,
+   "dur": 3.532,
+   "file": "vo/13-raka.wav"
+  },
+  {
+   "i": 14,
+   "sp": "sinta",
+   "text": "Misterius apanya? Dompetmu saja transparan!",
+   "start": 47.753,
+   "end": 51.588,
+   "dur": 3.835,
+   "file": "vo/14-sinta.wav"
+  },
+  {
+   "i": 15,
+   "sp": "raka_narasi",
+   "text": "Semalam aku bongkar motor di gang, ditemani nyamuk sekampung.",
+   "start": 51.808,
+   "end": 55.325,
+   "dur": 3.517,
+   "file": "vo/15-raka_narasi.wav"
+  },
+  {
+   "i": 16,
+   "sp": "sinta",
+   "text": "Jam dua belas malam kamu pegang kunci inggris. Mau jual motor, ya?",
+   "start": 55.545,
+   "end": 59.047,
+   "dur": 3.502,
+   "file": "vo/16-sinta.wav"
+  },
+  {
+   "i": 17,
+   "sp": "raka",
+   "text": "Bukan jual. Ini operasi kecil, pasiennya jangan panik.",
+   "start": 59.267,
+   "end": 62.768,
+   "dur": 3.501,
+   "file": "vo/17-raka.wav"
+  },
+  {
+   "i": 18,
+   "sp": "sinta",
+   "text": "Pasiennya motor, dokternya ngantuk!",
+   "start": 62.988,
+   "end": 65.53,
+   "dur": 2.543,
+   "file": "vo/18-sinta.wav"
+  },
+  {
+   "i": 19,
+   "sp": "buhaji",
+   "text": "Sinta, motornya hidup. Raka ganti busi dan bersihkan karburator sendiri.",
+   "start": 66.9,
+   "end": 71.631,
+   "dur": 4.73,
+   "file": "vo/19-buhaji.wav"
+  },
+  {
+   "i": 20,
+   "sp": "sinta",
+   "text": "Jadi bukan turun mesin delapan ratus ribu?",
+   "start": 71.851,
+   "end": 73.958,
+   "dur": 2.107,
+   "file": "vo/20-sinta.wav"
+  },
+  {
+   "i": 21,
+   "sp": "buhaji",
+   "text": "Bukan. Bengkelnya yang mau naik haji pakai uang kalian.",
+   "start": 74.178,
+   "end": 77.45,
+   "dur": 3.273,
+   "file": "vo/21-buhaji.wav"
+  },
+  {
+   "i": 22,
+   "sp": "raka",
+   "text": "Busi tiga puluh ribu, bensin dari antar katering. Kondangan aman.",
+   "start": 77.67,
+   "end": 81.27,
+   "dur": 3.6,
+   "file": "vo/22-raka.wav"
+  },
+  {
+   "i": 23,
+   "sp": "sinta",
+   "text": "Amplop kondangannya tetap seratus ribu?",
+   "start": 81.49,
+   "end": 83.219,
+   "dur": 1.729,
+   "file": "vo/23-sinta.wav"
+  },
+  {
+   "i": 24,
+   "sp": "raka",
+   "text": "Tetap. Yang dihemat biaya bengkelnya, tujuh ratus tujuh puluh ribu.",
+   "start": 83.439,
+   "end": 87.559,
+   "dur": 4.121,
+   "file": "vo/24-raka.wav"
+  },
+  {
+   "i": 25,
+   "sp": "sinta",
+   "text": "Pantes Bu Haji percaya banget sama kamu...",
+   "start": 87.779,
+   "end": 90.411,
+   "dur": 2.632,
+   "file": "vo/25-sinta.wav"
+  },
+  {
+   "i": 26,
+   "sp": "raka",
+   "text": "Sayang, bukan gitu—",
+   "start": 90.631,
+   "end": 92.344,
+   "dur": 1.713,
+   "file": "vo/26-raka.wav"
+  },
+  {
+   "i": 27,
+   "sp": "sinta",
+   "text": "Ha ha ha! Muka panikmu itu loh!",
+   "start": 92.564,
+   "end": 94.931,
+   "dur": 2.367,
+   "file": "vo/27-sinta.wav"
+  },
+  {
+   "i": 28,
+   "sp": "raka",
+   "text": "Naik, Sayang. Pengantinnya sudah menunggu amplop kita.",
+   "start": 95.901,
+   "end": 98.275,
+   "dur": 2.374,
+   "file": "vo/28-raka.wav"
+  },
+  {
+   "i": 29,
+   "sp": "sinta",
+   "text": "Pelan-pelan ya. Bedakku jangan sampai terbang.",
+   "start": 98.495,
+   "end": 101.417,
+   "dur": 2.922,
+   "file": "vo/29-sinta.wav"
+  },
+  {
+   "i": 30,
+   "sp": "raka_narasi",
+   "text": "Seratus ribu lagi masuk amplop bon. Bon terakhir itu makin dekat lunas.",
+   "start": 101.637,
+   "end": 105.53,
+   "dur": 3.893,
+   "file": "vo/30-raka_narasi.wav"
+  }
+ ],
+ "sfx": [
+  {
+   "nama": "starter_cetek",
+   "momen": "awal 0,03-0,38 dtk (4 klik cetek, sebelum dialog)",
+   "level": "di bawah dialog, tidak menutup kata"
+  },
+  {
+   "nama": "motor_hidup",
+   "momen": "jeda sebelum baris 19 reveal Bu Haji (65.75-66.90 dtk): starter lalu mesin hidup",
+   "level": "di bawah dialog"
+  },
+  {
+   "nama": "klakson",
+   "momen": "jeda sebelum baris 28 (95.15-95.90 dtk): 2x klakson pendek",
+   "level": "di bawah dialog"
+  }
+ ],
+ "atempo": 1.141,
+ "suara": {
+  "sinta": "Kore",
+  "raka": "Charon",
+  "raka_narasi": "Charon",
+  "buhaji": "Sulafat"
+ }
+}
