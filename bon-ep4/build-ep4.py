@@ -1,7 +1,9 @@
 # Episode 4 "Hujan di Dalam Kamar" — Warung Bon Terakhir
 # Adaptasi build-ep3.py. Raka hijau-putih (kaos hijau), Sinta kuning,
-# Bu Haji kerudung teal + celemek LAMA oval (kode kain Claude belum ada
-# 25 Des 18:41, dicatat laporan), 4 figuran ibu-ibu gang. Interior
+# Bu Haji kerudung teal + celemek KAIN Claude terpaten (panel persegi
+# sudut membulat + tali leher + tali pinggang pita belakang + kantong;
+# revisi 26 Des 02:03 WIB, oval lama dilarang), Raka celemek kain biru,
+# 4 figuran ibu-ibu gang. Interior
 # warteg/kontrakan paten Claude, gang + jalan raya hitam + Avanza +
 # Motor Beat latar, HP chat + amplop BON 100.000 total 350rb.
 # Objek baru sederhana bentuk asli (catat, belum kode Claude): genteng
@@ -30,6 +32,7 @@ MPV_SRC = cari('mobil_mpv_chibi.py', HERE, DUNIA_CLAUDE)
 MOTOR_SRC = cari('motor_beat_realistis.py', HERE,
                  os.path.join(HERE, '..', 'episode2'),
                  os.path.expanduser('~/workspace/motor-beat-3d'))
+KAIN_SRC = cari('warung_bon_semua_kain.py', HERE, DUNIA_CLAUDE)
 TL = json.load(open(cari('timeline.json', HERE, os.path.expanduser('~'))))
 FPS = 24; TOTAL = TL['total']; FRAMES = math.ceil(TOTAL * FPS)
 OUT = os.environ.get('EP4_OUT') or os.path.expanduser('~/ep4-out')
@@ -75,6 +78,63 @@ g = {"__name__": "claude_char"}; exec(compile(code, CHAR_SRC, "exec"), g)
 make_character, arms, talk = g["make_character"], g["arms"], g["talk"]
 key_bone, key_shape, pose_arm, mx, attach = g["key_bone"], g["key_shape"], g["pose_arm"], g["mx"], g["attach"]
 ellipsoid, cmaterial = g["ellipsoid"], g["material"]
+
+# ---------- celemek kain Claude terpaten (warung_bon_semua_kain.py) ----------
+# Kode kain Claude untuk karakter contoh 1,1 m; rig kita lokal 2,4 m
+# diskala 0,5 -> celemek diskala 2 di ruang lokal rig, selubung badan
+# mengikuti profil badan chibi_dialog (anti-tembus, tidak melayang),
+# di-skin ulang ke tulang hips/chest, goyang shape key di-loop Cycles.
+kg = {"__name__": "claude_kain"}
+exec(compile(open(KAIN_SRC).read(), KAIN_SRC, "exec"), kg)
+_PROF_BADAN = [(0.56, 0.285), (0.66, 0.295), (0.80, 0.265), (0.94, 0.245),
+               (1.04, 0.200), (1.12, 0.130), (1.18, 0.060)]  # (z, rx) lokal
+def _selubung_badan(z_natif):
+    Z = 2.0 * z_natif
+    if Z <= _PROF_BADAN[0][0]:
+        rx = 0.24
+    elif Z >= _PROF_BADAN[-1][0]:
+        rx = _PROF_BADAN[-1][1]
+    else:
+        rx = next(r0 + (r1 - r0) * (Z - z0) / (z1 - z0)
+                  for (z0, r0), (z1, r1) in zip(_PROF_BADAN, _PROF_BADAN[1:])
+                  if z0 <= Z <= z1)
+    # rx rapat untuk tali pinggang; ry dilebihkan agar panel dada tidak
+    # tenggelam di badan hasil remesh (terbukti still ronde 1)
+    return rx / 2 - 0.016, rx * 0.82 / 2 + 0.004
+def pasang_celemek_kain(ch, nama, warna, warna_saku):
+    kg["KAIN"]["celemek"].update(warna=warna, pola="polos")
+    kg["KAIN"]["saku"].update(warna=warna_saku, pola="polos")
+    dummy = kg["buat_armature"](nama + "_dummy")
+    bagian = kg["buat_celemek"](nama, dummy, None, selubung=_selubung_badan)
+    bpy.data.objects.remove(dummy, do_unlink=True)
+    rig = ch["rig"]
+    for ob in bagian:
+        for md in list(ob.modifiers):
+            if md.type == 'ARMATURE':
+                ob.modifiers.remove(md)
+        ob.vertex_groups.clear()
+        for v in ob.data.vertices:
+            v.co = (v.co.x * 2, v.co.y * 2, v.co.z * 2)
+        if ob.data.shape_keys:
+            for kb in ob.data.shape_keys.key_blocks:
+                for p in kb.data:
+                    p.co = (p.co.x * 2, p.co.y * 2, p.co.z * 2)
+            ad = ob.data.shape_keys.animation_data
+            if ad and ad.action:
+                for fc in all_fcurves(ad.action):
+                    if not any(m.type == 'CYCLES' for m in fc.modifiers):
+                        fc.modifiers.new('CYCLES')
+        for slot in ob.material_slots:
+            if slot.material and slot.material.name in (
+                    "WB_Kain_celemek", "WB_Kain_saku"):
+                slot.material.name = slot.material.name + "_" + nama
+        kg["pasang_ke_karakter"](ob, rig,
+                                 peta_tulang={"pinggang": "hips",
+                                              "dada": "chest"},
+                                 tulang=["pinggang", "dada"])
+        ob.parent = rig
+    print(f"CELEMEK KAIN {nama}: {len(bagian)} bagian terpasang", flush=True)
+    return bagian
 
 # ---------- interior paten Claude ----------
 ig = {"__name__": "claude_interior"}; exec(compile(open(INT_SRC).read(), INT_SRC, "exec"), ig)
@@ -409,8 +469,8 @@ recolor("buhaji_blus", (0.45, 0.22, 0.55)); recolor("buhaji_celana", (0.42, 0.28
 recolor("buhaji_rambut", (0.06, 0.42, 0.42)); recolor("buhaji_jepit", (0.06, 0.42, 0.42))
 drape = ellipsoid("kerudung_drape", Vector((0, 0.42, 1.42)), (0.58, 0.30, 0.62), TEAL, seg=24)
 attach(drape, buhaji["rig"], "head")
-celemek = ellipsoid("celemek_buhaji", Vector((0, -0.25, 0.78)), (0.16, 0.04, 0.22), WHITE, seg=20)
-attach(celemek, buhaji["rig"], "chest")
+celemek_buhaji = pasang_celemek_kain(buhaji, "celemek_buhaji",
+                                     "#F5F0E6", "#E3D7BE")
 for s in (-1, 1):
     bpy.ops.mesh.primitive_torus_add(major_radius=0.13, minor_radius=0.018,
                                      location=(s * 0.20, -0.52, 1.86), rotation=(math.radians(90), 0, 0))
@@ -425,11 +485,8 @@ def bake_attach(o, rig, bone):
         if md.type == 'BEVEL': o.modifiers.remove(md)
     attach(o, rig, bone)
     return o
-# celemek Raka (warteg + malam gosok genteng)
-_apron = ellipsoid('celemek_raka', Vector((0, -0.27, 0.74)), (0.30, 0.055, 0.40),
-                   mat('celemek_raka_m', (0.25, 0.45, 0.65), 0.85), seg=20)
-attach(_apron, raka["rig"], "chest")
-apron_raka = [_apron]
+# celemek kain Raka (warteg + malam gosok genteng), biru
+apron_raka = pasang_celemek_kain(raka, "celemek_raka", "#3E6FA3", "#2F5985")
 # genteng dibawa Raka + Sinta di gang (28-29): tumpukan 3 keping di dada
 kotak_bawa = []
 for ch in (raka, sinta):
