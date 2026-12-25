@@ -1,0 +1,299 @@
+{
+ "total": 118.323,
+ "lines": [
+  {
+   "i": 1,
+   "sp": "sinta",
+   "text": "Raka! Hujan di luar, kenapa di kamar kita juga hujan?! Kamu apakan gentengnya?!",
+   "start": 0.4,
+   "end": 4.207,
+   "dur": 3.807,
+   "file": "vo/01-sinta.wav"
+  },
+  {
+   "i": 2,
+   "sp": "raka",
+   "text": "Sayang... itu bukan hujan. Itu air terjun pribadi kita.",
+   "start": 4.427,
+   "end": 9.883,
+   "dur": 5.457,
+   "file": "vo/02-raka.wav"
+  },
+  {
+   "i": 3,
+   "sp": "sinta",
+   "text": "Air terjun apanya?! Ember penuh, kasur basah, baju-bajuku berenang!",
+   "start": 10.103,
+   "end": 13.042,
+   "dur": 2.939,
+   "file": "vo/03-sinta.wav"
+  },
+  {
+   "i": 4,
+   "sp": "raka",
+   "text": "Tenang. Yang basah cuma kasur. Harga diriku masih kering.",
+   "start": 13.262,
+   "end": 17.656,
+   "dur": 4.394,
+   "file": "vo/04-raka.wav"
+  },
+  {
+   "i": 5,
+   "sp": "sinta",
+   "text": "Harga dirimu nggak bisa dipakai tidur, Raka!",
+   "start": 17.876,
+   "end": 19.364,
+   "dur": 1.487,
+   "file": "vo/05-sinta.wav"
+  },
+  {
+   "i": 6,
+   "sp": "raka_narasi",
+   "text": "Malam itu... langit bocor, dompet kami ikut menetes. Pelan... tapi pasti.",
+   "start": 19.584,
+   "end": 29.639,
+   "dur": 10.056,
+   "file": "vo/06-raka_narasi.wav"
+  },
+  {
+   "i": 7,
+   "sp": "sinta",
+   "text": "Tukang bilang ganti genteng tujuh ratus lima puluh ribu. Kita punya, kan?",
+   "start": 29.859,
+   "end": 32.256,
+   "dur": 2.397,
+   "file": "vo/07-sinta.wav"
+  },
+  {
+   "i": 8,
+   "sp": "raka",
+   "text": "Punya... tapi itu uang orang, Sayang. Jangan disentuh.",
+   "start": 32.476,
+   "end": 36.413,
+   "dur": 3.937,
+   "file": "vo/08-raka.wav"
+  },
+  {
+   "i": 9,
+   "sp": "sinta",
+   "text": "Uang orang lagi?! Kamu ini bendahara kampung atau suamiku?!",
+   "start": 36.633,
+   "end": 38.745,
+   "dur": 2.112,
+   "file": "vo/09-sinta.wav"
+  },
+  {
+   "i": 10,
+   "sp": "buhaji",
+   "text": "Ka! Genteng titipanmu sudah Ibu pisahkan. Dua puluh keping, yang paling bagus!",
+   "start": 39.765,
+   "end": 43.218,
+   "dur": 3.453,
+   "file": "vo/10-buhaji.wav"
+  },
+  {
+   "i": 11,
+   "sp": "sinta",
+   "text": "Bu Haji? Jadi Raka diam-diam beli genteng?",
+   "start": 43.438,
+   "end": 45.728,
+   "dur": 2.29,
+   "file": "vo/11-sinta.wav"
+  },
+  {
+   "i": 12,
+   "sp": "buhaji",
+   "text": "Beli? Dia naik atap warteg Ibu seminggu. Panas-panasan, Ka itu!",
+   "start": 45.948,
+   "end": 49.661,
+   "dur": 3.713,
+   "file": "vo/12-buhaji.wav"
+  },
+  {
+   "i": 13,
+   "sp": "raka",
+   "text": "Bu... rahasia atap jangan dibuka semua...",
+   "start": 49.881,
+   "end": 51.884,
+   "dur": 2.003,
+   "file": "vo/13-raka.wav"
+  },
+  {
+   "i": 14,
+   "sp": "sinta",
+   "text": "Rahasia apanya? Rambutmu masih ada sarang laba-labanya!",
+   "start": 52.104,
+   "end": 54.527,
+   "dur": 2.422,
+   "file": "vo/14-sinta.wav"
+  },
+  {
+   "i": 15,
+   "sp": "raka_narasi",
+   "text": "Semalam aku bersihkan genteng satu-satu... ditemani petir dan nyamuk sekampung.",
+   "start": 54.747,
+   "end": 61.017,
+   "dur": 6.27,
+   "file": "vo/15-raka_narasi.wav"
+  },
+  {
+   "i": 16,
+   "sp": "sinta",
+   "text": "Jam dua belas malam kamu gosok genteng. Mau jual atap kita, ya?!",
+   "start": 61.237,
+   "end": 63.765,
+   "dur": 2.528,
+   "file": "vo/16-sinta.wav"
+  },
+  {
+   "i": 17,
+   "sp": "raka",
+   "text": "Bukan jual, Sayang. Ini operasi langit. Pasiennya jangan panik.",
+   "start": 63.985,
+   "end": 68.604,
+   "dur": 4.619,
+   "file": "vo/17-raka.wav"
+  },
+  {
+   "i": 18,
+   "sp": "sinta",
+   "text": "Pasiennya atap, dokternya kehujanan di dalam rumah!",
+   "start": 68.824,
+   "end": 71.405,
+   "dur": 2.581,
+   "file": "vo/18-sinta.wav"
+  },
+  {
+   "i": 19,
+   "sp": "buhaji",
+   "text": "Sinta, genteng, semen, sama pakunya lengkap. Nol rupiah, tukar tenaga Raka.",
+   "start": 71.625,
+   "end": 76.828,
+   "dur": 5.203,
+   "file": "vo/19-buhaji.wav"
+  },
+  {
+   "i": 20,
+   "sp": "sinta",
+   "text": "Jadi bukan tujuh ratus lima puluh ribu keluar?",
+   "start": 77.048,
+   "end": 79.969,
+   "dur": 2.921,
+   "file": "vo/20-sinta.wav"
+  },
+  {
+   "i": 21,
+   "sp": "buhaji",
+   "text": "Bukan. Yang keluar cuma keringat... sama debu genteng di rambutnya.",
+   "start": 80.189,
+   "end": 84.009,
+   "dur": 3.82,
+   "file": "vo/21-buhaji.wav"
+  },
+  {
+   "i": 22,
+   "sp": "raka",
+   "text": "Hemat tujuh ratus lima puluh ribu, Sayang. Kamar kita kering lagi.",
+   "start": 84.229,
+   "end": 86.971,
+   "dur": 2.742,
+   "file": "vo/22-raka.wav"
+  },
+  {
+   "i": 23,
+   "sp": "sinta",
+   "text": "Terus uang belanja yang aku kasih kemarin ke mana?",
+   "start": 87.191,
+   "end": 88.93,
+   "dur": 1.739,
+   "file": "vo/23-sinta.wav"
+  },
+  {
+   "i": 24,
+   "sp": "raka",
+   "text": "Sebagian buat ember baru. Sisanya... aman, Sayang.",
+   "start": 89.15,
+   "end": 92.21,
+   "dur": 3.061,
+   "file": "vo/24-raka.wav"
+  },
+  {
+   "i": 25,
+   "sp": "sinta",
+   "text": "Pantes Bu Haji sayang banget sama kamu...",
+   "start": 92.43,
+   "end": 95.129,
+   "dur": 2.698,
+   "file": "vo/25-sinta.wav"
+  },
+  {
+   "i": 26,
+   "sp": "raka",
+   "text": "Sayang, bukan gitu—!",
+   "start": 95.349,
+   "end": 96.147,
+   "dur": 0.798,
+   "file": "vo/26-raka.wav"
+  },
+  {
+   "i": 27,
+   "sp": "sinta",
+   "text": "Ha ha ha! Panik lagi! Muka panikmu itu loh!",
+   "start": 96.367,
+   "end": 100.06,
+   "dur": 3.694,
+   "file": "vo/27-sinta.wav"
+  },
+  {
+   "i": 28,
+   "sp": "raka",
+   "text": "Ayo, ibu-ibu sudah datang bantu angkat. Senyum paling mahalmu mana?",
+   "start": 101.18,
+   "end": 103.759,
+   "dur": 2.578,
+   "file": "vo/28-raka.wav"
+  },
+  {
+   "i": 29,
+   "sp": "sinta",
+   "text": "Pelan-pelan bawanya, gentengnya jangan sampai menangis!",
+   "start": 103.979,
+   "end": 105.971,
+   "dur": 1.993,
+   "file": "vo/29-sinta.wav"
+  },
+  {
+   "i": 30,
+   "sp": "raka_narasi",
+   "text": "Seratus ribu lagi masuk amplop bon. Total tiga ratus lima puluh ribu. Bon terakhir... makin dekat lunas.",
+   "start": 106.191,
+   "end": 117.723,
+   "dur": 11.531,
+   "file": "vo/30-raka_narasi.wav"
+  }
+ ],
+ "sfx": [
+  {
+   "nama": "hujan_bocor",
+   "momen": "baris 1-9+15-18+28-29: hujan deras, tetes ember, petir jauh sebelum baris 6",
+   "level": "di bawah dialog"
+  },
+  {
+   "nama": "genteng_beradu",
+   "momen": "jeda sebelum baris 10 Bu Haji: genteng tanah liat beradu ditumpuk",
+   "level": "di bawah dialog"
+  },
+  {
+   "nama": "ketuk_genteng",
+   "momen": "jeda sebelum baris 28: ketuk pintu + genteng diangkat ibu-ibu",
+   "level": "di bawah dialog"
+  }
+ ],
+ "atempo": 1.6,
+ "suara": {
+  "sinta": "Kore",
+  "raka": "Charon",
+  "raka_narasi": "Charon",
+  "buhaji": "Sulafat"
+ }
+}
