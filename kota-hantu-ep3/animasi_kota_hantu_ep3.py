@@ -986,15 +986,15 @@ def ambulans_shot(shot, u, t):
     ax, ay = st["pos"]
     jarak = 0.0
     if shot == 12:  # pergi sendiri ke barat di jalan hitam
-        jarak = 1.55 * u
+        jarak = 0.62 * u
         ax = 4.2 - jarak
     amb_root.location = (ax, ay, 0.03 if ay < -8.3 else 0.055)
     amb_root.rotation_euler = (0, 0, math.radians(st["rot"] - 90))
     AMB.putar_roda(jarak, pindahkan=False)
     if shot == 1:
-        fraksi = _halus((u - 1.0) / 1.8)  # pintu terbuka dari dalam
+        fraksi = _halus((u - 0.5) / 1.6)  # pintu terbuka, sirine 0,05-1,75
     elif shot == 11:
-        fraksi = 1.0 - _halus((u - 3.0) / 2.5)  # Darto menutup pintu
+        fraksi = 1.0 - _halus((u - 0.3) / 2.2)  # Darto menutup pintu (sfx u0,05)
     elif shot == 12:
         fraksi = 0.0
     else:
@@ -1072,8 +1072,8 @@ def pose_shot(shot, u):
         if u < dur * 0.55:
             G.gerak_jalan(bima, u * 1.5 + 0.42, langkah_per_detik=1.0,
                           expr="kaget")
-        elif dur * 0.58 < u < dur * 0.88:  # dialog Bima berhadapan
-            amp_b = amp_shot(2, "bima", u, dur * 0.58)
+        elif 0.40 < u < 3.69:  # dialog Bima u0,40-3,69 (timeline VO nyata)
+            amp_b = amp_shot(2, "bima", u, 0.40)
             G.gerak_bicara(bima, u, semangat=0.7, amp=amp_b)
         else:
             G.gerak_diam_hidup(bima, u + 0.4, expr="kaget")
@@ -1094,18 +1094,18 @@ def pose_shot(shot, u):
     elif shot == 4:
         tampil_karakter()
         taruh(darto, 4.35, -6.85, 82)
-        if u < dur * 0.52:  # dialog Darto berhadapan Bima
-            amp_d = amp_shot(4, "darto", u, 0.1)
+        if 0.40 < u < 6.03:  # dialog Darto u0,40-6,03
+            amp_d = amp_shot(4, "darto", u, 0.40)
             G.gerak_bicara(darto, u, semangat=0.6, amp=amp_d)
         else:
             G.gerak_diam_hidup(darto, u + 0.4, expr="kaget")
         toleh_kepala(darto, -40)
         taruh(bima, 5.65, -6.85, -82)
-        if dur * 0.57 < u < dur * 0.82:  # dialog Bima
-            amp_b = amp_shot(4, "bima", u, dur * 0.57)
+        if 6.58 < u < 7.89:  # dialog Bima u6,58-7,89
+            amp_b = amp_shot(4, "bima", u, 6.58)
             G.gerak_bicara(bima, u, semangat=0.7, amp=amp_b)
-        elif u >= dur * 0.82:
-            G.gerak_kaget(bima, u - dur * 0.82)
+        elif u >= 7.89:
+            G.gerak_kaget(bima, u - 7.89)
         else:
             G.gerak_diam_hidup(bima, u + 0.4, expr="kaget")
         toleh_kepala(bima, 40)
@@ -1157,8 +1157,8 @@ def pose_shot(shot, u):
         G.gerak_menunjuk(darto, u + 0.3, expr="kaget")
         toleh_kepala(darto, -38)
         taruh(bima, 3.25, 11.15, 38)
-        if u > dur * 0.72:  # dialog Bima
-            amp_b = amp_shot(7, "bima", u, dur * 0.72)
+        if 7.76 < u < 9.77:  # dialog Bima u7,76-9,77
+            amp_b = amp_shot(7, "bima", u, 7.76)
             G.gerak_bicara(bima, u, semangat=0.65, amp=amp_b)
         else:
             G.gerak_diam_hidup(bima, u + 0.4, expr="kaget")
@@ -1218,8 +1218,8 @@ def pose_shot(shot, u):
         las.rotation_euler = (0, 0, math.radians(158))
         lastri_pose(u, "santai", toleh=-14)
         taruh(darto, 9.2, -4.6, -158)
-        if u > dur * 0.58:  # dialog Darto: "Bima. Coret namanya."
-            amp_d = amp_shot(10, "darto", u, dur * 0.58)
+        if 2.20 < u < 4.55:  # dialog Darto u2,20-4,55: coret namanya
+            amp_d = amp_shot(10, "darto", u, 2.20)
             G.gerak_bicara(darto, u, semangat=0.65, amp=amp_d)
         else:
             G.gerak_menunjuk(darto, u + 0.3, expr="kaget")
@@ -1232,7 +1232,7 @@ def pose_shot(shot, u):
     elif shot == 11:
         tampil_karakter()
         if CORET11:  # Bima mencoret KAMAR 12, garis merah tumbuh
-            tumbuh = 0.02 + 0.98 * _halus((u - 1.0) / 1.5)
+            tumbuh = 0.02 + 0.98 * _halus((u - 2.8) / 1.5)
             CORET11.scale = (CORET11_SKALA[0] * tumbuh,
                              CORET11_SKALA[1], CORET11_SKALA[2])
         las.location = (6.55, -3.0, -0.01)
@@ -1250,7 +1250,7 @@ def pose_shot(shot, u):
         tampil_karakter()
         # lampu jalan menyala berurutan menjauh ke arah stasiun
         for i, (lx, bs) in enumerate(LAMPU_JALAN12):
-            nyala = _halus((u - 0.4 - i * 0.7) / 0.45)
+            nyala = _halus((u - 0.4 - i * 1.3) / 0.45)
             bs.inputs["Emission Strength"].default_value = \
                 0.05 + 5.95 * nyala * kedip(60 + i, t, 0.25)
             c = CAHAYA_JALAN12.get(lx)
