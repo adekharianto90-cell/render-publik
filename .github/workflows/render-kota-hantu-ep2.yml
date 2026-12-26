@@ -1,0 +1,177 @@
+name: Render Kota Hantu Episode 2
+
+# Render penuh Kota Hantu Episode 2 (Nan Daily horor) 111,69 dtk @24fps
+# (timeline VO final) = TOTAL 2681 frame, 720x1280, 8 sampel Cycles CPU (sama contoh10).
+# Paket di repo main kota-hantu-ep2/: animasi_kota_hantu_ep2.py +
+# gaya_asalmula.py + kh_ep2_slim.blend.b64 (blend ramping 0,2 MB,
+# hanya Pak Darto+Bima; set rumah sakit prosedural di script +
+# rumah_sakit_claude.py (kode Claude dipatenkan)). Chunk mp4 segmen ke release tag
+# kota-hantu-ep2-render (PNG tidak diupload, hemat kuota artifact).
+# Chunk yang sudah ada di release dilewati (resume).
+# 10 chunk x 269 frame paralel (chunk terakhir 260 frame). Audio/subtitle digabung lokal
+# sesudahnya (karaoke + teks EPISODE 2 0-3 dtk (sudah di render shot 1)).
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/render-kota-hantu-ep2.yml"
+  workflow_dispatch:
+    inputs:
+      render_penuh:
+        description: "Render penuh 2681 frame"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: render-kota-hantu-ep2
+  cancel-in-progress: false
+
+env:
+  GH_TOKEN: ${{ github.token }}
+  TAG: kota-hantu-ep2-render
+  TOTAL: "2681"
+  CHUNK: "269"
+
+jobs:
+  setup:
+    runs-on: ubuntu-24.04
+    outputs:
+      starts: ${{ steps.chunk.outputs.starts }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: main
+      - name: Validasi TOTAL + paket + buat daftar chunk
+        id: chunk
+        run: |
+          case "$TOTAL" in
+            ''|*[!0-9]*)
+              echo "TOTAL bukan angka: '$TOTAL'"; exit 1 ;;
+          esac
+          [ "$TOTAL" -eq 2681 ] || { echo "TOTAL harus 2681"; exit 1; }
+          for f in kota-hantu-ep2/animasi_kota_hantu_ep2.py \
+                   kota-hantu-ep2/gaya_asalmula.py \
+                   kota-hantu-ep2/rumah_sakit_claude.py \
+                   kota-hantu-ep2/perawat_lastri_claude.py \
+                   kota-hantu-ep2/timeline.json \
+                   kota-hantu-ep2/kh_ep2_slim.blend.b64; do
+            [ -f "$f" ] || { echo "$f belum ada di repo"; exit 1; }
+          done
+          base64 -d kota-hantu-ep2/kh_ep2_slim.blend.b64 > /tmp/kh_ep2_slim.blend
+          echo "31bcdddb01b9b600aeb8193e1ef8b72b  /tmp/kh_ep2_slim.blend" | md5sum -c -
+          starts=$(python3 -c "import json,os; t=int(os.environ['TOTAL']); c=int(os.environ['CHUNK']); print(json.dumps(list(range(0, t, c))))")
+          echo "TOTAL=$TOTAL CHUNK=$CHUNK starts=$starts"
+          echo "starts=$starts" >> "$GITHUB_OUTPUT"
+      - name: Buat release penampung bila belum ada
+        run: |
+          gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1 \
+            || gh release create "$TAG" --repo "$GITHUB_REPOSITORY" \
+                 --title "Kota Hantu Episode 2 render chunks" \
+                 --notes "Chunk render mp4 + video tanpa audio 2681 frame."
+
+  render:
+    needs: setup
+    if: github.event_name == 'workflow_dispatch' && inputs.render_penuh
+    runs-on: ubuntu-24.04
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      max-parallel: 10
+      matrix:
+        start: ${{ fromJSON(needs.setup.outputs.starts) }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: main
+      - name: Cek chunk sudah ada (resume)
+        id: cek
+        run: |
+          end=$(( ${{ matrix.start }} + CHUNK )); [ $end -gt $TOTAL ] && end=$TOTAL
+          echo "end=$end" >> "$GITHUB_OUTPUT"
+          nama=$(printf "chunk-%04d.mp4" ${{ matrix.start }})
+          echo "nama=$nama" >> "$GITHUB_OUTPUT"
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name' | grep -qx "$nama"; then
+            echo "ada=true" >> "$GITHUB_OUTPUT"; echo "$nama sudah ada, lewati"
+          else
+            echo "ada=false" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Instal ffmpeg + dependensi Blender
+        if: steps.cek.outputs.ada == 'false'
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg libgl1 libegl1 libx11-6 libxi6 libxkbcommon0 libsm6
+      - name: Unduh Blender 5.3.1 (NLUUG)
+        if: steps.cek.outputs.ada == 'false'
+        run: |
+          curl -fL --retry 3 -o /tmp/blender.tar.xz https://ftp.nluug.nl/pub/graphics/blender/release/Blender5.3/blender-5.3.1-linux-x64.tar.xz
+          tar -xJf /tmp/blender.tar.xz
+          ./blender-5.3.1-linux-x64/blender --version
+      - name: Dekode blend ramping
+        if: steps.cek.outputs.ada == 'false'
+        run: |
+          base64 -d kota-hantu-ep2/kh_ep2_slim.blend.b64 > "$RUNNER_TEMP/kh_ep2_slim.blend"
+          echo "31bcdddb01b9b600aeb8193e1ef8b72b  $RUNNER_TEMP/kh_ep2_slim.blend" | md5sum -c -
+      - name: Render chunk (restart Blender tiap 42 frame, anti OOM)
+        if: steps.cek.outputs.ada == 'false'
+        env:
+          FRAMES_OUT: ${{ runner.temp }}/frames
+          SAMPLES: "8"
+        run: |
+          mkdir -p "$RUNNER_TEMP/frames"
+          s=${{ matrix.start }}; end=${{ steps.cek.outputs.end }}
+          while [ $s -lt $end ]; do
+            e=$(( s + 42 )); [ $e -gt $end ] && e=$end
+            echo "render $s-$e"
+            ./blender-5.3.1-linux-x64/blender -b --factory-startup -noaudio \
+              "$RUNNER_TEMP/kh_ep2_slim.blend" \
+              --python kota-hantu-ep2/animasi_kota_hantu_ep2.py -- full $s $e
+            s=$e
+          done
+          n=$(ls "$RUNNER_TEMP/frames" | wc -l)
+          echo "frame terender: $n"
+          [ "$n" -eq $(( end - ${{ matrix.start }} )) ] || { echo "frame kurang"; exit 1; }
+      - name: Encode + unggah chunk ke release
+        if: steps.cek.outputs.ada == 'false'
+        run: |
+          ffmpeg -y -framerate 24 -start_number ${{ matrix.start }} \
+            -i "$RUNNER_TEMP/frames/frame_%04d.png" \
+            -frames:v $(( ${{ steps.cek.outputs.end }} - ${{ matrix.start }} )) \
+            -c:v libx264 -pix_fmt yuv420p -crf 14 -preset medium \
+            "$RUNNER_TEMP/${{ steps.cek.outputs.nama }}"
+          gh release upload "$TAG" "$RUNNER_TEMP/${{ steps.cek.outputs.nama }}" \
+            --repo "$GITHUB_REPOSITORY" --clobber
+
+  assemble:
+    needs: render
+    if: github.event_name == 'workflow_dispatch' && inputs.render_penuh
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - name: Instal ffmpeg
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+      - name: Unduh semua chunk + gabung
+        run: |
+          mkdir -p "$RUNNER_TEMP/chunks"
+          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" \
+            --pattern 'chunk-*.mp4' --dir "$RUNNER_TEMP/chunks"
+          ls "$RUNNER_TEMP/chunks"
+          [ "$(ls "$RUNNER_TEMP/chunks" | wc -l)" -eq 10 ] || { echo "chunk bukan 10"; exit 1; }
+          : > "$RUNNER_TEMP/list.txt"
+          for f in $(ls "$RUNNER_TEMP/chunks" | sort); do
+            echo "file '$RUNNER_TEMP/chunks/$f'" >> "$RUNNER_TEMP/list.txt"
+          done
+          ffmpeg -y -f concat -safe 0 -i "$RUNNER_TEMP/list.txt" -c copy \
+            "$RUNNER_TEMP/kota-hantu-ep2-video.mp4"
+          ffprobe -v error -show_entries format=duration \
+            -show_entries stream=width,height,avg_frame_rate,nb_frames \
+            -of default=noprint_wrappers=1 "$RUNNER_TEMP/kota-hantu-ep2-video.mp4"
+      - name: Unggah video gabungan ke release
+        run: |
+          gh release upload "$TAG" "$RUNNER_TEMP/kota-hantu-ep2-video.mp4" \
+            --repo "$GITHUB_REPOSITORY" --clobber
+          echo "KOTA_HANTU_EP2_GH_DONE"
