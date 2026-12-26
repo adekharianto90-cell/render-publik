@@ -19,7 +19,7 @@ on:
   workflow_dispatch:
     inputs:
       render_penuh:
-        description: "Render penuh 3400 frame"
+        description: "Render penuh 3448 frame"
         type: boolean
         default: false
 
@@ -32,8 +32,8 @@ concurrency:
 
 env:
   GH_TOKEN: ${{ github.token }}
-  TAG: bon-ep5-render-v3
-  TOTAL: "3400"
+  TAG: bon-ep5-render-v4
+  TOTAL: "3448"
   CHUNK: "100"
   SAMPLES: "8"
 
