@@ -4,7 +4,9 @@
 # 4 figuran ibu-ibu gang. Interior warteg/kontrakan paten Claude, gang
 # + jalan raya hitam + Avanza + Motor Beat latar, HP chat + amplop BON
 # 100.000 total 450rb. Props pakai ulang: kotak_snack = nasi kotak,
-# ember dapur, karung beras, meja/laci amplop. Tanpa objek baru.
+# ember dapur, meja/laci amplop. Karung beras + tepung kode Claude
+# terpaten ke-15 (karung_beras_tepung_warteg_chibi.py), menggantikan
+# karung polos buatan sendiri (render ulang perintah 26 Des 07:17).
 # Shot: 1-9 kontrakan subuh Raka pulang bau asap bawa nasi kotak,
 # 10-14 warteg subuh 100 kotak beres, 15-18 meja begadang bungkus
 # kotak jam 3, 19-27 warteg reveal nol rupiah (27 Sinta tertawa),
@@ -29,6 +31,7 @@ MOTOR_SRC = cari('motor_beat_realistis.py', HERE,
                  os.path.join(HERE, '..', 'episode2'),
                  os.path.expanduser('~/workspace/motor-beat-3d'))
 KAIN_SRC = cari('warung_bon_semua_kain.py', HERE, DUNIA_CLAUDE)
+KARUNG_SRC = cari('karung_beras_tepung_warteg_chibi.py', HERE, DUNIA_CLAUDE)
 TL = json.load(open(cari('timeline.json', HERE, os.path.expanduser('~'))))
 FPS = 24; TOTAL = TL['total']; FRAMES = math.ceil(TOTAL * FPS)
 OUT = os.environ.get('EP5_OUT') or os.path.expanduser('~/ep4-out')
@@ -240,10 +243,26 @@ def ember(name, loc, isi=True):
     bpy.ops.mesh.primitive_torus_add(major_radius=0.19,minor_radius=0.012,location=(loc[0],loc[1],loc[2]+0.30),rotation=(0,math.radians(18),0))
     g=bpy.context.object;g.name=name+'_gagang';g.data.materials.append(STEEL);grp.append(g)
     return grp
-def karung_semen(name, loc, skala=1.0):
-    grp=[box(name,loc,(0.20*skala,0.13*skala,0.30*skala),mat('karung_semen',(0.62,0.60,0.55),0.95),bevel=0.03)]
-    grp.append(text_obj(name+'_label','BERAS',(loc[0],loc[1]-0.135*skala,loc[2]+0.05),0.075*skala,DARK))
-    return grp
+# ---------- karung beras + tepung Claude terpaten ke-15 ----------
+# loc = titik dasar karung (z permukaan lantai/meja), karung duduk di
+# atasnya (probe paten z_min=0). Label menghadap kamera (-Y).
+krg = {"__name__": "claude_karung"}
+exec(compile(open(KARUNG_SRC).read(), KARUNG_SRC, "exec"), krg)
+def karung_claude(name, jenis, loc, skala=1.0, varian=None, kg=25,
+                  warna_label="merah", rotasi=0.0):
+    if jenis == 'beras':
+        induk = krg["buat_karung_beras"](
+            kg, "putih", "BERAS", varian or "tegak", loc, rotasi,
+            skala=skala, warna_label=warna_label)
+    else:
+        induk = krg["buat_karung_tepung"](
+            kg, "cokelat" if kg >= 25 else "putih", "TEPUNG\nTERIGU",
+            varian or "utuh", loc, rotasi, skala=skala,
+            warna_label=warna_label)
+    induk.name = name
+    print(f"KARUNG CLAUDE {name} {jenis} {kg}kg {varian} skala={skala}",
+          flush=True)
+    return [induk] + list(induk.children_recursive)
 
 # ---------- kontrakan subuh (shot 1-9): nasi kotak dibawa pulang ----------
 kulkas_paten = [o for o in kcoll.objects if 'kulkas' in o.name]
@@ -346,7 +365,12 @@ gang_objs = [o for o in bpy.data.objects if o not in _before_gang]
 snack_stacks = []
 for sx, n in ((-1.12, 5), (-0.72, 4), (1.12, 5), (0.72, 3)):
     snack_stacks += tumpuk_kotak('nasi_kotak_warteg', (WX + sx, -0.95, 0.0), n)
-snack_stacks += karung_semen('karung_beras_warteg', (WX - 1.52, -0.95, 0.30))
+snack_stacks += karung_claude('karung_beras_warteg', 'beras',
+                              (WX - 1.38, -0.35, 0.0), varian='terbuka',
+                              warna_label='hijau', rotasi=6)
+snack_stacks += karung_claude('karung_tepung_warteg', 'tepung',
+                              (WX + 1.38, -0.35, 0.0), varian='utuh',
+                              warna_label='biru', rotasi=-6)
 snack_stacks += ember('ember_dapur_warteg', (WX + 1.48, -0.95, 0.0), isi=False)
 
 # ---------- warteg reveal: genteng bersih + semen + paku (19-27) ----------
@@ -359,7 +383,12 @@ reveal_meja.append(box('taplak_reveal', (WX - 0.05, -0.92, 0.472), (0.97, 0.36, 
                        mat('taplak', (0.20, 0.55, 0.60), 0.9), bevel=0))
 reveal_meja += tumpuk_kotak('nasi_kotak_meja', (WX - 0.58, -0.92, 0.48), 3)
 reveal_meja += kotak_snack('nasi_kotak_satu_meja', (WX - 0.08, -0.98, 0.535))
-reveal_meja += karung_semen('karung_beras_meja', (WX + 0.66, -1.06, 0.63), skala=0.52)
+reveal_meja += karung_claude('karung_beras_meja', 'beras',
+                             (WX + 0.50, -1.13, 0.48), skala=0.62,
+                             varian='tegak', warna_label='merah', rotasi=-5)
+reveal_meja += karung_claude('karung_tepung_meja', 'tepung',
+                             (WX + 0.27, -1.13, 0.48), kg=1,
+                             varian='utuh', warna_label='merah', rotasi=5)
 reveal_meja.append(box('kotak_paku', (WX + 0.78, -0.80, 0.52), (0.11, 0.09, 0.045), WOOD))
 for k in range(5):
     reveal_meja.append(cyl('paku', (WX + 0.74 + (k % 3) * 0.045, -0.83 + (k // 3) * 0.06, 0.575),
