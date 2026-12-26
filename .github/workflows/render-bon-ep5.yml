@@ -6,10 +6,10 @@ name: Render Warung Bon Episode 5
 # dilewati (resume). Render 720x1280 Cycles CPU samples 8 + denoise
 # (Eevee still InstaBox samples 6 untuk QA; GH tanpa GPU pakai Cycles
 # pola ep2), upscale lanczos 1440x2560 saat assemble.
-# Audio dialog-mix.wav (111.98 dtk) + subtitle.ass digabung LOKAL
+# Audio dialog-mix-v3.wav (141.664 dtk) + subtitle-v3.ass digabung LOKAL
 # sesudahnya. JANGAN dispatch sebelum still disetujui + jeda GitHub.
 #
-# TOTAL 2688 frame (111.975 dtk x 24fps), 27 chunk matrix tiap 100 frame.
+# TOTAL 3400 frame (141.664 dtk x 24fps), 34 chunk matrix tiap 100 frame. VO v3 tempo per baris + kaos Qennan.
 
 on:
   push:
@@ -19,7 +19,7 @@ on:
   workflow_dispatch:
     inputs:
       render_penuh:
-        description: "Render penuh 2688 frame"
+        description: "Render penuh 3400 frame"
         type: boolean
         default: false
 
@@ -32,8 +32,8 @@ concurrency:
 
 env:
   GH_TOKEN: ${{ github.token }}
-  TAG: bon-ep5-render-v2
-  TOTAL: "2688"
+  TAG: bon-ep5-render-v3
+  TOTAL: "3400"
   CHUNK: "100"
   SAMPLES: "8"
 
