@@ -1198,12 +1198,12 @@ def pose_shot(shot, u):
         las.location = (0.45, yk + 0.05, 0.06)
         las.rotation_euler = (0, 0, math.radians(6))
         lastri_pose(u, "jalan", fase=jarak / 0.61, toleh=10)
-        taruh(darto, -1.65, yk + 0.6, 42, z=0.05)
+        taruh(darto, -1.65, yk + 0.6, 42, z=0.075)
         G.gerak_jalan(darto, u * 1.2 + 0.38, langkah_per_detik=1.0,
                       expr="kaget")
         lengan_senter(darto); toleh_kepala(darto, -28)
         senter_ikut(9, 42, t)
-        taruh(bima, 1.4, yk + 0.5, -12, z=0.05)
+        taruh(bima, 1.4, yk + 0.5, -12, z=0.075)
         G.gerak_jalan(bima, u * 1.2 + 0.42, langkah_per_detik=1.0,
                       expr="kaget")
         lengan_manifest(bima); manifest_ikut(9, bima, -12, 0.85)
