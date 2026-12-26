@@ -472,6 +472,15 @@ def recolor(mname, rgb):
             if n.type == 'BSDF_PRINCIPLED': n.inputs["Base Color"].default_value = g["lin"](tuple(int(c * 255) for c in rgb))
             if n.type == 'MIX' and len(n.inputs) > 6: n.inputs[6].default_value = g["lin"](tuple(int(c * 255) for c in rgb))
 recolor("raka_celana", (0.10, 0.10, 0.12))  # kaos hijau-putih asli dipertahankan
+
+# Teks Qennan menyatu kain baju Raka (aturan 26 Des, mulai Ep5):
+# sablon shader kode kain Claude di material kaos, bukan tempelan.
+_badan_raka = next(o for o in raka["rig"].children_recursive
+                   if o.type == "MESH" and any(
+                       s.material and s.material.name == "raka_kaos"
+                       for s in o.material_slots))
+kg["cetak_teks_kain"](bpy.data.materials["raka_kaos"], _badan_raka,
+                      teks="Qennan", warna="#FFFFFF")
 recolor("sinta_blus", (0.95, 0.72, 0.12))  # blus kuning seri
 recolor("buhaji_blus", (0.45, 0.22, 0.55)); recolor("buhaji_celana", (0.42, 0.28, 0.16))
 recolor("buhaji_rambut", (0.06, 0.42, 0.42)); recolor("buhaji_jepit", (0.06, 0.42, 0.42))

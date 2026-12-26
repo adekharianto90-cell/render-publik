@@ -1188,6 +1188,115 @@ def atur_render():
     sc.view_settings.view_transform = "Standard"
     sc.render.image_settings.file_format = "PNG"
 
+# =====================================================================
+# CETAK TEKS MENYATU KAIN (sablon shader, bukan tempelan melayang)
+# Aturan 26 Des 2026: mulai Ep5 teks "Qennan" di depan baju Raka
+# (pengguna mengganti "Karbon" menjadi "Qennan" 12:47 WIB),
+# menyatu dengan kain. Masker huruf dipatenkan di file kain ini;
+# cetakan hidup di material kaos itu sendiri dan dipetakan dari
+# koordinat rest badan, jadi mengikuti lengkung dada + deformasi
+# tulang persis seperti kainnya. Tidak ada objek/planel teks terpisah.
+# =====================================================================
+_QENNAN_W, _QENNAN_H = 384, 96
+_QENNAN_MASK_B85 = (
+    "c-"
+    "rmOJ96VN3<h9vSg_;~kYjAeqmf%}xkrkQq9dqO!3g^Uk`s%ec7>Tukr{Dpk8FRIL4dDexZB<C_SMbtWb(wT$!F$b3WrSr1^C6_BY"
+    "ZV=mrWf`@N7$uDM6V_=JC2m@MQ1~$%%#nI3z!aCoO{0RC!5o+On39ee*o)(@B!z8W0-"
+    "Qhy+9_yXT+y?&v4jS;{=Z6W&ryxK2`b&%c`DKRn7d!za0{86PGoyXW6c@ilhbLvI&Xd8Ie`t<(|zwJE*?EIzX)N?u7v;O^VvKfI2"
+    "j)|XT7-"
+    "u<e+svrHQ!4l+cUOX?vM_*#kNA(qH!d2usi=W_sAb9vnU5~JW_>shyREHN?I8e!O;?Xzwf~fG&v7mkm$HDmS<?l5l@uW#t@4Ft%i"
+    "65fk4?kY^Na)|Zr2E-"
+    "RD*x$M^;LY_d};h%FZI*2r!%kP;j_<Q?Ahw;(DVCzj5^Anyv$LXpH954Cq3_aeqXP)QG4*?iP!Z|eYtS|eZ7@5`NsRcm-"
+    "W0zx9R9HvwD8pFECLZA3YX;p5OK(r@y*T-^YG;+3)*lZvDx4)BSqh!fJf&`u#jWtxvpk{eIpEx_%z!*WCA{-fjEEhe!7N-"
+    "m!i{?V*7G*8yv=`aB!`V)LomJlPJ2Lu8u|rURv{5#w;TyWQ<OwLfI~_w)"
+)
+
+def _gambar_teks_qennan():
+    import base64 as _b64, zlib as _zlib
+    nama = "WB_Teks_Qennan_Masker"
+    img = bpy.data.images.get(nama)
+    if img is not None:
+        return img
+    mentah = _zlib.decompress(_b64.b85decode(_QENNAN_MASK_B85.encode()))
+    img = bpy.data.images.new(nama, _QENNAN_W, _QENNAN_H, alpha=True)
+    px = [0.0] * (_QENNAN_W * _QENNAN_H * 4)
+    for y in range(_QENNAN_H):
+        # baris masker atas->bawah; piksel Blender bawah->atas
+        yy = _QENNAN_H - 1 - y
+        for x in range(_QENNAN_W):
+            bit = (mentah[y * (_QENNAN_W // 8) + x // 8] >> (7 - x % 8)) & 1
+            i = (yy * _QENNAN_W + x) * 4
+            px[i:i + 4] = (1.0, 1.0, 1.0, float(bit))
+    img.pixels = px
+    img.pack()
+    return img
+
+def cetak_teks_kain(mat, badan, teks="Qennan", warna="#FFFFFF",
+                    pusat_x=0.0, pusat_z=0.98, lebar=0.44, tinggi=0.13,
+                    y_maks=-0.10):
+    """Sablon teks ke material kain badan (depan = y negatif).
+
+    badan: objek mesh kaos/badan; koordinat rest vertex disimpan
+    sebagai atribut, lalu shader memetakan masker huruf ke dada.
+    Karena cetakan bagian dari Base Color material kaos, teks
+    melengkung + bergerak bersama kain, bukan tempelan melayang.
+    """
+    if teks != "Qennan":
+        raise ValueError("Masker terpaten saat ini hanya teks Qennan")
+    if mat is None or badan is None or badan.type != "MESH":
+        raise ValueError("cetak_teks_kain butuh material + mesh badan")
+    nt = mat.node_tree
+    if any(n.label == "WB_TeksQennan_Campur" for n in nt.nodes):
+        return mat
+    me = badan.data
+    for nama, idx in (("wb_rest_x", 0), ("wb_rest_y", 1), ("wb_rest_z", 2)):
+        if me.attributes.get(nama) is None:
+            at = me.attributes.new(nama, "FLOAT", "POINT")
+            for i, v in enumerate(me.vertices):
+                at.data[i].value = v.co[idx]
+    bsdf = next(n for n in nt.nodes if n.bl_idname == "ShaderNodeBsdfPrincipled")
+    tautan = next((l for l in nt.links if l.to_node == bsdf
+                   and l.to_socket.name == "Base Color"), None)
+    sumber = None
+    if tautan is not None:
+        sumber = tautan.from_socket
+        nt.links.remove(tautan)
+
+    def attr(nama):
+        n = nt.nodes.new("ShaderNodeAttribute"); n.attribute_name = nama
+        n.label = "WB_TeksQennan_" + nama
+        return n.outputs["Fac"]
+    def math(op, a, b):
+        n = nt.nodes.new("ShaderNodeMath"); n.operation = op
+        for i, v in enumerate((a, b)):
+            if isinstance(v, (int, float)):
+                n.inputs[i].default_value = float(v)
+            else:
+                nt.links.new(v, n.inputs[i])
+        return n.outputs[0]
+    u = math("DIVIDE", math("SUBTRACT", attr("wb_rest_x"), pusat_x - lebar / 2), lebar)
+    v = math("DIVIDE", math("SUBTRACT", attr("wb_rest_z"), pusat_z - tinggi / 2), tinggi)
+    gabung = nt.nodes.new("ShaderNodeCombineXYZ")
+    nt.links.new(u, gabung.inputs["X"]); nt.links.new(v, gabung.inputs["Y"])
+    tek = nt.nodes.new("ShaderNodeTexImage")
+    tek.label = "WB_TeksQennan_Masker"; tek.image = _gambar_teks_qennan()
+    tek.interpolation = "Linear"; tek.extension = "CLIP"
+    nt.links.new(gabung.outputs["Vector"], tek.inputs["Vector"])
+    depan = math("LESS_THAN", attr("wb_rest_y"), y_maks)
+    faktor = math("MULTIPLY", tek.outputs["Alpha"], depan)
+    campur = nt.nodes.new("ShaderNodeMix"); campur.data_type = "RGBA"
+    campur.label = "WB_TeksQennan_Campur"
+    nt.links.new(faktor, campur.inputs[0])
+    if sumber is not None:
+        nt.links.new(sumber, campur.inputs[6])
+    else:
+        campur.inputs[6].default_value = bsdf.inputs["Base Color"].default_value
+    campur.inputs[7].default_value = warna_linear(warna)
+    nt.links.new(campur.outputs[2], bsdf.inputs["Base Color"])
+    print("TEKS QENNAN menyatu kain:", badan.name, mat.name, flush=True)
+    return mat
+
+
 def main():
     random.seed(SEED)
     bersihkan()
