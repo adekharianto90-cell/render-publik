@@ -1,330 +1,289 @@
 {
- "total": 141.664,
+ "total": 143.642,
  "lines": [
   {
    "i": 1,
    "sp": "sinta",
    "text": "Raka! Jam lima subuh baru pulang, bau asap, bawa nasi kotak pula?!",
    "start": 0.4,
-   "end": 4.361,
-   "dur": 3.961,
-   "file": "vo-v3/01-sinta.wav"
+   "end": 6.396,
+   "dur": 5.996,
+   "file": "vo-ep1style-trim/01-sinta.wav"
   },
   {
    "i": 2,
    "sp": "raka",
    "text": "Sayang... ini bukan nasi kotak biasa. Ini medali perang subuh.",
-   "start": 4.521,
-   "end": 9.333,
-   "dur": 4.812,
-   "file": "vo-v3/02-raka.wav"
+   "start": 6.616,
+   "end": 11.286,
+   "dur": 4.671,
+   "file": "vo-ep1style-trim/02-raka.wav"
   },
   {
    "i": 3,
    "sp": "sinta",
    "text": "Medali apanya?! Rambutmu bau bawang, bajumu bau sambal, matamu merah!",
-   "start": 9.493,
-   "end": 14.623,
-   "dur": 5.13,
-   "file": "vo-v3/03-sinta.wav"
+   "start": 11.506,
+   "end": 17.509,
+   "dur": 6.002,
+   "file": "vo-ep1style-trim/03-sinta.wav"
   },
   {
    "i": 4,
    "sp": "raka",
    "text": "Tenang. Yang merah cuma mata. Harga diriku masih... menguap.",
-   "start": 14.783,
-   "end": 18.883,
-   "dur": 4.1,
-   "file": "vo-v3/04-raka.wav"
+   "start": 17.729,
+   "end": 23.913,
+   "dur": 6.185,
+   "file": "vo-ep1style-trim/04-raka.wav"
   },
   {
    "i": 5,
    "sp": "sinta",
    "text": "Harga dirimu nggak bisa dimakan pakai nasi, Raka!",
-   "start": 19.043,
-   "end": 21.303,
-   "dur": 2.26,
-   "file": "vo-v3/05-sinta.wav"
+   "start": 24.133,
+   "end": 27.142,
+   "dur": 3.009,
+   "file": "vo-ep1style-trim/05-sinta.wav"
   },
   {
    "i": 6,
    "sp": "raka_narasi",
    "text": "Subuh itu... seratus nasi kotak menunggu, kompor warteg menyerah. Pelan... tapi pasti.",
-   "start": 21.463,
-   "end": 30.215,
-   "dur": 8.752,
-   "file": "vo-v3/06-raka_narasi.wav"
+   "start": 27.362,
+   "end": 35.407,
+   "dur": 8.045,
+   "file": "vo-ep1style-trim/06-raka_narasi.wav"
   },
   {
    "i": 7,
    "sp": "sinta",
    "text": "Sewa dapur sama teknisi kompor enam ratus ribu. Kamu bayar pakai apa?!",
-   "start": 30.375,
-   "end": 33.15,
-   "dur": 2.775,
-   "file": "vo-v3/07-sinta.wav"
+   "start": 35.627,
+   "end": 40.229,
+   "dur": 4.602,
+   "file": "vo-ep1style-trim/07-sinta.wav"
   },
   {
    "i": 8,
    "sp": "raka",
    "text": "Bukan pakai uang, Sayang. Itu uang orang. Jangan disentuh.",
-   "start": 33.31,
-   "end": 37.624,
-   "dur": 4.314,
-   "file": "vo-v3/08-raka.wav"
+   "start": 40.449,
+   "end": 45.201,
+   "dur": 4.752,
+   "file": "vo-ep1style-trim/08-raka.wav"
   },
   {
    "i": 9,
    "sp": "sinta",
    "text": "Uang orang lagi?! Kamu ini bendahara pengajian atau suamiku?!",
-   "start": 37.784,
-   "end": 40.956,
-   "dur": 3.172,
-   "file": "vo-v3/09-sinta.wav"
+   "start": 45.421,
+   "end": 49.381,
+   "dur": 3.961,
+   "file": "vo-ep1style-trim/09-sinta.wav"
   },
   {
    "i": 10,
    "sp": "buhaji",
    "text": "Ka! Seratus nasi kotak pengajiannya beres! Tinggal diantar jam lima ini!",
-   "start": 41.666,
-   "end": 46.167,
-   "dur": 4.501,
-   "file": "vo-v3/10-buhaji.wav"
+   "start": 49.601,
+   "end": 54.556,
+   "dur": 4.955,
+   "file": "vo-ep1style-trim/10-buhaji.wav"
   },
   {
    "i": 11,
    "sp": "sinta",
    "text": "Bu Haji? Jadi semalam Raka di warteg Ibu?",
-   "start": 46.327,
-   "end": 49.099,
-   "dur": 2.772,
-   "file": "vo-v3/11-sinta.wav"
+   "start": 54.776,
+   "end": 58.273,
+   "dur": 3.497,
+   "file": "vo-ep1style-trim/11-sinta.wav"
   },
   {
    "i": 12,
    "sp": "buhaji",
    "text": "Jam tiga kompor Ibu mati, gas habis. Raka datang bawa tabung cadangan!",
-   "start": 49.259,
-   "end": 54.157,
-   "dur": 4.898,
-   "file": "vo-v3/12-buhaji.wav"
+   "start": 58.493,
+   "end": 63.704,
+   "dur": 5.211,
+   "file": "vo-ep1style-trim/12-buhaji.wav"
   },
   {
    "i": 13,
    "sp": "raka",
    "text": "Bu... rahasia subuh jangan dibuka semua...",
-   "start": 54.317,
-   "end": 56.719,
-   "dur": 2.402,
-   "file": "vo-v3/13-raka.wav"
+   "start": 63.924,
+   "end": 67.098,
+   "dur": 3.174,
+   "file": "vo-ep1style-trim/13-raka.wav"
   },
   {
    "i": 14,
    "sp": "sinta",
    "text": "Rahasia apanya? Celemekmu masih nempel di pinggang!",
-   "start": 56.879,
-   "end": 59.94,
-   "dur": 3.062,
-   "file": "vo-v3/14-sinta.wav"
+   "start": 67.318,
+   "end": 71.377,
+   "dur": 4.059,
+   "file": "vo-ep1style-trim/14-sinta.wav"
   },
   {
    "i": 15,
    "sp": "raka_narasi",
    "text": "Semalam aku masak, bungkus seratus kotak... ditemani ayam dan azan subuh.",
-   "start": 60.1,
-   "end": 68.655,
-   "dur": 8.554,
-   "file": "vo-v3/15-raka_narasi.wav"
+   "start": 71.597,
+   "end": 77.209,
+   "dur": 5.613,
+   "file": "vo-ep1style-trim/15-raka_narasi.wav"
   },
   {
    "i": 16,
    "sp": "sinta",
    "text": "Jam tiga malam kamu aduk nasi. Buat pengajian siapa, hayo?",
-   "start": 68.815,
-   "end": 73.055,
-   "dur": 4.24,
-   "file": "vo-v3/16-sinta.wav"
+   "start": 77.429,
+   "end": 81.938,
+   "dur": 4.508,
+   "file": "vo-ep1style-trim/16-sinta.wav"
   },
   {
    "i": 17,
    "sp": "raka",
    "text": "Buat Bu Haji, Sayang. Pasiennya jangan panik.",
-   "start": 73.215,
-   "end": 77.401,
-   "dur": 4.186,
-   "file": "vo-v3/17-raka.wav"
+   "start": 82.158,
+   "end": 85.704,
+   "dur": 3.547,
+   "file": "vo-ep1style-trim/17-raka.wav"
   },
   {
    "i": 18,
    "sp": "sinta",
    "text": "Pasiennya kompor, dokternya bau asap sampai rumah!",
-   "start": 77.561,
-   "end": 79.913,
-   "dur": 2.352,
-   "file": "vo-v3/18-sinta.wav"
+   "start": 85.924,
+   "end": 89.937,
+   "dur": 4.013,
+   "file": "vo-ep1style-trim/18-sinta.wav"
   },
   {
    "i": 19,
    "sp": "buhaji",
    "text": "Sinta, nasi, ayam, sambal, kerupuknya lengkap. Nol rupiah, tukar tenaga Raka.",
-   "start": 80.073,
-   "end": 87.028,
-   "dur": 6.955,
-   "file": "vo-v3/19-buhaji.wav"
+   "start": 90.157,
+   "end": 98.208,
+   "dur": 8.05,
+   "file": "vo-ep1style-trim/19-buhaji.wav"
   },
   {
    "i": 20,
    "sp": "sinta",
    "text": "Jadi bukan enam ratus ribu keluar buat dapur sama teknisi?",
-   "start": 87.188,
-   "end": 91.263,
-   "dur": 4.075,
-   "file": "vo-v3/20-sinta.wav"
+   "start": 98.428,
+   "end": 102.081,
+   "dur": 3.654,
+   "file": "vo-ep1style-trim/20-sinta.wav"
   },
   {
    "i": 21,
    "sp": "buhaji",
    "text": "Bukan. Yang keluar cuma keringat... sama sambal di celemeknya.",
-   "start": 91.423,
-   "end": 97.396,
-   "dur": 5.972,
-   "file": "vo-v3/21-buhaji.wav"
+   "start": 102.301,
+   "end": 106.571,
+   "dur": 4.27,
+   "file": "vo-ep1style-trim/21-buhaji.wav"
   },
   {
    "i": 22,
    "sp": "raka",
    "text": "Hemat enam ratus ribu, Sayang. Pengajiannya tetap kenyang.",
-   "start": 97.556,
-   "end": 101.38,
-   "dur": 3.825,
-   "file": "vo-v3/22-raka.wav"
+   "start": 106.791,
+   "end": 110.822,
+   "dur": 4.031,
+   "file": "vo-ep1style-trim/22-raka.wav"
   },
   {
    "i": 23,
    "sp": "sinta",
    "text": "Terus uang belanja yang aku kasih kemarin ke mana?",
-   "start": 101.54,
-   "end": 103.608,
-   "dur": 2.068,
-   "file": "vo-v3/23-sinta.wav"
+   "start": 111.042,
+   "end": 113.413,
+   "dur": 2.371,
+   "file": "vo-ep1style-trim/23-sinta.wav"
   },
   {
    "i": 24,
    "sp": "raka",
    "text": "Sebagian buat kerupuk cadangan. Sisanya... aman, Sayang.",
-   "start": 103.768,
-   "end": 109.447,
-   "dur": 5.679,
-   "file": "vo-v3/24-raka.wav"
+   "start": 113.633,
+   "end": 118.019,
+   "dur": 4.386,
+   "file": "vo-ep1style-trim/24-raka.wav"
   },
   {
    "i": 25,
    "sp": "sinta",
    "text": "Pantes Bu Haji manggil kamu Ka... manja banget...",
-   "start": 109.607,
-   "end": 113.873,
-   "dur": 4.266,
-   "file": "vo-v3/25-sinta.wav"
+   "start": 118.239,
+   "end": 121.602,
+   "dur": 3.363,
+   "file": "vo-ep1style-trim/25-sinta.wav"
   },
   {
    "i": 26,
    "sp": "raka",
    "text": "Sayang, bukan gitu—!",
-   "start": 114.033,
-   "end": 115.017,
-   "dur": 0.984,
-   "file": "vo-v3/26-raka.wav"
+   "start": 121.822,
+   "end": 123.556,
+   "dur": 1.734,
+   "file": "vo-ep1style-trim/26-raka.wav"
   },
   {
    "i": 27,
    "sp": "sinta",
    "text": "Ha ha ha! Panik lagi! Bau asapnya ikut panik!",
-   "start": 115.177,
-   "end": 120.822,
-   "dur": 5.645,
-   "file": "vo-v3/27-sinta.wav"
+   "start": 123.776,
+   "end": 127.254,
+   "dur": 3.478,
+   "file": "vo-ep1style-trim/27-sinta.wav"
   },
   {
    "i": 28,
    "sp": "raka",
    "text": "Ayo, nasi kotaknya diantar sekarang. Senyum paling mahalmu mana?",
-   "start": 121.632,
-   "end": 124.982,
-   "dur": 3.349,
-   "file": "vo-v3/28-raka.wav"
+   "start": 127.474,
+   "end": 131.663,
+   "dur": 4.189,
+   "file": "vo-ep1style-trim/28-raka.wav"
   },
   {
    "i": 29,
    "sp": "sinta",
    "text": "Pelan-pelan bawanya, sambalnya jangan sampai loncat keluar!",
-   "start": 125.142,
-   "end": 128.468,
-   "dur": 3.326,
-   "file": "vo-v3/29-sinta.wav"
+   "start": 131.883,
+   "end": 135.229,
+   "dur": 3.347,
+   "file": "vo-ep1style-trim/29-sinta.wav"
   },
   {
    "i": 30,
    "sp": "raka_narasi",
    "text": "Seratus ribu lagi masuk amplop bon. Total empat ratus lima puluh ribu. Bon terakhir... makin dekat lunas.",
-   "start": 128.628,
-   "end": 141.064,
-   "dur": 12.436,
-   "file": "vo-v3/30-raka_narasi.wav"
+   "start": 135.449,
+   "end": 143.042,
+   "dur": 7.593,
+   "file": "vo-ep1style-trim/30-raka_narasi.wav"
   }
  ],
  "sfx": [
   {
    "nama": "ayam_subuh",
-   "momen": "sebelum baris 1 + sebelum baris 15: ayam berkokok subuh",
-   "level": "di bawah dialog"
-  },
-  {
-   "nama": "desis_kompor",
-   "momen": "baris 15-18 dapur begadang: desis gas kompor + aduk wajan",
-   "level": "di bawah dialog"
-  },
-  {
-   "nama": "kotak_beradu",
-   "momen": "jeda sebelum baris 10 dan 28: nasi kotak ditumpuk/diantar",
-   "level": "di bawah dialog"
+   "momen": "awal pelan",
+   "level": "rendah di bawah dialog"
   }
- ],
- "atempo_per_baris": [
-  1.08,
-  1.12,
-  1.1,
-  1.1,
-  1.08,
-  0.94,
-  1.1,
-  1.05,
-  1.1,
-  1.08,
-  1.05,
-  1.08,
-  1.15,
-  1.08,
-  0.94,
-  1.08,
-  1.1,
-  1.1,
-  0.96,
-  1.05,
-  1.05,
-  1.05,
-  1.1,
-  1.05,
-  1.05,
-  1.18,
-  1.0,
-  1.08,
-  1.05,
-  0.92
  ],
  "suara": {
   "sinta": "Kore",
   "raka": "Charon",
   "raka_narasi": "Charon",
   "buhaji": "Sulafat"
- }
+ },
+ "gaya": "Ep1 style kosong tanpa atempo"
 }
