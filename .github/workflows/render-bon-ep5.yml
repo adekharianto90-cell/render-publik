@@ -32,7 +32,7 @@ concurrency:
 
 env:
   GH_TOKEN: ${{ github.token }}
-  TAG: bon-ep5-render
+  TAG: bon-ep5-render-v2
   TOTAL: "2688"
   CHUNK: "100"
   SAMPLES: "8"
