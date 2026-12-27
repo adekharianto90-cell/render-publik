@@ -1,0 +1,284 @@
+{
+ "total": 158.262,
+ "frames24": 3798,
+ "lines": [
+  {
+   "i": 1,
+   "sp": "narator",
+   "text": "Sore berikutnya, Sinta datang lebih lambat dari biasanya, matanya bengkak.",
+   "start": 0.4,
+   "end": 6.121,
+   "dur": 5.721,
+   "file": "vo-trim/01-narator.wav"
+  },
+  {
+   "i": 2,
+   "sp": "raka",
+   "text": "Mbak, hari ini telat. Habis dari mana? Wajahnya capek sekali.",
+   "start": 6.341,
+   "end": 11.151,
+   "dur": 4.81,
+   "file": "vo-trim/02-raka.wav"
+  },
+  {
+   "i": 3,
+   "sp": "sinta",
+   "text": "Dari apotek di ujung jalan, Mas. Antre obat Ibu lama sekali.",
+   "start": 11.371,
+   "end": 16.057,
+   "dur": 4.687,
+   "file": "vo-trim/03-sinta.wav"
+  },
+  {
+   "i": 4,
+   "sp": "raka",
+   "text": "Obat Ibu? Jadi bungkus nasi itu selama ini buat ibu Mbak?",
+   "start": 16.277,
+   "end": 20.294,
+   "dur": 4.017,
+   "file": "vo-trim/04-raka.wav"
+  },
+  {
+   "i": 5,
+   "sp": "sinta",
+   "text": "Iya, Mas. Ibu sakit sudah tiga bulan, nggak bisa bangun dari tempat tidur.",
+   "start": 20.514,
+   "end": 26.034,
+   "dur": 5.52,
+   "file": "vo-trim/05-sinta.wav"
+  },
+  {
+   "i": 6,
+   "sp": "raka",
+   "text": "Kenapa Mbak nggak pernah cerita? Saya kira buat teman kos.",
+   "start": 26.254,
+   "end": 29.908,
+   "dur": 3.654,
+   "file": "vo-trim/06-raka.wav"
+  },
+  {
+   "i": 7,
+   "sp": "sinta",
+   "text": "Saya malu, Mas. Saya juga sudah tiga bulan menganggur, belum dapat kerja lagi.",
+   "start": 30.128,
+   "end": 35.723,
+   "dur": 5.595,
+   "file": "vo-trim/07-sinta.wav"
+  },
+  {
+   "i": 8,
+   "sp": "raka",
+   "text": "Terus obat Ibu dibayar pakai apa, Mbak?",
+   "start": 35.943,
+   "end": 38.265,
+   "dur": 2.322,
+   "file": "vo-trim/08-raka.wav"
+  },
+  {
+   "i": 9,
+   "sp": "sinta",
+   "text": "Tabungan terakhir, Mas. Tadi di apotek uang saya kurang, obatnya cuma dapat separuh.",
+   "start": 38.485,
+   "end": 45.733,
+   "dur": 7.248,
+   "file": "vo-trim/09-sinta.wav"
+  },
+  {
+   "i": 10,
+   "sp": "narator",
+   "text": "Malam itu aku baru tahu, nasi telur separuh itu separuh hidupnya.",
+   "start": 45.953,
+   "end": 51.338,
+   "dur": 5.385,
+   "file": "vo-trim/10-narator.wav"
+  },
+  {
+   "i": 11,
+   "sp": "sinta",
+   "text": "Mas jangan kasihan sama saya. Saya tetap bayar seperti biasa.",
+   "start": 51.558,
+   "end": 57.299,
+   "dur": 5.741,
+   "file": "vo-trim/11-sinta.wav"
+  },
+  {
+   "i": 12,
+   "sp": "raka",
+   "text": "Mulai besok, bungkus buat Ibu nggak usah dibayar, Mbak.",
+   "start": 57.519,
+   "end": 60.482,
+   "dur": 2.962,
+   "file": "vo-trim/12-raka.wav"
+  },
+  {
+   "i": 13,
+   "sp": "sinta",
+   "text": "Jangan, Mas. Warung Mas juga lagi sepi, saya tahu.",
+   "start": 60.702,
+   "end": 65.076,
+   "dur": 4.375,
+   "file": "vo-trim/13-sinta.wav"
+  },
+  {
+   "i": 14,
+   "sp": "raka",
+   "text": "Warung ini memang lagi utang, Mbak. Beras dan gas belum saya bayar dua bulan.",
+   "start": 65.296,
+   "end": 70.364,
+   "dur": 5.068,
+   "file": "vo-trim/14-raka.wav"
+  },
+  {
+   "i": 15,
+   "sp": "sinta",
+   "text": "Utang ke siapa, Mas? Kok bisa sampai dua bulan?",
+   "start": 70.584,
+   "end": 74.171,
+   "dur": 3.587,
+   "file": "vo-trim/15-sinta.wav"
+  },
+  {
+   "i": 16,
+   "sp": "raka",
+   "text": "Ke pemasok langganan Ibu dulu. Ayah saya di kampung juga lagi sakit.",
+   "start": 74.391,
+   "end": 78.882,
+   "dur": 4.491,
+   "file": "vo-trim/16-raka.wav"
+  },
+  {
+   "i": 17,
+   "sp": "sinta",
+   "text": "Mas kirim uang ke ayah, tapi warungnya sendiri kekurangan?",
+   "start": 79.102,
+   "end": 84.234,
+   "dur": 5.131,
+   "file": "vo-trim/17-sinta.wav"
+  },
+  {
+   "i": 18,
+   "sp": "raka",
+   "text": "Iya, Mbak. Kadang saya bingung, yang didahulukan yang mana.",
+   "start": 84.454,
+   "end": 89.16,
+   "dur": 4.706,
+   "file": "vo-trim/18-raka.wav"
+  },
+  {
+   "i": 19,
+   "sp": "narator",
+   "text": "Kami sama-sama diam. Dua orang capek, duduk di warung yang hampir tutup.",
+   "start": 89.38,
+   "end": 95.514,
+   "dur": 6.134,
+   "file": "vo-trim/19-narator.wav"
+  },
+  {
+   "i": 20,
+   "sp": "sinta",
+   "text": "Kita ini sama ya, Mas. Sama-sama jagain orang tua, sama-sama hampir menyerah.",
+   "start": 95.734,
+   "end": 101.656,
+   "dur": 5.922,
+   "file": "vo-trim/20-sinta.wav"
+  },
+  {
+   "i": 21,
+   "sp": "penagih",
+   "text": "Raka! Utang beras sama gas sudah dua bulan. Kapan dibayar?",
+   "start": 101.876,
+   "end": 106.328,
+   "dur": 4.451,
+   "file": "vo-trim/21-penagih.wav"
+  },
+  {
+   "i": 22,
+   "sp": "raka",
+   "text": "Pak Haji, kasih saya waktu seminggu lagi. Warung lagi sepi sekali.",
+   "start": 106.548,
+   "end": 111.134,
+   "dur": 4.586,
+   "file": "vo-trim/22-raka.wav"
+  },
+  {
+   "i": 23,
+   "sp": "penagih",
+   "text": "Seminggu terus! Besok saya datang lagi, etalase ini saya angkut.",
+   "start": 111.354,
+   "end": 116.211,
+   "dur": 4.857,
+   "file": "vo-trim/23-penagih.wav"
+  },
+  {
+   "i": 24,
+   "sp": "sinta",
+   "text": "Pak, jangan begitu. Mas Raka bukan orang yang lari dari utang.",
+   "start": 116.431,
+   "end": 121.396,
+   "dur": 4.965,
+   "file": "vo-trim/24-sinta.wav"
+  },
+  {
+   "i": 25,
+   "sp": "penagih",
+   "text": "Mbak ini siapa? Pelanggan kok ikut campur urusan utang?",
+   "start": 121.616,
+   "end": 125.197,
+   "dur": 3.582,
+   "file": "vo-trim/25-penagih.wav"
+  },
+  {
+   "i": 26,
+   "sp": "sinta",
+   "text": "Saya pelanggan tetap di sini, Pak. Warung ini masih punya harapan.",
+   "start": 125.417,
+   "end": 131.375,
+   "dur": 5.958,
+   "file": "vo-trim/26-sinta.wav"
+  },
+  {
+   "i": 27,
+   "sp": "raka",
+   "text": "Mbak, sudah. Ini urusan saya, jangan Mbak yang kena marah.",
+   "start": 131.595,
+   "end": 135.768,
+   "dur": 4.173,
+   "file": "vo-trim/27-raka.wav"
+  },
+  {
+   "i": 28,
+   "sp": "penagih",
+   "text": "Seminggu, Raka. Lewat dari itu, warung ini saya tutup paksa.",
+   "start": 135.988,
+   "end": 142.589,
+   "dur": 6.601,
+   "file": "vo-trim/28-penagih.wav"
+  },
+  {
+   "i": 29,
+   "sp": "narator",
+   "text": "Penagih itu pergi. Sinta menatapku, dan untuk pertama kalinya, dia yang menguatkanku.",
+   "start": 142.809,
+   "end": 151.532,
+   "dur": 8.723,
+   "file": "vo-trim/29-narator.wav"
+  },
+  {
+   "i": 30,
+   "sp": "sinta",
+   "text": "Mas jangan menyerah ya. Ibu saya masih butuh nasi telur dari warung ini.",
+   "start": 151.752,
+   "end": 157.662,
+   "dur": 5.91,
+   "file": "vo-trim/30-sinta.wav"
+  }
+ ],
+ "sfx": [],
+ "suara": {
+  "narator": "Fenrir",
+  "raka": "Zubenelgenubi",
+  "sinta": "Kore",
+  "penagih": "Charon"
+ },
+ "gaya": "narator Fenrir BEDA Raka Zubenelgenubi, Sinta Kore, penagih Charon, natural tempo sedang, GAP 0.22, tanpa atempo"
+}
