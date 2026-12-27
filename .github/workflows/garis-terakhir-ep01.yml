@@ -3,6 +3,16 @@ name: garis-terakhir-ep01
 # Eevee TAA4, 18 chunk paralel. Dispatch manual saja.
 on:
   workflow_dispatch:
+    inputs:
+      chunks:
+        description: "Daftar chunk JSON, mis. [0,7,8,16,17]"
+        required: false
+        default: "[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17]"
+      assemble:
+        description: "Jalankan assemble sesudah chunk"
+        required: false
+        type: boolean
+        default: true
 
 env:
   BLENDER_VER: "4.5.17"
@@ -15,7 +25,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        chunk: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17]
+        chunk: ${{ fromJSON(inputs.chunks) }}
     steps:
       - uses: actions/checkout@v4
       - name: Install ffmpeg + dependensi Blender headless
@@ -36,6 +46,7 @@ jobs:
           retention-days: 3
 
   assemble:
+    if: ${{ inputs.assemble }}
     needs: chunk
     runs-on: ubuntu-24.04
     timeout-minutes: 30
