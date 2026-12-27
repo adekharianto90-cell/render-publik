@@ -1,0 +1,510 @@
+{
+ "total": 179.999,
+ "lines": [
+  {
+   "i": 1,
+   "sp": "sinta",
+   "text": "Berhenti, Qen! Kenapa sopir mobil itu membukakan pintu untukmu?",
+   "start": 0.4,
+   "end": 3.539,
+   "dur": 3.139,
+   "file": "vo/01-sinta.wav"
+  },
+  {
+   "i": 2,
+   "sp": "sopir",
+   "text": "Silakan, Bos. Kursi belakang sudah saya bersihkan.",
+   "start": 3.759,
+   "end": 6.179,
+   "dur": 2.42,
+   "file": "vo/02-sopir.wav"
+  },
+  {
+   "i": 3,
+   "sp": "qennan",
+   "text": "Sayang, jangan menatapku seperti penjahat sinetron.",
+   "start": 6.399,
+   "end": 9.737,
+   "dur": 3.337,
+   "file": "vo/03-qennan.wav"
+  },
+  {
+   "i": 4,
+   "sp": "sinta",
+   "text": "Qen, kamu anak orang kaya yang menyamar, ya? Menguji cinta istri?",
+   "start": 9.957,
+   "end": 13.841,
+   "dur": 3.884,
+   "file": "vo/04-sinta.wav"
+  },
+  {
+   "i": 5,
+   "sp": "narator",
+   "text": "Pagi itu, rahasia Qennan seolah terbongkar di tengah pasar.",
+   "start": 14.783,
+   "end": 18.399,
+   "dur": 3.616,
+   "file": "vo/05-narator.wav"
+  },
+  {
+   "i": 6,
+   "sp": "sinta",
+   "text": "Jawab jujur, Qen. Keluarga besarmu punya perusahaan apa?",
+   "start": 18.619,
+   "end": 21.468,
+   "dur": 2.849,
+   "file": "vo/06-sinta.wav"
+  },
+  {
+   "i": 7,
+   "sp": "qennan",
+   "text": "Perusahaan… angkat galon dan antar nasi kotak.",
+   "start": 21.688,
+   "end": 24.82,
+   "dur": 3.132,
+   "file": "vo/07-qennan.wav"
+  },
+  {
+   "i": 8,
+   "sp": "sopir",
+   "text": "Bos memang rendah hati. Semalam beliau menyelamatkan saya.",
+   "start": 25.04,
+   "end": 28.204,
+   "dur": 3.163,
+   "file": "vo/08-sopir.wav"
+  },
+  {
+   "i": 9,
+   "sp": "sinta",
+   "text": "Menyelamatkan? Dari penculikan? Musuh bisnis?",
+   "start": 28.424,
+   "end": 31.567,
+   "dur": 3.143,
+   "file": "vo/09-sinta.wav"
+  },
+  {
+   "i": 10,
+   "sp": "sopir",
+   "text": "Dari ban kempes, Bu. Jam dua pagi, di jalan sepi.",
+   "start": 31.787,
+   "end": 35.164,
+   "dur": 3.377,
+   "file": "vo/10-sopir.wav"
+  },
+  {
+   "i": 11,
+   "sp": "qennan",
+   "text": "Aku cuma meminjamkan pompa motor dan menemani mengganti ban.",
+   "start": 35.384,
+   "end": 38.885,
+   "dur": 3.5,
+   "file": "vo/11-qennan.wav"
+  },
+  {
+   "i": 12,
+   "sp": "sinta",
+   "text": "Lalu kenapa kursinya dibersihkan khusus untukmu?",
+   "start": 39.105,
+   "end": 41.506,
+   "dur": 2.402,
+   "file": "vo/12-sinta.wav"
+  },
+  {
+   "i": 13,
+   "sp": "sopir",
+   "text": "Karena Bos mau duduk di belakang sambil memegang karung beras.",
+   "start": 41.726,
+   "end": 45.376,
+   "dur": 3.65,
+   "file": "vo/13-sopir.wav"
+  },
+  {
+   "i": 14,
+   "sp": "buhaji",
+   "text": "Qen, beras warteg jangan sampai jatuh. Itu titipan pelanggan.",
+   "start": 45.596,
+   "end": 49.438,
+   "dur": 3.842,
+   "file": "vo/14-buhaji.wav"
+  },
+  {
+   "i": 15,
+   "sp": "sinta",
+   "text": "Bu Haji juga memanggil Qen. Semua orang tahu, cuma aku tidak?",
+   "start": 49.658,
+   "end": 53.631,
+   "dur": 3.973,
+   "file": "vo/15-sinta.wav"
+  },
+  {
+   "i": 16,
+   "sp": "buhaji",
+   "text": "Qen itu Qennan, Nak. Bukan kepala keluarga konglomerat.",
+   "start": 53.851,
+   "end": 57.196,
+   "dur": 3.345,
+   "file": "vo/16-buhaji.wav"
+  },
+  {
+   "i": 17,
+   "sp": "qennan",
+   "text": "Dengar? Penyamaranku gagal sebelum dimulai.",
+   "start": 57.416,
+   "end": 59.957,
+   "dur": 2.54,
+   "file": "vo/17-qennan.wav"
+  },
+  {
+   "i": 18,
+   "sp": "sinta",
+   "text": "Belum. Kita naik mobilnya. Aku mau lihat rumah besarmu.",
+   "start": 61.622,
+   "end": 65.441,
+   "dur": 3.82,
+   "file": "vo/18-sinta.wav"
+  },
+  {
+   "i": 19,
+   "sp": "narator",
+   "text": "Sinta masuk Avanza seperti istri pewaris memeriksa istana.",
+   "start": 65.661,
+   "end": 69.889,
+   "dur": 4.227,
+   "file": "vo/19-narator.wav"
+  },
+  {
+   "i": 20,
+   "sp": "sinta",
+   "text": "Kenapa ada nota bensin dan sandal jepit di sini?",
+   "start": 73.411,
+   "end": 76.145,
+   "dur": 2.735,
+   "file": "vo/20-sinta.wav"
+  },
+  {
+   "i": 21,
+   "sp": "sopir",
+   "text": "Mobil ini punya majikan saya. Saya hanya sopirnya, Bu.",
+   "start": 76.365,
+   "end": 80.043,
+   "dur": 3.678,
+   "file": "vo/21-sopir.wav"
+  },
+  {
+   "i": 22,
+   "sp": "sinta",
+   "text": "Majikannya Qennan?",
+   "start": 80.263,
+   "end": 81.348,
+   "dur": 1.085,
+   "file": "vo/22-sinta.wav"
+  },
+  {
+   "i": 23,
+   "sp": "sopir",
+   "text": "Bukan. Majikan saya sedang rapat direksi di kota.",
+   "start": 81.568,
+   "end": 84.691,
+   "dur": 3.123,
+   "file": "vo/23-sopir.wav"
+  },
+  {
+   "i": 24,
+   "sp": "qennan",
+   "text": "Nah, direksinya orang lain. Aku penumpang karung.",
+   "start": 84.911,
+   "end": 88.084,
+   "dur": 3.173,
+   "file": "vo/24-qennan.wav"
+  },
+  {
+   "i": 25,
+   "sp": "sinta",
+   "text": "Turunkan aku di terminal. Aku perlu bukti berikutnya.",
+   "start": 91.812,
+   "end": 94.393,
+   "dur": 2.581,
+   "file": "vo/25-sinta.wav"
+  },
+  {
+   "i": 26,
+   "sp": "sopir",
+   "text": "Bos Qennan! Jalur tiga kosong, silakan mengatur!",
+   "start": 95.438,
+   "end": 98.278,
+   "dur": 2.84,
+   "file": "vo/26-sopir.wav"
+  },
+  {
+   "i": 27,
+   "sp": "sinta",
+   "text": "Di terminal pun kamu bos, Qen?",
+   "start": 98.498,
+   "end": 100.006,
+   "dur": 1.507,
+   "file": "vo/27-sinta.wav"
+  },
+  {
+   "i": 28,
+   "sp": "qennan",
+   "text": "Kemarin aku membantu mengurai antrean saat angkot mogok.",
+   "start": 100.226,
+   "end": 103.55,
+   "dur": 3.324,
+   "file": "vo/28-qennan.wav"
+  },
+  {
+   "i": 29,
+   "sp": "petugas",
+   "text": "Beliau menenangkan penumpang, membagikan nomor antrean.",
+   "start": 103.77,
+   "end": 106.704,
+   "dur": 2.934,
+   "file": "vo/29-petugas.wav"
+  },
+  {
+   "i": 30,
+   "sp": "sinta",
+   "text": "Nomor antrean? Atau saham perusahaan angkot?",
+   "start": 106.924,
+   "end": 109.637,
+   "dur": 2.713,
+   "file": "vo/30-sinta.wav"
+  },
+  {
+   "i": 31,
+   "sp": "petugas",
+   "text": "Nomor kertas, Bu. Tiga penumpang sampai tertidur menunggu.",
+   "start": 109.857,
+   "end": 113.346,
+   "dur": 3.489,
+   "file": "vo/31-petugas.wav"
+  },
+  {
+   "i": 32,
+   "sp": "narator",
+   "text": "Setiap bantahan terdengar seperti sandiwara yang terlalu rapi.",
+   "start": 113.566,
+   "end": 117.321,
+   "dur": 3.755,
+   "file": "vo/32-narator.wav"
+  },
+  {
+   "i": 33,
+   "sp": "sinta",
+   "text": "Kalau begitu antar aku ke warteg. Bu Haji pasti tahu.",
+   "start": 121.049,
+   "end": 124.394,
+   "dur": 3.346,
+   "file": "vo/33-sinta.wav"
+  },
+  {
+   "i": 34,
+   "sp": "buhaji",
+   "text": "Qennan itu menolong siapa saja, Nak. Makanya banyak yang hormat.",
+   "start": 124.614,
+   "end": 128.67,
+   "dur": 4.055,
+   "file": "vo/34-buhaji.wav"
+  },
+  {
+   "i": 35,
+   "sp": "sinta",
+   "text": "Orang kaya menyamar juga begitu di drama. Baik, diam, misterius.",
+   "start": 128.89,
+   "end": 133.077,
+   "dur": 4.187,
+   "file": "vo/35-sinta.wav"
+  },
+  {
+   "i": 36,
+   "sp": "qennan",
+   "text": "Aku tidak misterius. Dompetku saja yang sering kosong.",
+   "start": 133.297,
+   "end": 137.029,
+   "dur": 3.733,
+   "file": "vo/36-qennan.wav"
+  },
+  {
+   "i": 37,
+   "sp": "buhaji",
+   "text": "Semalam ia begadang membantu seratus nasi kotak. Nol rupiah.",
+   "start": 137.249,
+   "end": 141.189,
+   "dur": 3.939,
+   "file": "vo/37-buhaji.wav"
+  },
+  {
+   "i": 38,
+   "sp": "sinta",
+   "text": "Jadi pintu mobil, panggilan bos, semua karena kebaikanmu, Qen?",
+   "start": 141.409,
+   "end": 145.671,
+   "dur": 4.262,
+   "file": "vo/38-sinta.wav"
+  },
+  {
+   "i": 39,
+   "sp": "qennan",
+   "text": "Orang mungkin lupa uang. Mereka ingat siapa datang saat susah.",
+   "start": 146.613,
+   "end": 150.066,
+   "dur": 3.454,
+   "file": "vo/39-qennan.wav"
+  },
+  {
+   "i": 40,
+   "sp": "sinta",
+   "text": "Maaf, Qen. Aku menuduhmu pewaris, padahal kamu cuma suami baik.",
+   "start": 150.286,
+   "end": 154.753,
+   "dur": 4.466,
+   "file": "vo/40-sinta.wav"
+  },
+  {
+   "i": 41,
+   "sp": "qennan",
+   "text": "Cuma? Sayang, itu jabatan tertinggi di rumah petak kita.",
+   "start": 154.973,
+   "end": 158.988,
+   "dur": 4.015,
+   "file": "vo/41-qennan.wav"
+  },
+  {
+   "i": 42,
+   "sp": "narator",
+   "text": "Hari itu Sinta menghemat ongkos pulang empat puluh ribu rupiah.",
+   "start": 162.303,
+   "end": 165.793,
+   "dur": 3.49,
+   "file": "vo/42-narator.wav"
+  },
+  {
+   "i": 43,
+   "sp": "sinta",
+   "text": "Siapa menelepon? Tulisannya Tuan Besar!",
+   "start": 167.148,
+   "end": 169.507,
+   "dur": 2.359,
+   "file": "vo/43-sinta.wav"
+  },
+  {
+   "i": 44,
+   "sp": "qennan",
+   "text": "Itu ketua RT. Aku menyimpan nomornya begitu supaya cepat angkat.",
+   "start": 169.727,
+   "end": 173.945,
+   "dur": 4.218,
+   "file": "vo/44-qennan.wav"
+  },
+  {
+   "i": 45,
+   "sp": "sinta",
+   "text": "Ketua RT… atau ayahmu yang menunggu warisan dibuka?",
+   "start": 175.506,
+   "end": 179.099,
+   "dur": 3.593,
+   "file": "vo/45-sinta.wav"
+  }
+ ],
+ "sfx": [
+  {
+   "nama": "pintu_avanza",
+   "momen": "awal baris 1-2 + jeda sebelum 18: pintu mobil dibuka/ditutup",
+   "level": "di bawah dialog"
+  },
+  {
+   "nama": "deng_dramatis",
+   "momen": "jeda sebelum baris 5, 26, 43: bunyi deng reveal drama China",
+   "level": "di bawah dialog"
+  },
+  {
+   "nama": "klakson",
+   "momen": "jeda perjalanan sebelum 20 dan 25: klakson Avanza jauh",
+   "level": "di bawah dialog"
+  },
+  {
+   "nama": "mesin_jalan",
+   "momen": "jeda perjalanan sebelum 20, 25, 33, 42: mesin mobil/angkot pelan",
+   "level": "di bawah dialog"
+  },
+  {
+   "nama": "dering_hp",
+   "momen": "jeda sebelum baris 43: HP Qennan berdering",
+   "level": "di bawah dialog"
+  },
+  {
+   "nama": "angin_dramatis",
+   "momen": "jeda sebelum + selama baris 45: angin mengibaskan kain/rambut",
+   "level": "di bawah dialog"
+  }
+ ],
+ "atempo_per_baris": [
+  1.0,
+  1.0,
+  1.0,
+  1.0,
+  1.0,
+  1.0,
+  1.0,
+  1.0,
+  1.0,
+  1.0,
+  1.0,
+  1.0,
+  1.0,
+  1.0,
+  1.0,
+  1.0,
+  1.0,
+  1.0,
+  1.0,
+  1.0,
+  1.0,
+  1.0,
+  1.0,
+  1.0,
+  1.0,
+  1.0,
+  1.0,
+  1.0,
+  1.0,
+  1.0,
+  1.0,
+  1.0,
+  1.0,
+  1.0,
+  1.0,
+  1.0,
+  1.0,
+  1.0,
+  1.0,
+  1.0,
+  1.0,
+  1.0,
+  1.0,
+  1.0,
+  1.0
+ ],
+ "jeda_extra": {
+  "5": 0.722,
+  "18": 1.445,
+  "20": 3.302,
+  "25": 3.508,
+  "26": 0.825,
+  "33": 3.508,
+  "39": 0.722,
+  "42": 3.095,
+  "43": 1.135,
+  "45": 1.341
+ },
+ "skala_jeda": 1.032,
+ "suara": {
+  "sinta": "Kore",
+  "qennan": "Charon",
+  "narator": "Fenrir",
+  "buhaji": "Sulafat",
+  "sopir": "Orus",
+  "petugas": "Algenib"
+ }
+}
