@@ -60,14 +60,16 @@ def seg(t, t0, t1):
 def trek(t, kunci):
     """Interpolasi smootherstep antar keyframe [(t, nilai), ...] skalar/vektor."""
     if t <= kunci[0][0]:
-        return kunci[0][1]
+        v = kunci[0][1]
+        return Vector(v) if isinstance(v, (tuple, list)) else v
     for (ta, va), (tb, vb) in zip(kunci, kunci[1:]):
         if t <= tb:
             u = smoother((t - ta) / (tb - ta))
             if isinstance(va, (tuple, list, Vector)):
                 return Vector(tuple(lerp(a, b, u) for a, b in zip(va, vb)))
             return lerp(va, vb, u)
-    return kunci[-1][1]
+    v = kunci[-1][1]
+    return Vector(v) if isinstance(v, (tuple, list)) else v
 
 def goyang(t, fase=0.0):
     return (math.sin(2 * math.pi * 0.31 * t + fase) * 0.006
