@@ -1,0 +1,284 @@
+{
+ "total": 112.702,
+ "frames24": 2705,
+ "lines": [
+  {
+   "i": 1,
+   "sp": "raka_narasi",
+   "text": "Besok sorenya, jam lima lewat sedikit, pintu warung terbuka lagi.",
+   "start": 0.4,
+   "end": 5.236,
+   "dur": 4.836,
+   "file": "vo-narator-baru-trim/01-raka_narasi.wav"
+  },
+  {
+   "i": 2,
+   "sp": "sinta",
+   "text": "Mas Raka, saya menepati janji. Masih buka, kan?",
+   "start": 5.456,
+   "end": 8.399,
+   "dur": 2.943,
+   "file": "vo-narator-baru-trim/02-sinta.wav"
+  },
+  {
+   "i": 3,
+   "sp": "raka",
+   "text": "Buat Mbak, warung ini nggak pernah tutup sebelum jam enam.",
+   "start": 8.619,
+   "end": 11.986,
+   "dur": 3.368,
+   "file": "vo-narator-baru-trim/03-raka.wav"
+  },
+  {
+   "i": 4,
+   "sp": "raka",
+   "text": "Nasi telur, separuh dimakan di sini, separuh dibungkus. Betul?",
+   "start": 12.206,
+   "end": 16.377,
+   "dur": 4.17,
+   "file": "vo-narator-baru-trim/04-raka.wav"
+  },
+  {
+   "i": 5,
+   "sp": "sinta",
+   "text": "Mas hafal? Padahal saya baru sekali datang.",
+   "start": 16.597,
+   "end": 19.248,
+   "dur": 2.651,
+   "file": "vo-narator-baru-trim/05-sinta.wav"
+  },
+  {
+   "i": 6,
+   "sp": "raka",
+   "text": "Pesanan pelanggan tetap memang harus dihafal, Mbak.",
+   "start": 19.468,
+   "end": 21.871,
+   "dur": 2.403,
+   "file": "vo-narator-baru-trim/06-raka.wav"
+  },
+  {
+   "i": 7,
+   "sp": "sinta",
+   "text": "Pelanggan tetap? Saya baru dua hari di gang ini.",
+   "start": 22.091,
+   "end": 24.686,
+   "dur": 2.595,
+   "file": "vo-narator-baru-trim/07-sinta.wav"
+  },
+  {
+   "i": 8,
+   "sp": "raka",
+   "text": "Kalau sudah janji datang lagi, itu namanya pelanggan tetap.",
+   "start": 24.906,
+   "end": 28.633,
+   "dur": 3.727,
+   "file": "vo-narator-baru-trim/08-raka.wav"
+  },
+  {
+   "i": 9,
+   "sp": "raka_narasi",
+   "text": "Sejak sore itu, dia datang hampir setiap hari, selalu jam yang sama.",
+   "start": 28.853,
+   "end": 33.723,
+   "dur": 4.87,
+   "file": "vo-narator-baru-trim/09-raka_narasi.wav"
+  },
+  {
+   "i": 10,
+   "sp": "sinta",
+   "text": "Hari ini sambalnya jangan pedas-pedas ya, Mas.",
+   "start": 33.943,
+   "end": 36.337,
+   "dur": 2.394,
+   "file": "vo-narator-baru-trim/10-sinta.wav"
+  },
+  {
+   "i": 11,
+   "sp": "raka",
+   "text": "Yang dibungkus juga jangan pedas. Saya ingat.",
+   "start": 36.557,
+   "end": 39.453,
+   "dur": 2.896,
+   "file": "vo-narator-baru-trim/11-raka.wav"
+  },
+  {
+   "i": 12,
+   "sp": "sinta",
+   "text": "Mas selalu ingat yang saya nggak bilang.",
+   "start": 39.673,
+   "end": 42.402,
+   "dur": 2.729,
+   "file": "vo-narator-baru-trim/12-sinta.wav"
+  },
+  {
+   "i": 13,
+   "sp": "raka",
+   "text": "Karena Mbak selalu bilang separuh, tapi nggak pernah bilang buat siapa.",
+   "start": 42.622,
+   "end": 47.27,
+   "dur": 4.648,
+   "file": "vo-narator-baru-trim/13-raka.wav"
+  },
+  {
+   "i": 14,
+   "sp": "sinta",
+   "text": "Buat orang di rumah, Mas. Nanti juga Mas tahu.",
+   "start": 47.49,
+   "end": 50.249,
+   "dur": 2.759,
+   "file": "vo-narator-baru-trim/14-sinta.wav"
+  },
+  {
+   "i": 15,
+   "sp": "raka_narasi",
+   "text": "Dia tersenyum, tapi seperti biasa, matanya capek sekali.",
+   "start": 50.469,
+   "end": 56.188,
+   "dur": 5.719,
+   "file": "vo-narator-baru-trim/15-raka_narasi.wav"
+  },
+  {
+   "i": 16,
+   "sp": "sinta",
+   "text": "Kursi pojok itu masih kosong, Mas?",
+   "start": 56.408,
+   "end": 58.481,
+   "dur": 2.074,
+   "file": "vo-narator-baru-trim/16-sinta.wav"
+  },
+  {
+   "i": 17,
+   "sp": "raka",
+   "text": "Masih. Itu kursi Ibu, nggak ada yang berani duduk di sana.",
+   "start": 58.701,
+   "end": 62.744,
+   "dur": 4.043,
+   "file": "vo-narator-baru-trim/17-raka.wav"
+  },
+  {
+   "i": 18,
+   "sp": "sinta",
+   "text": "Kalau saya duduk di sana, Mas marah nggak?",
+   "start": 62.964,
+   "end": 65.532,
+   "dur": 2.568,
+   "file": "vo-narator-baru-trim/18-sinta.wav"
+  },
+  {
+   "i": 19,
+   "sp": "raka",
+   "text": "Duduk saja, Mbak. Ibu pasti senang ada yang menemani warung ini.",
+   "start": 65.752,
+   "end": 69.123,
+   "dur": 3.371,
+   "file": "vo-narator-baru-trim/19-raka.wav"
+  },
+  {
+   "i": 20,
+   "sp": "raka_narasi",
+   "text": "Sore itu, untuk pertama kalinya, kursi Ibu tidak kosong lagi.",
+   "start": 69.343,
+   "end": 73.935,
+   "dur": 4.592,
+   "file": "vo-narator-baru-trim/20-raka_narasi.wav"
+  },
+  {
+   "i": 21,
+   "sp": "sinta",
+   "text": "Mas, warungnya kok makin sepi? Kemarin masih ada dua orang.",
+   "start": 74.155,
+   "end": 77.905,
+   "dur": 3.75,
+   "file": "vo-narator-baru-trim/21-sinta.wav"
+  },
+  {
+   "i": 22,
+   "sp": "raka",
+   "text": "Yang dua itu juga sudah pindah langganan, Mbak.",
+   "start": 78.125,
+   "end": 80.686,
+   "dur": 2.561,
+   "file": "vo-narator-baru-trim/22-raka.wav"
+  },
+  {
+   "i": 23,
+   "sp": "sinta",
+   "text": "Sayang sekali. Masakan seenak ini masa ditinggal.",
+   "start": 80.906,
+   "end": 85.168,
+   "dur": 4.261,
+   "file": "vo-narator-baru-trim/23-sinta.wav"
+  },
+  {
+   "i": 24,
+   "sp": "raka",
+   "text": "Mungkin orang bosan sama rasa yang itu-itu saja.",
+   "start": 85.388,
+   "end": 88.816,
+   "dur": 3.428,
+   "file": "vo-narator-baru-trim/24-raka.wav"
+  },
+  {
+   "i": 25,
+   "sp": "sinta",
+   "text": "Saya nggak pernah bosan. Nasi telur Mas itu menenangkan.",
+   "start": 89.036,
+   "end": 92.425,
+   "dur": 3.389,
+   "file": "vo-narator-baru-trim/25-sinta.wav"
+  },
+  {
+   "i": 26,
+   "sp": "raka",
+   "text": "Kalau Mbak terus datang, warung ini masih punya alasan buka.",
+   "start": 92.645,
+   "end": 96.609,
+   "dur": 3.964,
+   "file": "vo-narator-baru-trim/26-raka.wav"
+  },
+  {
+   "i": 27,
+   "sp": "raka_narasi",
+   "text": "Aku bilang begitu sambil tertawa, padahal dadaku sesak.",
+   "start": 96.829,
+   "end": 100.569,
+   "dur": 3.74,
+   "file": "vo-narator-baru-trim/27-raka_narasi.wav"
+  },
+  {
+   "i": 28,
+   "sp": "sinta",
+   "text": "Besok saya datang lagi, Mas. Jam yang sama.",
+   "start": 100.789,
+   "end": 103.449,
+   "dur": 2.659,
+   "file": "vo-narator-baru-trim/28-sinta.wav"
+  },
+  {
+   "i": 29,
+   "sp": "raka",
+   "text": "Nasi telur, separuh dibungkus. Saya siapkan sebelum Mbak sampai.",
+   "start": 103.669,
+   "end": 107.739,
+   "dur": 4.071,
+   "file": "vo-narator-baru-trim/29-raka.wav"
+  },
+  {
+   "i": 30,
+   "sp": "sinta",
+   "text": "Jangan sampai warung ini tutup ya, Mas. Saya masih butuh tempat ini.",
+   "start": 107.959,
+   "end": 112.102,
+   "dur": 4.142,
+   "file": "vo-narator-baru-trim/30-sinta.wav"
+  }
+ ],
+ "sfx": [],
+ "suara": {
+  "sinta": "Kore",
+  "raka": "Zubenelgenubi",
+  "raka_narasi": "Zubenelgenubi",
+  "buhaji": "Sulafat"
+ },
+ "gaya": "narator baru Zubenelgenubi tempo tengah disetujui 27Des, Sinta Kore, GAP 0.22, tanpa atempo"
+}
