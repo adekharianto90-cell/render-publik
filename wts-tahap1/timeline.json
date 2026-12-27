@@ -1,0 +1,290 @@
+{
+ "total": 124.814,
+ "frames24": 2996,
+ "lines": [
+  {
+   "i": 1,
+   "sp": "raka_narasi",
+   "text": "Malam itu hujan turun sejak magrib, dan warungku kosong seperti biasa.",
+   "start": 0.4,
+   "end": 5.685,
+   "dur": 5.285,
+   "file": "vo-narator-baru-trim/01-raka_narasi.wav"
+  },
+  {
+   "i": 2,
+   "sp": "raka_narasi",
+   "text": "Warung ini peninggalan Ibu. Sejak Ibu pergi, pelanggan ikut pergi.",
+   "start": 5.905,
+   "end": 11.708,
+   "dur": 5.803,
+   "file": "vo-narator-baru-trim/02-raka_narasi.wav"
+  },
+  {
+   "i": 3,
+   "sp": "raka",
+   "text": "Kursi itu... dulu tempat Ibu duduk menunggu pelanggan terakhir.",
+   "start": 11.928,
+   "end": 15.68,
+   "dur": 3.752,
+   "file": "vo-narator-baru-trim/03-raka.wav"
+  },
+  {
+   "i": 4,
+   "sp": "raka_narasi",
+   "text": "Lalu pintu terbuka, dan seorang perempuan masuk sambil memeluk tasnya.",
+   "start": 15.9,
+   "end": 20.049,
+   "dur": 4.149,
+   "file": "vo-narator-baru-trim/04-raka_narasi.wav"
+  },
+  {
+   "i": 5,
+   "sp": "sinta",
+   "text": "Mas, masih buka? Saya kehujanan di ujung gang.",
+   "start": 20.269,
+   "end": 23.282,
+   "dur": 3.013,
+   "file": "vo-narator-baru-trim/05-sinta.wav"
+  },
+  {
+   "i": 6,
+   "sp": "raka",
+   "text": "Masih, Mbak. Duduk dulu, biar saya ambilkan air hangat.",
+   "start": 23.502,
+   "end": 26.894,
+   "dur": 3.392,
+   "file": "vo-narator-baru-trim/06-raka.wav"
+  },
+  {
+   "i": 7,
+   "sp": "sinta",
+   "text": "Nggak usah repot, Mas. Saya cuma mau makan sebentar.",
+   "start": 27.114,
+   "end": 30.194,
+   "dur": 3.081,
+   "file": "vo-narator-baru-trim/07-sinta.wav"
+  },
+  {
+   "i": 8,
+   "sp": "raka",
+   "text": "Di warung saya, tamu yang basah kuyup nggak boleh cuma makan sebentar.",
+   "start": 30.414,
+   "end": 34.536,
+   "dur": 4.122,
+   "file": "vo-narator-baru-trim/08-raka.wav"
+  },
+  {
+   "i": 9,
+   "sp": "sinta",
+   "text": "Kalau begitu nasi telur saja, Mas. Telurnya separuh saja.",
+   "start": 34.756,
+   "end": 38.388,
+   "dur": 3.631,
+   "file": "vo-narator-baru-trim/09-sinta.wav"
+  },
+  {
+   "i": 10,
+   "sp": "raka",
+   "text": "Separuh? Telur di sini nggak pernah saya belah, Mbak.",
+   "start": 38.608,
+   "end": 41.61,
+   "dur": 3.003,
+   "file": "vo-narator-baru-trim/10-raka.wav"
+  },
+  {
+   "i": 11,
+   "sp": "sinta",
+   "text": "Separuh dimakan di sini, separuhnya lagi tolong dibungkus ya, Mas.",
+   "start": 41.83,
+   "end": 45.756,
+   "dur": 3.925,
+   "file": "vo-narator-baru-trim/11-sinta.wav"
+  },
+  {
+   "i": 12,
+   "sp": "raka",
+   "text": "Oh, buat orang di rumah. Baik, saya buatkan yang hangat.",
+   "start": 45.976,
+   "end": 49.82,
+   "dur": 3.845,
+   "file": "vo-narator-baru-trim/12-raka.wav"
+  },
+  {
+   "i": 13,
+   "sp": "raka_narasi",
+   "text": "Dia makan pelan sekali, seperti takut nasinya cepat habis.",
+   "start": 50.04,
+   "end": 54.913,
+   "dur": 4.873,
+   "file": "vo-narator-baru-trim/13-raka_narasi.wav"
+  },
+  {
+   "i": 14,
+   "sp": "sinta",
+   "text": "Masakanya enak, Mas. Rasanya seperti masakan ibu saya.",
+   "start": 55.133,
+   "end": 59.124,
+   "dur": 3.991,
+   "file": "vo-narator-baru-trim/14-sinta.wav"
+  },
+  {
+   "i": 15,
+   "sp": "raka",
+   "text": "Itu resep Ibu saya. Sambalnya jangan ditanya, rahasia keluarga.",
+   "start": 59.344,
+   "end": 64.685,
+   "dur": 5.341,
+   "file": "vo-narator-baru-trim/15-raka.wav"
+  },
+  {
+   "i": 16,
+   "sp": "sinta",
+   "text": "Pantas. Saya sudah lama nggak makan seenak ini.",
+   "start": 64.905,
+   "end": 68.441,
+   "dur": 3.536,
+   "file": "vo-narator-baru-trim/16-sinta.wav"
+  },
+  {
+   "i": 17,
+   "sp": "raka",
+   "text": "Mbak tinggal di gang ini? Saya kok baru lihat.",
+   "start": 68.661,
+   "end": 71.582,
+   "dur": 2.922,
+   "file": "vo-narator-baru-trim/17-raka.wav"
+  },
+  {
+   "i": 18,
+   "sp": "sinta",
+   "text": "Saya baru pindah, Mas. Ngontrak di ujung gang, dekat musala.",
+   "start": 71.802,
+   "end": 75.339,
+   "dur": 3.537,
+   "file": "vo-narator-baru-trim/18-sinta.wav"
+  },
+  {
+   "i": 19,
+   "sp": "raka",
+   "text": "Pantas. Kalau sore lewat, mampir saja. Warung saya selalu buka.",
+   "start": 75.559,
+   "end": 80.809,
+   "dur": 5.25,
+   "file": "vo-narator-baru-trim/19-raka.wav"
+  },
+  {
+   "i": 20,
+   "sp": "sinta",
+   "text": "Selalu buka, tapi kok sepi begini, Mas?",
+   "start": 81.029,
+   "end": 83.024,
+   "dur": 1.995,
+   "file": "vo-narator-baru-trim/20-sinta.wav"
+  },
+  {
+   "i": 21,
+   "sp": "raka",
+   "text": "Orang sekarang lebih suka makan di tempat yang ada musiknya, Mbak.",
+   "start": 83.244,
+   "end": 86.863,
+   "dur": 3.619,
+   "file": "vo-narator-baru-trim/21-raka.wav"
+  },
+  {
+   "i": 22,
+   "sp": "sinta",
+   "text": "Padahal di sini tenang. Saya suka tempat yang tenang.",
+   "start": 87.083,
+   "end": 90.479,
+   "dur": 3.396,
+   "file": "vo-narator-baru-trim/22-sinta.wav"
+  },
+  {
+   "i": 23,
+   "sp": "raka_narasi",
+   "text": "Dia tersenyum, tapi matanya kelihatan capek sekali.",
+   "start": 90.699,
+   "end": 95.252,
+   "dur": 4.553,
+   "file": "vo-narator-baru-trim/23-raka_narasi.wav"
+  },
+  {
+   "i": 24,
+   "sp": "sinta",
+   "text": "Berapa semuanya, Mas? Sama bungkusannya.",
+   "start": 95.472,
+   "end": 98.05,
+   "dur": 2.578,
+   "file": "vo-narator-baru-trim/24-sinta.wav"
+  },
+  {
+   "i": 25,
+   "sp": "raka",
+   "text": "Lima belas ribu saja. Air hangatnya gratis, bonus hujan.",
+   "start": 98.27,
+   "end": 102.692,
+   "dur": 4.421,
+   "file": "vo-narator-baru-trim/25-raka.wav"
+  },
+  {
+   "i": 26,
+   "sp": "sinta",
+   "text": "Mas jangan terlalu baik. Nanti saya ketagihan ke sini.",
+   "start": 102.912,
+   "end": 106.658,
+   "dur": 3.746,
+   "file": "vo-narator-baru-trim/26-sinta.wav"
+  },
+  {
+   "i": 27,
+   "sp": "raka",
+   "text": "Kalau ketagihan, kursi pojok itu saya kosongkan buat Mbak.",
+   "start": 106.878,
+   "end": 110.645,
+   "dur": 3.767,
+   "file": "vo-narator-baru-trim/27-raka.wav"
+  },
+  {
+   "i": 28,
+   "sp": "sinta",
+   "text": "Kursi pojok itu jangan dikosongkan, Mas. Itu kursi ibu Mas, kan?",
+   "start": 110.865,
+   "end": 115.041,
+   "dur": 4.176,
+   "file": "vo-narator-baru-trim/28-sinta.wav"
+  },
+  {
+   "i": 29,
+   "sp": "raka_narasi",
+   "text": "Saya kaget. Dia tahu, padahal saya tidak pernah cerita.",
+   "start": 115.261,
+   "end": 119.585,
+   "dur": 4.324,
+   "file": "vo-narator-baru-trim/29-raka_narasi.wav"
+  },
+  {
+   "i": 30,
+   "sp": "sinta",
+   "text": "Besok sore saya datang lagi, Mas. Nasi telur, separuh dibungkus.",
+   "start": 119.805,
+   "end": 124.214,
+   "dur": 4.409,
+   "file": "vo-narator-baru-trim/30-sinta.wav"
+  }
+ ],
+ "sfx": [
+  {
+   "nama": "hujan",
+   "momen": "sepanjang video",
+   "level": "rendah di bawah dialog"
+  }
+ ],
+ "suara": {
+  "sinta": "Kore",
+  "raka": "Zubenelgenubi",
+  "raka_narasi": "Zubenelgenubi",
+  "buhaji": "Sulafat"
+ },
+ "gaya": "narator baru Zubenelgenubi tempo tengah disetujui 27Des, Sinta Kore, GAP 0.22, tanpa atempo"
+}
