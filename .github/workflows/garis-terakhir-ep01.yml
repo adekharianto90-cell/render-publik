@@ -1,0 +1,58 @@
+name: garis-terakhir-ep01
+# Render penuh Ep01 "Kereta yang Belum Datang": 1776 frame 720x1280 24fps
+# Eevee TAA4, 18 chunk paralel. Dispatch manual saja.
+on:
+  workflow_dispatch:
+
+env:
+  BLENDER_VER: "4.5.17"
+  BLENDER_URL: "https://ftp.nluug.nl/pub/graphics/blender/release/Blender4.5/blender-4.5.17-linux-x64.tar.xz"
+
+jobs:
+  chunk:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        chunk: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install ffmpeg + dependensi Blender headless
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg libgl1 libegl1 libxkbcommon0 libsm6 libxext6 libxrender1
+      - name: Unduh Blender
+        run: |
+          curl -fL "$BLENDER_URL" -o blender.tar.xz
+          tar -xf blender.tar.xz
+          echo "BLENDER=$PWD/blender-$BLENDER_VER-linux-x64/blender" >> "$GITHUB_ENV"
+      - name: Render chunk ${{ matrix.chunk }}
+        run: bash garis-terakhir/episode1/render-github/render-chunk.sh ${{ matrix.chunk }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: chunk-${{ matrix.chunk }}
+          path: chunk-*.tar
+          retention-days: 3
+
+  assemble:
+    needs: chunk
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install ffmpeg + Pillow + font
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg fonts-dejavu-core fonts-liberation python3-pil
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: chunk-*
+          merge-multiple: true
+      - name: Gabung + pasca + encode
+        run: bash garis-terakhir/episode1/render-github/assemble.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ep01-senyap
+          path: ep01-senyap.mp4
+          retention-days: 3
