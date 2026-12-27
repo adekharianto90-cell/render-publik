@@ -50,12 +50,18 @@ def tahap(nm): print(f"TAHAP {nm} {time.time()-_T0:.1f}s", flush=True)
 
 def all_fcurves(action):
     if action is None: return []
-    if hasattr(action, "fcurves"): return list(action.fcurves)
     out = []
-    for layer in getattr(action, "layers", []):
-        for strip in getattr(layer, "strips", []):
+    # action ber-slot (Blender 4.4+): tiap slot (objek, data kamera,
+    # shape key) punya channelbag sendiri; kumpulkan SEMUA bag agar
+    # fcurve lensa kamera ikut terpasang interpolasinya (kalau hanya
+    # bag pertama, lensa tetap BEZIER dan zoom merambat antar-shot:
+    # shot19 menyusut, shot24 membesar walau skala rig sudah tetap)
+    for layer in getattr(action, "layers", []) or []:
+        for strip in getattr(layer, "strips", []) or []:
             for bag in getattr(strip, "channelbags", []) or []:
                 out.extend(list(bag.fcurves))
+    if not out and hasattr(action, "fcurves"):
+        out = list(action.fcurves)
     return out
 
 # ---------- karakter Claude terpatch gabungan (sama Ep5) ----------
@@ -418,6 +424,19 @@ LAWAN = {  # siapa yang dilihat pembicara (hukum 10)
 }
 
 # ---------- animasi per baris ----------
+def dx_mobil(f):
+    # geseran Avanza+penumpang+kamera selama shot 19-24 (linear)
+    _a19 = int(TL['lines'][18]['start'] * FPS)
+    _b24 = int(TL['lines'][23]['end'] * FPS)
+    return 6.0 * (f - _a19) / max(1, _b24 - _a19)
+# FIX SKALA 27 Des: nilai LAMA ditahan di frame a-1, nilai BARU di a.
+# Kode lama memasang nilai baru di a-1 + skala LINEAR, sehingga skala
+# merambat sepanjang shot sebelum cut (shot19 menyusut 0,5->0,15,
+# shot24 membesar 0,15->0,5). _prev_* menyimpan keadaan terakhir tiap
+# objek agar key a-1 berisi keadaan sebelum cut, bukan sesudahnya.
+_prev_rig = {}     # nama -> (loc, rotz, skala, loc_name)
+_prev_karung = None
+_prev_lampu = None  # (loc, rot_euler tuple, energy, loc_name)
 for L in TL['lines']:
     i, sp = L['i'], L['sp']; loc = loc_of(i)
     a = max(1, int(L['start'] * FPS)); b = int(L['end'] * FPS)
@@ -435,21 +454,26 @@ for L in TL['lines']:
         else:
             yaw = max(-0.85, min(0.85, 0.34 * yaw_to(p, tp)))
             head_yaw = 24 if tp[0] > p[0] else -24
-        _dx = (6.0 * (a - int(TL['lines'][18]['start'] * FPS)) /
-               max(1, int(TL['lines'][23]['end'] * FPS) - int(TL['lines'][18]['start'] * FPS))
-               if loc == 'mobil' else 0.0)
-        key_obj(ch["rig"], a, loc=(p[0] + _dx, p[1], p[2]), rotz=yaw)
-        if loc == 'mobil':
-            _dxb = 6.0 * (b - int(TL['lines'][18]['start'] * FPS)) / max(
-                1, int(TL['lines'][23]['end'] * FPS) - int(TL['lines'][18]['start'] * FPS))
-            key_obj(ch["rig"], b, loc=(p[0] + _dxb, p[1], p[2]), rotz=yaw)
+        _dx = dx_mobil(a) if loc == 'mobil' else 0.0
         _sk = (0.15 if DASHCAM else 0.25) if loc == 'mobil' else 0.5
+        _loc_baru = (p[0] + _dx, p[1], p[2])
+        if name in _prev_rig and a > 1:
+            _ploc, _protz, _psk, _plocname = _prev_rig[name]
+            if _plocname == 'mobil' and loc == 'mobil':
+                # cut di dalam mobil: keadaan lama di a-1 mengikuti
+                # geseran mobil pada frame itu (kontinu, tanpa lompat)
+                _ploc = (p[0] + dx_mobil(a - 1), p[1], p[2])
+            key_obj(ch["rig"], a - 1, loc=_ploc, rotz=_protz)
+            ch["rig"].scale = (_psk, _psk, _psk)
+            ch["rig"].keyframe_insert('scale', frame=a - 1)
+        key_obj(ch["rig"], a, loc=_loc_baru, rotz=yaw)
         ch["rig"].scale = (_sk, _sk, _sk)
         ch["rig"].keyframe_insert('scale', frame=a)
-        if a > 1:
-            key_obj(ch["rig"], a - 1, loc=ch["rig"].location.copy(),
-                    rotz=ch["rig"].rotation_euler.z)
-            ch["rig"].keyframe_insert('scale', frame=a - 1)
+        _loc_akhir = _loc_baru
+        if loc == 'mobil':
+            _loc_akhir = (p[0] + dx_mobil(b), p[1], p[2])
+            key_obj(ch["rig"], b, loc=_loc_akhir, rotz=yaw)
+        _prev_rig[name] = (_loc_akhir, yaw, _sk, loc)
         bow = 26 if (name == 'sopir' and i in BOW) else 0
         key_bone(ch["rig"], "chest", a, pitch=bow)
         key_bone(ch["rig"], "chest", b, pitch=bow)
@@ -520,46 +544,84 @@ for L in TL['lines']:
         'terminal': (TX + 0.28, -3.72, 0.0, 0),
         'angkot': (TX - 3.42, -2.78, 0.0, 0), 'warteg': (WX - 1.42, -0.42, 0.0, 6),
         'gang': (GX - 0.44, 3.55, 0.0, 0)}[loc]
-    _kdx = (6.0 * (a - int(TL['lines'][18]['start'] * FPS)) /
-            max(1, int(TL['lines'][23]['end'] * FPS) - int(TL['lines'][18]['start'] * FPS))
-            if loc == 'mobil' else 0.0)
-    karung_bawa.location = (karung_pos[0] + _kdx, karung_pos[1], karung_pos[2])
-    karung_bawa.rotation_euler = (0, 0, math.radians(karung_pos[3]))
+    _kdx = dx_mobil(a) if loc == 'mobil' else 0.0
+    _kloc_baru = (karung_pos[0] + _kdx, karung_pos[1], karung_pos[2])
+    _krot_baru = (0, 0, math.radians(karung_pos[3]))
+    if _prev_karung is not None and a > 1:
+        _ploc, _prot, _plocname = _prev_karung
+        if _plocname == 'mobil' and loc == 'mobil':
+            _ploc = (karung_pos[0] + dx_mobil(a - 1), karung_pos[1], karung_pos[2])
+        karung_bawa.location = _ploc; karung_bawa.rotation_euler = _prot
+        karung_bawa.keyframe_insert('location', frame=a - 1)
+        karung_bawa.keyframe_insert('rotation_euler', frame=a - 1)
+    karung_bawa.location = _kloc_baru; karung_bawa.rotation_euler = _krot_baru
     karung_bawa.keyframe_insert('location', frame=a)
     karung_bawa.keyframe_insert('rotation_euler', frame=a)
+    _kloc_akhir = _kloc_baru
     if loc == 'mobil':
-        _kdxb = 6.0 * (b - int(TL['lines'][18]['start'] * FPS)) / max(
-            1, int(TL['lines'][23]['end'] * FPS) - int(TL['lines'][18]['start'] * FPS))
-        karung_bawa.location = (karung_pos[0] + _kdxb, karung_pos[1], karung_pos[2])
+        _kloc_akhir = (karung_pos[0] + dx_mobil(b), karung_pos[1], karung_pos[2])
+        karung_bawa.location = _kloc_akhir
         karung_bawa.keyframe_insert('location', frame=b)
-    # lampu wajah per lokasi
+    _prev_karung = (_kloc_akhir, _krot_baru, loc)
+    # lampu wajah per lokasi. FIX GELAP DASBOR 27 Des: energy mobil
+    # 26 -> 40 DAN lampu mengikuti geseran mobil (key a + b, LINEAR)
+    # seperti kamera/penumpang; kode lama lampu diam di MX+0,9
+    # sehingga tertinggal sampai ~5 m di belakang kabin pada shot24
+    # dan wajah nyaris tak terlihat di render Cycles final.
+    # Framing dasbor disetujui TIDAK diubah.
     fl = {'pasar': (0, -13.2, 2.4, 0, -9.5), 'jalan': (MX, -3.6, 2.4, MX, 0.2),
           'mobil': (MX + 0.9, 0.6, 1.9, MX - 0.5, 1.0),
           'terminal': (TX, -7.2, 2.6, TX, -3.2), 'angkot': (TX - 4.0, -6.2, 2.4, TX - 4.0, -2.3),
           'warteg': (WX, -3.4, 2.2, WX, -0.1), 'gang': (GX, 0.2, 2.4, GX, 4.0)}[loc]
-    face_light.location = fl[:3]
-    face_light.rotation_euler = (Vector((fl[3], fl[4], 0.85)) - face_light.location).to_track_quat('-Z', 'Y').to_euler()
-    face_light.data.energy = 26 if loc == 'mobil' else 34 if loc == 'warteg' else 44
+    _ldx = dx_mobil(a) if loc == 'mobil' else 0.0
+    _lloc_baru = (fl[0] + _ldx, fl[1], fl[2])
+    _lrot_baru = (Vector((fl[3] + _ldx, fl[4], 0.85)) - Vector(_lloc_baru)).to_track_quat('-Z', 'Y').to_euler()
+    _lenergy_baru = (float(os.environ.get('EP1_FACE_MOBIL', '40'))
+                     if loc == 'mobil' else 34 if loc == 'warteg' else 44)
+    if _prev_lampu is not None and a > 1:
+        _ploc, _prot, _penergy, _plocname = _prev_lampu
+        if _plocname == 'mobil' and loc == 'mobil':
+            _ploc = (fl[0] + dx_mobil(a - 1), fl[1], fl[2])
+        face_light.location = _ploc; face_light.rotation_euler = _prot
+        face_light.data.energy = _penergy
+        face_light.keyframe_insert('location', frame=a - 1)
+        face_light.keyframe_insert('rotation_euler', frame=a - 1)
+        face_light.data.keyframe_insert('energy', frame=a - 1)
+    face_light.location = _lloc_baru; face_light.rotation_euler = _lrot_baru
+    face_light.data.energy = _lenergy_baru
     face_light.keyframe_insert('location', frame=a)
     face_light.keyframe_insert('rotation_euler', frame=a)
     face_light.data.keyframe_insert('energy', frame=a)
-# teleport antar-lokasi = CONSTANT
+    _lloc_akhir = _lloc_baru
+    if loc == 'mobil':
+        _lloc_akhir = (fl[0] + dx_mobil(b), fl[1], fl[2])
+        face_light.location = _lloc_akhir
+        face_light.keyframe_insert('location', frame=b)
+    _prev_lampu = (_lloc_akhir, tuple(_lrot_baru), _lenergy_baru, loc)
+# teleport antar-lokasi + SKALA = CONSTANT (fix 27 Des: skala LINEAR
+# membuat karakter menyusut/membesar sepanjang shot sebelum cut)
 for ch in CHARS.values():
     if ch["rig"].animation_data and ch["rig"].animation_data.action:
         for fc in all_fcurves(ch["rig"].animation_data.action):
             for kp in fc.keyframe_points:
-                kp.interpolation = 'CONSTANT' if fc.data_path in ('location', 'rotation_euler') else 'LINEAR'
+                kp.interpolation = 'CONSTANT' if fc.data_path in ('location', 'rotation_euler', 'scale') else 'LINEAR'
 for o in (face_light, karung_bawa):
     if o.animation_data and o.animation_data.action:
         for fc in all_fcurves(o.animation_data.action):
             for kp in fc.keyframe_points: kp.interpolation = 'CONSTANT'
+if face_light.data.animation_data and face_light.data.animation_data.action:
+    for fc in all_fcurves(face_light.data.animation_data.action):
+        for kp in fc.keyframe_points: kp.interpolation = 'CONSTANT'
+# lokasi LINEAR HANYA selama mobil bergerak (shot20 awal-1 s.d. shot24
+# akhir): key di b24 harus CONSTANT agar penumpang/karung/lampu tidak
+# meluncur ke posisi terminal selama jeda sebelum shot25.
 _f20 = int(TL['lines'][19]['start'] * FPS); _f24 = int(TL['lines'][23]['end'] * FPS)
-for _o in [c["rig"] for c in CHARS.values()] + [karung_bawa]:
+for _o in [c["rig"] for c in CHARS.values()] + [karung_bawa, face_light]:
     if _o.animation_data and _o.animation_data.action:
         for fc in all_fcurves(_o.animation_data.action):
             if fc.data_path == 'location':
                 for kp in fc.keyframe_points:
-                    if _f20 - 30 <= kp.co.x <= _f24 + 2: kp.interpolation = 'LINEAR'
+                    if _f20 - 1 <= kp.co.x < _f24: kp.interpolation = 'LINEAR'
 # roda Avanza jalan berputar pada poros selama shot jalan+mobil (hukum 9)
 f19 = int(TL['lines'][18]['start'] * FPS); f24e = int(TL['lines'][23]['end'] * FPS)
 for f, x in (((1, MX), (f19, MX), (f24e, MX + 6.0), (FRAMES, MX + 6.0)) if avanza_jalan else []):
@@ -632,11 +694,13 @@ for L in TL['lines']:
         elif sp == 'sinta': spec = ((GX + 0.02, 0.80, 1.42), (GX - 0.05, 3.95, 0.85), 42)
         else: spec = ((GX - 0.02, 0.80, 1.42), (GX - 0.05, 3.95, 0.85), 42)
     SHOTCAM[i] = spec
-    a = max(1, int(L['start'] * FPS) - 6)
+    # FIX CUT 27 Des: key kamera di frame start persis (dulu start-6,
+    # sedangkan posisi karakter pindah di a-1 -> set kosong 5 frame
+    # di cut lokasi). Sekarang kamera+visibilitas+posisi semua
+    # berganti di frame a yang sama.
+    a = max(1, int(L['start'] * FPS))
     if loc == 'mobil':
-        _f19 = int(TL['lines'][18]['start'] * FPS)
-        _span = max(1, int(TL['lines'][23]['end'] * FPS) - _f19)
-        _ca = 6.0 * (a - _f19) / _span; _cb = 6.0 * (int(L['end'] * FPS) - _f19) / _span
+        _ca = dx_mobil(a); _cb = dx_mobil(int(L['end'] * FPS))
         spec = ((spec[0][0] + _ca, spec[0][1], spec[0][2]),
                 (spec[1][0] + _ca, spec[1][1], spec[1][2]), spec[2])
         set_cam(*spec)
@@ -653,12 +717,18 @@ for L in TL['lines']:
 set_cam(*SHOTCAM[45]); cam.keyframe_insert('location', frame=FRAMES); cam.keyframe_insert('rotation_euler', frame=FRAMES)
 for fc in all_fcurves(cam.animation_data.action):
     for kp in fc.keyframe_points:
-        kp.interpolation = 'LINEAR' if int(TL['lines'][19]['start'] * FPS) - 30 <= kp.co.x <= int(TL['lines'][23]['end'] * FPS) else 'CONSTANT'
+        # LINEAR hanya selama mobil bergerak; key b24 CONSTANT agar
+        # kamera tidak meluncur ke terminal selama jeda shot24->25
+        kp.interpolation = 'LINEAR' if int(TL['lines'][19]['start'] * FPS) <= kp.co.x < int(TL['lines'][23]['end'] * FPS) else 'CONSTANT'
 # lensa konstan per shot (Bezier bawaan membuat zoom merambat ke shot
 # berikutnya, shot 24 membesar dan header atap turun ke rambut)
 if cam_data.animation_data and cam_data.animation_data.action:
     for fc in all_fcurves(cam_data.animation_data.action):
-        for kp in fc.keyframe_points: kp.interpolation = 'CONSTANT'
+        if fc.data_path == 'lens':
+            for kp in fc.keyframe_points: kp.interpolation = 'CONSTANT'
+            print('LENSA keys=' + ','.join(
+                f'{int(kp.co.x)}:{kp.co.y:.0f}/{kp.interpolation}'
+                for kp in fc.keyframe_points), flush=True)
 
 # ---------- render setup ----------
 ENGINE = os.environ.get('EP1_ENGINE', 'EEVEE').upper()
@@ -710,6 +780,17 @@ def set_visibility(loc, i=0):
         o.hide_render = not (loc == 'warteg' or (loc == 'pasar' and i >= 14))
     for k, o in enumerate(ibu_extra):
         o.hide_render = loc != ('pasar' if k < 2 else 'warteg' if k < 4 else 'gang')
+def shot_pada_frame(f):
+    # shot aktif = baris terakhir yang start-nya <= f (jeda antar-shot
+    # tetap menampilkan set shot sebelumnya sampai frame start shot
+    # berikutnya; visibilitas berganti persis di frame start, selaras
+    # key kamera + posisi karakter). Aman untuk chunk yang mulai di
+    # tengah jeda: visibilitas selalu dipasang, tidak mewarisi default.
+    aktif = TL['lines'][0]
+    for L in TL['lines']:
+        if int(L['start'] * FPS) <= f: aktif = L
+        else: break
+    return aktif
 def render_still(path, frame):
     sc.frame_set(frame); sc.render.image_settings.file_format = 'PNG'
     sc.render.filepath = path; t0 = time.time()
@@ -742,9 +823,33 @@ elif MODE == 'anim':
     os.makedirs(outdir, exist_ok=True)
     sc.render.image_settings.file_format = 'PNG'
     for f in range(s, e + 1):
-        _act = [L for L in TL['lines'] if int(L['start'] * FPS) - 6 <= f <= int(L['end'] * FPS) + 6]
-        if _act: set_visibility(loc_of(_act[-1]['i']), _act[-1]['i'])
+        _L = shot_pada_frame(f)
+        set_visibility(loc_of(_L['i']), _L['i'])
         render_still(os.path.join(outdir, f"f{f:05d}.png"), f)
     print(f'EP1SULTAN ANIM DONE {s}-{e}', flush=True)
+elif MODE == 'frames':
+    # uji still frame persis: frames f1,f2,... OUTDIR [SAMPLES]
+    # visibilitas sama persis jalur anim; probe skala/kamera per frame
+    _frames = [int(x) for x in ARGS[1].split(',') if x]
+    outdir = ARGS[2]
+    samples = int(ARGS[3]) if len(ARGS) > 3 else 6
+    if ENGINE == 'CYCLES': sc.cycles.samples = samples
+    else: sc.eevee.taa_render_samples = samples
+    os.makedirs(outdir, exist_ok=True)
+    for f in _frames:
+        _L = shot_pada_frame(f)
+        set_visibility(loc_of(_L['i']), _L['i'])
+        sc.frame_set(f)
+        _skala = {nm: round(CHARS[nm]["rig"].scale.x, 4)
+                  for nm in ('qennan', 'sinta', 'sopir')}
+        _pos = {nm: tuple(round(v, 2) for v in CHARS[nm]["rig"].location)
+                for nm in ('qennan', 'sinta', 'sopir')}
+        print(f"PROBE_FRAME f{f} shot{_L['i']:02d} {loc_of(_L['i'])} skala={_skala} "
+              f"lensa={cam_data.lens:.2f} "
+              f"pos={_pos} cam={tuple(round(v, 2) for v in cam.location)} "
+              f"lampu={tuple(round(v, 2) for v in face_light.location)} "
+              f"energy={face_light.data.energy:.0f}", flush=True)
+        render_still(os.path.join(outdir, f"f{f:05d}.png"), f)
+    print(f'EP1SULTAN FRAMES DONE {_frames}', flush=True)
 elif MODE == 'save':
     bpy.ops.wm.save_as_mainfile(filepath=f"{OUT}/ep1-sultan.blend"); print('EP1SULTAN SAVED', flush=True)
