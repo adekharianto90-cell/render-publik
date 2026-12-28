@@ -67,7 +67,7 @@ jobs:
       - name: Pastikan scene ada di release
         run: |
           assets=$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name')
-          for f in slim_padi_darmin.blend; do
+          for f in slim.part-aa slim.part-ab slim.part-ac; do
             echo "$assets" | grep -qx "$f" \
               || { echo "$f belum diunggah ke release $TAG"; exit 1; }
           done
@@ -119,7 +119,7 @@ jobs:
       - name: Unduh scene dari release
         if: steps.cek.outputs.ada == 'false'
         run: |
-          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern 'slim_padi_darmin.blend' --dir "$RUNNER_TEMP"
+          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern 'slim.part-*' --dir "$RUNNER_TEMP" && cat "$RUNNER_TEMP"/slim.part-aa "$RUNNER_TEMP"/slim.part-ab "$RUNNER_TEMP"/slim.part-ac > "$RUNNER_TEMP/slim.blend.xz" && xz -dk "$RUNNER_TEMP/slim.blend.xz" && mv "$RUNNER_TEMP/slim.blend" "$RUNNER_TEMP/slim_padi_darmin.blend"
           echo "60cbb6543c45c20188abd6e091c75ff6  $RUNNER_TEMP/slim_padi_darmin.blend" | md5sum -c -
       - name: Render chunk (restart Blender tiap 25 frame, anti OOM)
         if: steps.cek.outputs.ada == 'false'
