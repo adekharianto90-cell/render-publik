@@ -12,6 +12,19 @@ name: Render Padi Darmin Sei Rotan
 # TOTAL 2303 frame final (timeline final), chunk
 # matrix otomatis tiap 100 frame (start 1..). Job setup gagal
 # keras bila TOTAL bukan angka > 0.
+#
+# Koreksi 28 Des 2026 (warung/air mengalir/cangkul lumpur/
+# close-up bambu/wanita pematang/kamera pemicu): render ulang
+# HANYA chunk terdampak lewat input chunk_starts (daftar start
+# dipisah koma) dengan render_penuh=false. Chunk terpilih
+# dirender paksa walau asset lama ada (upload --clobber),
+# chunk lain resume-skip. Assemble sesudahnya menggabung
+# chunk baru + chunk lama yang tidak terdampak.
+# Chunk terdampak koreksi ini: 24/24 (angin pohon/padi +
+# pematang baru + genangan turun berlaku semua shot).
+# Dispatch chunk_starts=1,101,201,301,401,501,601,701,801,
+# 901,1001,1101,1201,1301,1401,1501,1601,1701,1801,1901,
+# 2001,2101,2201,2301 (render_penuh saja akan resume-skip).
 
 on:
   push:
@@ -24,6 +37,10 @@ on:
         description: "Render penuh 2303 frame"
         type: boolean
         default: false
+      chunk_starts:
+        description: "Render ulang chunk terpilih saja (start dipisah koma, mis. 1,101,201); kosong = ikut render_penuh"
+        type: string
+        default: 
 
 permissions:
   contents: write
@@ -55,7 +72,17 @@ jobs:
               exit 1 ;;
           esac
           [ "$TOTAL" -gt 0 ] || { echo "TOTAL harus > 0"; exit 1; }
-          starts=$(python3 -c "import json,os; t=int(os.environ['TOTAL']); c=int(os.environ['CHUNK']); print(json.dumps(list(range(1, t + 1, c))))")
+          starts=$(CHUNK_STARTS="${{ inputs.chunk_starts }}" python3 -c "
+          import json,os
+          t=int(os.environ['TOTAL']); c=int(os.environ['CHUNK'])
+          raw=os.environ.get('CHUNK_STARTS','').strip()
+          if raw:
+              starts=sorted({int(x) for x in raw.split(',') if x.strip()})
+              valid=set(range(1,t+1,c))
+              assert starts and all(x in valid for x in starts), f'chunk_starts tidak valid: {starts}'
+          else:
+              starts=list(range(1,t+1,c))
+          print(json.dumps(starts))")
           echo "TOTAL=$TOTAL CHUNK=$CHUNK starts=$starts"
           echo "starts=$starts" >> "$GITHUB_OUTPUT"
       - name: Buat release penampung bila belum ada
@@ -74,7 +101,7 @@ jobs:
 
   render:
     needs: setup
-    if: github.event_name == 'workflow_dispatch' && inputs.render_penuh
+    if: github.event_name == 'workflow_dispatch' && (inputs.render_penuh || inputs.chunk_starts != '')
     runs-on: ubuntu-24.04
     timeout-minutes: 350
     strategy:
@@ -93,7 +120,9 @@ jobs:
           echo "end=$end" >> "$GITHUB_OUTPUT"
           nama=$(printf "chunk-%04d.mp4" ${{ matrix.start }})
           echo "nama=$nama" >> "$GITHUB_OUTPUT"
-          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name' | grep -qx "$nama"; then
+          if [ -n "${{ inputs.chunk_starts }}" ]; then
+            echo "ada=false" >> "$GITHUB_OUTPUT"; echo "$nama render ulang paksa (chunk_starts)"
+          elif gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name' | grep -qx "$nama"; then
             echo "ada=true" >> "$GITHUB_OUTPUT"; echo "$nama sudah ada, lewati"
           else
             echo "ada=false" >> "$GITHUB_OUTPUT"
@@ -147,7 +176,7 @@ jobs:
 
   assemble:
     needs: render
-    if: github.event_name == 'workflow_dispatch' && inputs.render_penuh
+    if: github.event_name == 'workflow_dispatch' && (inputs.render_penuh || inputs.chunk_starts != '')
     runs-on: ubuntu-24.04
     timeout-minutes: 120
     steps:
