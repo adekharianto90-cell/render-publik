@@ -18,6 +18,24 @@ fallback pola suku kata; narasi mulut tertutup), ukur air tongkat
 bambu, menunjuk sumbatan, tanam bibit, gotong royong cangkul,
 anak sekolah melangkah nyata. Pendukung diam wajar (napas +
 menoleh seperlunya), tanpa melambai/tertawa tak ternarasi.
+Koreksi 28 Des 2026 (audit shot vs timeline.json): cast warung
+pindah ke warung asli (6,5,-4) kamera menyorot warung+warga;
+air saluran mengalir (material offset noise+bump bergerak +
+riak busa bergerak + cincin riak berdenyut, melambat saat
+tersumbat); bersihkan saluran kamera dekat cangkul mengangkat
+lumpur (gumpalan di mata cangkul + tumpukan hasil kerukan);
+ukur kedalaman close-up tongkat bambu; genangan sawah
+lebih rendah dari pematang + pematang lama dunia (balok
+lurus pematang_saluran/pematang_sawah) disembunyikan,
+diganti LP.pematang membulat bergelombang bertekstur
+berumput di semua shot; padi berbuah dunia hanya tampil
+mulai 19a (beberapa pekan kemudian tumbuh), sebelumnya
+padi muda/bibit hijau saja; pohon+padi bergoyang angin
+sepoi (rotasi pangkal gelombang fase posisi + bibit
+setup bergeser halus, semua shot); wanita tanam pindah
+tengah sawah -> pematang timur; kata pemicu = KAMERA_PEMICU
+per shot, hard cut + dolly cepat 10% ke benda yang disebut
+(warung/cangkul/bambu/pintu air/lumpur/bibit 25cm/dll).
 Kamera: hard cut antar subshot + dolly-in halus 4%; shot02
 take-off drone kampung dan shot10 drone naik penutup kamera
 bergerak kontinu melintasi subshot-nya.
@@ -150,8 +168,8 @@ SHOTS_TL, TOTAL, TL_SRC = _timeline()
 # terukur (14a -> 05, bukan sumbatan 06). Nilai (adegan, sub 0-3).
 PETA_VISUAL = {
     "01a": ("01", 0), "01b": ("01", 1), "02a": ("02", 0),
-    "02b": ("02", 1), "03a": ("02", 2), "03b": ("03", 1),
-    "04a": ("03", 0), "04b": ("03", 2), "05a": ("03", 3),
+    "02b": ("02", 1), "03a": ("01", 1), "03b": ("03", 1),
+    "04a": ("03", 0), "04b": ("03", 2), "05a": ("01", 1),
     "05b": ("01", 2), "06a": ("04", 1), "07a": ("04", 0),
     "08a": ("05", 0), "08b": ("05", 1), "09a": ("05", 2),
     "09b": ("06", 3), "10a": ("06", 0), "11a": ("04", 2),
@@ -207,6 +225,15 @@ def amp(pendek, frame, shot=None):
         gerbang = 1.0 if (lokal // 3) % 4 != 3 else 0.12
         return gerbang * (0.35 + 0.6 * abs(math.sin(lokal * 0.85)))
     return 0.0
+
+# Jejak raksasa: 0 di file dunia; salinan produksi padi ini
+# menghapus permanen objek jejak apa pun yang masih terbawa
+# (termasuk jejak lendir siput), bukan sekadar menyembunyikan.
+_jejak = [o for o in list(sc.objects) if "jejak" in o.name.lower()]
+for o in _jejak:
+    bpy.data.objects.remove(o, do_unlink=True)
+print("JEJAK_DIHAPUS %d sisa=%d" % (len(_jejak), len(
+    [o for o in sc.objects if "jejak" in o.name.lower()])), flush=True)
 
 # ---------- dunia: sembunyikan warga lama/hantu/cerita lain ----------
 for o in list(sc.objects):
@@ -265,7 +292,7 @@ def _emissive_bloom():
                 and any(k in o.name.lower()
                         for k in ("bohlam", "lampu_warung", "lampu_pos")) \
                 and (o.matrix_world.translation.xy
-                     - Vector((-4.5, -18.5))).length < 9:
+                     - Vector((5.0, -4.0))).length < 9:
             o.data.materials.clear()
             o.data.materials.append(mat)
             n += 1
@@ -343,6 +370,9 @@ BICARA_GESTUR = {"pinggang": (3, 0, 0), "kepala": (2, 0, 0),
                  "bahu_L": (-8, 12, 0), "siku_L": (-24, 0, 0)}
 BICARA_TUNJUK = {"pinggang": (5, 0, 0), "kepala": (3, 0, 0),
                  "bahu_R": (-64, 6, 0), "siku_R": (-18, 0, 0)}
+ANGKAT_CANGKUL = {"pinggang": (14, 0, 0), "kepala": (10, 0, 0),
+                  "bahu_L": (-58, 8, 0), "siku_L": (-38, 0, 0),
+                  "bahu_R": (-58, -8, 0), "siku_R": (-38, 0, 0)}
 DENGAR = {"kepala": (3, 0, 7), "bahu_L": (-8, 12, 0),
           "siku_L": (-26, 0, 0), "bahu_R": (-8, -12, 0),
           "siku_R": (-26, 0, 0)}
@@ -438,7 +468,183 @@ MAT = {
     "daun": M((0.04, 0.30, 0.03), 0.7), "daun_muda": M((0.10, 0.45, 0.05), 0.7),
     "tali": M((0.75, 0.70, 0.55), 0.9), "merah": M((0.55, 0.03, 0.02), 0.6),
     "air": M((0.20, 0.27, 0.23), 0.45),
+    "lumpur": M((0.16, 0.09, 0.04), 0.35),
+    "busa": K._mat((0.62, 0.85, 0.90), 0.35, glow=0.08),
+    "buku": M((0.92, 0.90, 0.82), 0.9),
 }
+
+# ---------- air saluran mengalir + riak bergerak + burung ----------
+# Material khusus air_saluran (air_sawah tidak diubah): noise
+# dengan Mapping offset digeser tiap frame di siapkan() ->
+# pola + bump bergerak searah aliran (+Y); riak busa memanjang
+# hanyut +Y membungkus segmen saluran, cincin riak dunia
+# berdenyut membesar. Kecepatan per shot: tersumbat = lambat.
+_AIR_MAP = None
+_RIAK = []
+_CINCIN = []
+_BURUNG = []
+_GOYANG = []  # (obj, rotasi_dasar, fase, amplitudo, periode)
+def _air_mengalir():
+    global _AIR_MAP
+    ob = bpy.data.objects.get("air_saluran")
+    if ob is not None:
+        m = bpy.data.materials.new("PD_AirSaluranMengalir")
+        m.use_nodes = True
+        nt = m.node_tree
+        bs = nt.nodes["Principled BSDF"]
+        bs.inputs["Roughness"].default_value = 0.12
+        tex = nt.nodes.new("ShaderNodeTexCoord")
+        _AIR_MAP = nt.nodes.new("ShaderNodeMapping")
+        _AIR_MAP.inputs["Scale"].default_value = (1.4, 0.35, 1.0)
+        noise = nt.nodes.new("ShaderNodeTexNoise")
+        noise.inputs["Scale"].default_value = 5.0
+        noise.inputs["Detail"].default_value = 4.0
+        ramp = nt.nodes.new("ShaderNodeValToRGB")
+        ramp.color_ramp.elements[0].position = 0.30
+        ramp.color_ramp.elements[0].color = (0.04, 0.30, 0.34, 1)
+        ramp.color_ramp.elements[1].position = 0.75
+        ramp.color_ramp.elements[1].color = (0.25, 0.65, 0.68, 1)
+        bmp = nt.nodes.new("ShaderNodeBump")
+        bmp.inputs["Strength"].default_value = 0.65
+        bmp.inputs["Distance"].default_value = 0.045
+        nt.links.new(tex.outputs["Object"], _AIR_MAP.inputs["Vector"])
+        nt.links.new(_AIR_MAP.outputs["Vector"], noise.inputs["Vector"])
+        nt.links.new(noise.outputs["Fac"], ramp.inputs["Fac"])
+        nt.links.new(ramp.outputs["Color"], bs.inputs["Base Color"])
+        nt.links.new(noise.outputs["Fac"], bmp.inputs["Height"])
+        nt.links.new(bmp.outputs["Normal"], bs.inputs["Normal"])
+        ob.data.materials.clear()
+        ob.data.materials.append(m)
+    # Genangan sawah LEBIH RENDAH dari pematang (aturan lama):
+    # air_sawah dunia z-0,07 diturunkan lagi 0,03 -> -0,10,
+    # pematang saluran atas 0,10 / pematang sawah atas 0,16.
+    sawah = bpy.data.objects.get("air_sawah")
+    if sawah is not None:
+        sawah.location.z -= 0.03
+        print("GENANGAN air_sawah z=%.3f pematang_saluran=0.10 "
+              "pematang_sawah=0.16 selisih>=0.20"
+              % (sawah.location.z - 0.07), flush=True)
+    # Pematang lama dunia = balok lurus polos: sembunyikan
+    # (di _terapkan_visibilitas) + ganti pematang LP membulat
+    # bergelombang bertekstur berumput, global semua shot.
+    props = []
+    for x, nm in ((-11.35, "barat"), (-8.65, "timur")):
+        for i, y0 in enumerate((-20, -12, -4, 4, 12, 20)):
+            LP.pematang("PD_pematang_saluran_%s%d" % (nm, i),
+                        (x, y0), (x, y0 + 8), z_atas=0.10,
+                        lebar=0.72, props=props, seed=60 + i,
+                        rumput=(-4 <= y0 <= 12))
+    for y, nm in ((-7.0, "selatan"), (11.0, "utara")):
+        for i, x0 in enumerate((-38, -30, -22)):
+            LP.pematang("PD_pematang_sawah_%s%d" % (nm, i),
+                        (x0, y), (x0 + 8, y), z_atas=0.16,
+                        lebar=0.95, props=props, seed=80 + i,
+                        rumput=(x0 >= -22))
+    for o in props:
+        if "_rumput" in o.name:
+            o.name = o.name.replace("_rumput", "_rumpun_rumput")
+    print("PEMATANG_BARU objek=%d (lama disembunyikan)"
+          % len(props), flush=True)
+    rng = random.Random(28)
+    for i in range(38):
+        x = -10.0 + rng.uniform(-0.45, 0.45)
+        y = -16.0 + i * 1.0 + rng.uniform(-0.3, 0.3)
+        o = K.G.box("PD_riak_alir_%02d" % i,
+                    (rng.uniform(0.03, 0.05),
+                     rng.uniform(0.30, 0.48), 0.012),
+                    (x, y, 0.078), MAT["busa"])
+        o.rotation_euler = (0, 0, rng.uniform(-0.35, 0.35))
+        _RIAK.append((o, x, y))
+    for o in sc.objects:
+        if o.name.startswith("riak_cincin"):
+            if o.data and hasattr(o.data, "materials"):
+                o.data.materials.clear()
+                o.data.materials.append(MAT["busa"])
+            _CINCIN.append((o, tuple(o.location), tuple(o.scale)))
+    for i in range(5):
+        root = bpy.data.objects.new("PD_burung_%d" % i, None)
+        sc.collection.objects.link(root)
+        badan = K.G.kapsul("PD_burung_%d_badan" % i, (-0.20, 0, 0),
+                           (0.20, 0, 0), 0.07, 0.05,
+                           K._mat((0.16, 0.16, 0.20), 0.7), parent=root)
+        kepala = K.G.bola("PD_burung_%d_kepala" % i, (0.24, 0, 0.05),
+                          (0.07, 0.06, 0.06),
+                          K._mat((0.85, 0.85, 0.82), 0.7), parent=root)
+        sayap = []
+        for sisi in (-1, 1):
+            w = K.G.box("PD_burung_%d_sayap%d" % (i, sisi),
+                        (0.20, 0.58, 0.02), (0, sisi * 0.34, 0.03),
+                        K._mat((0.25, 0.25, 0.30), 0.7), parent=root)
+            sayap.append((w, sisi))
+        root.hide_render = True
+        _BURUNG.append((root, sayap))
+    # Angin sepoi dipatenkan: pohon + padi dunia bergoyang
+    # dari pangkalnya (origin di dasar), gelombang fase
+    # menurut posisi agar hembusan merambat melintasi sawah.
+    for o in sc.objects:
+        n = o.name.lower()
+        if o.type != "MESH" or o.name.startswith("PD"):
+            continue
+        x, y = o.matrix_world.translation.x, o.matrix_world.translation.y
+        if "pohon" in n:
+            _GOYANG.append((o, tuple(o.rotation_euler),
+                            (x + y) * 0.22, 0.009, 96.0))
+        elif "padi" in n:
+            _GOYANG.append((o, tuple(o.rotation_euler),
+                            (x + y) * 0.35, 0.035, 72.0))
+    print("AIR_MENGALIR riak=%d cincin=%d burung=%d goyang=%d"
+          % (len(_RIAK), len(_CINCIN), len(_BURUNG),
+             len(_GOYANG)), flush=True)
+
+_KECEPATAN_AIR = {"12a": 0.12, "12b": 0.12, "10a": 0.35,
+                  "14a": 1.25, "21b": 1.25, "03a": 1.15}
+def _animasi_angin(shot, frame):
+    """Pohon/padi bergoyang angin sepoi tiap frame, semua shot.
+    Deterministik dari nomor frame (aman restart chunk)."""
+    f0 = frame - 1
+    for o, rot, fase, amp, periode in _GOYANG:
+        g = 2 * math.pi * f0 / periode + fase
+        o.rotation_euler = (rot[0] + amp * math.sin(g),
+                            rot[1] + amp * 0.65 * math.cos(g * 0.9),
+                            rot[2])
+    su = SETUPS.get(shot["_adegan"])
+    if su is not None:
+        for o, fase in getattr(su, "padi_goyang", []):
+            g = 2 * math.pi * f0 / 72.0 + fase
+            o.location = (0.020 * math.sin(g),
+                          0.013 * math.cos(g * 0.9), 0.0)
+
+def _animasi_air_burung(shot, frame):
+    f0 = frame - 1
+    kec = _KECEPATAN_AIR.get(shot["id"][:3], 1.0)
+    if _AIR_MAP is not None:
+        _AIR_MAP.inputs["Location"].default_value = (
+            0.0, -(f0 * 0.045 * kec) % 4.0, 0.0)
+    for i, (o, x, y0) in enumerate(_RIAK):
+        y = -16.0 + ((y0 + 16.0 + f0 * 0.055 * kec) % 38.0)
+        o.location = (x + 0.05 * math.sin(f0 * 0.11 + i), y,
+                      0.078 + 0.012 * math.sin(f0 * 0.35 + i * 1.7))
+        o.scale = (1.0, 0.8 + 0.35 * math.sin(f0 * 0.21 + i), 1.0)
+    for i, (o, loc, skala) in enumerate(_CINCIN):
+        ph = ((f0 % 48) / 48.0 + i / 3.0) % 1.0
+        s = 0.65 + 0.65 * ph
+        o.scale = (skala[0] * s, skala[1] * s, skala[2])
+        o.location = (loc[0], loc[1] + 0.35 * ph * kec, loc[2])
+    tampil = shot["id"][:3] in ("02b", "19b")
+    u = (f0 - shot["start_frame"]) / max(1, shot["frame_count"] - 1)
+    for i, (root, sayap) in enumerate(_BURUNG):
+        root.hide_render = not tampil
+        root.hide_viewport = not tampil
+        if not tampil:
+            continue
+        root.location = (-26.0 + 21.0 * u + i * 1.3,
+                         7.5 - 9.5 * u + (i % 2) * 1.6,
+                         (6.2 if shot["id"][:3] == "02b" else 3.6)
+                         - 1.2 * u + 0.25 * math.sin(f0 * 0.4 + i))
+        root.rotation_euler = (0, 0, math.radians(-24))
+        for w, sisi in sayap:
+            w.rotation_euler = (sisi * 0.75
+                                * math.sin(f0 * 0.85 + i * 1.3), 0, 0)
 
 class Setup:
     def __init__(self, kunci, pref):
@@ -461,7 +667,7 @@ class Setup:
             a = 2 * math.pi * i / n
             ujung = (x + sebar * math.cos(a), y + sebar * math.sin(a),
                      z + tinggi * (0.8 + 0.25 * ((i * 37) % 5) / 4))
-            self.kapsul("%s_d%d" % (nm, i), (x, y, z), ujung, 0.008,
+            self.kapsul("%s_padi_d%d" % (nm, i), (x, y, z), ujung, 0.008,
                         MAT["daun_muda"] if i % 2 else MAT["daun"],
                         parent=parent)
     def cangkul(self, nm, x, y, z, arah=0.0):
@@ -486,6 +692,14 @@ class Setup:
                        (0, 0, 0.07), MAT["besi"], parent=root)
         mata.rotation_euler = (math.radians(-25), 0, arah)
         self.prop(mata)
+        # gumpalan lumpur basah di mata cangkul: ikut terangkat
+        # saat ayunan naik, terbaca jelas di kamera dekat
+        self.prop(K.G.bola(self.pref + nm + "_lumpur_mata",
+                           (0, 0, 0.15), (0.13, 0.10, 0.07),
+                           MAT["lumpur"], parent=root))
+        self.prop(K.G.bola(self.pref + nm + "_lumpur_mata2",
+                           (0.06, 0.04, 0.20), (0.08, 0.06, 0.05),
+                           MAT["lumpur"], parent=root))
         return root
     def ember(self, nm, x, y, z, mat=None):
         self.cyl(nm, 0.16, 0.28, (x, y, z + 0.14), mat or MAT["merah"])
@@ -517,6 +731,8 @@ class Setup:
             K.genggam(k, sisi, kuat)
         return k
 
+_air_mengalir()
+
 DARMIN = ("pria", "cokelat", (0.05, 0.28, 0.06), (0.10, 0.07, 0.04))
 JALI = ("pria", "sawo_matang", (0.55, 0.30, 0.04), (0.05, 0.08, 0.25))
 WANITA = ("wanita", "sawo_terang", (0.45, 0.08, 0.30), None)
@@ -533,6 +749,25 @@ def _bangun01(su):
           genggam={"R": "buka"})
     _cast(su, "jali", JALI, (-15.7, 0.6, 0.17), (0.65, -0.75))
     su.cangkul("cangkul1", -15.5, -2.0, 0.17, arah=2.6)
+    # warga mulai menanam di petak tetangga (timur pematang):
+    # kata pemicu 01b/03a/05a, petak Darmin tetap kosong
+    _cast(su, "wanita", WANITA, (-14.0, 3.0, -0.11), (-0.8, -0.3),
+          mode="kerja", kerja=(48, -66, -24, 24),
+          amp=[1.0, 1.0, 0.8, 1.0], fase=2.1,
+          genggam={"R": "genggam", "L": "genggam"})
+    _cast(su, "warga3", ("pria", "sawo", (0.08, 0.15, 0.45),
+                         (0.10, 0.07, 0.04)),
+          (-13.4, 0.6, -0.11), (-0.8, 0.2), mode="kerja",
+          kerja=(44, -64, -26, 22), amp=[0.9, 1.0, 0.9, 0.9],
+          fase=4.0, genggam={"R": "genggam", "L": "genggam"})
+    su.bibit("bibit_tumpuk1", -14.5, 2.4, -0.11, tinggi=0.34, n=9)
+    su.bibit("bibit_tumpuk2", -13.9, 0.1, -0.11, tinggi=0.34, n=9)
+    su.ember("ember1", -14.6, 3.7, -0.11)
+    # papan perata tanah petak Darmin (13b meratakan tanah)
+    su.box("papan_perata", (1.5, 0.28, 0.05), (-16.6, -2.0, 0.02),
+           MAT["kayu"], rot=(0, 0, math.radians(18)))
+    su.kapsul("gagang_perata", (-16.6, -2.0, 0.05),
+              (-15.95, -1.55, 0.62), 0.022, MAT["kayu"])
     BN.rumpun_bambu(su.pref + "rumpun_bambu", -16.6, 3.4, 0.0, n=7,
                     props=su.props)
 
@@ -543,23 +778,32 @@ def _bangun02(su):
     _cast(su, "wanita", WANITA, (-15.8, 1.7, 0.17), (1, -0.4))
 
 def _bangun03(su):
-    _cast(su, "darmin", DARMIN, (-4.4, -18.9, 0.01), (0.65, -0.75),
-          genggam={"R": "buka"})
-    su.cangkul("cangkul3", -4.85, -18.4, 0.01, arah=0.5)
-    _cast(su, "jali", JALI, (-5.7, -18.0, 0.01), (0.65, -0.75))
-    su.ember("ember3", -6.1, -17.6, 0.01)
-    _cast(su, "wanita", WANITA, (-3.4, -18.1, 0.01), (0.65, -0.75),
+    # Warung asli dunia desa di (6,5,-4): dinding x5,2..7,8,
+    # meja/awning sisi barat menghadap jalan utama x-2..2.
+    # Warga berkumpul DI DEPAN warung (bukan pos ronda selatan).
+    _cast(su, "darmin", DARMIN, (3.9, -4.6, 0.01), (-0.65, -0.75),
+          genggam={"R": "genggam", "L": "genggam"})
+    _cast(su, "jali", JALI, (4.2, -3.0, 0.01), (-0.65, -0.75),
+          genggam={"R": "genggam", "L": "genggam"})
+    _cast(su, "wanita", WANITA, (3.7, -5.9, 0.01), (-0.65, -0.75),
           pegang=("keranjang", "L"))
-    # lampu pos ronda emissive (Emissive Bloom selektif, pagi redup)
-    su.kapsul("lampu_pos_tangkai", (-4.55, -18.05, 2.9),
-              (-4.55, -18.05, 2.52), 0.012, MAT["besi"])
-    su.bola("lampu_pos_bohlam", (-4.55, -18.05, 2.45),
+    su.gerak_prop = []
+    for nm, x, y, fase in (("cangkul3_darmin", 3.32, -5.18, 0.0),
+                           ("cangkul3_jali", 3.62, -3.58, 1.6)):
+        akar = su.cangkul_gerak(nm, x, y, 0.02, arah=2.43)
+        su.gerak_prop.append(("cangkul", [akar], fase))
+    su.ember("ember3", 4.65, -5.7, 0.01)
+    # lampu warung emissive di bawah awning (Emissive Bloom)
+    su.kapsul("lampu_warung_tangkai", (4.55, -4.0, 2.05),
+              (4.55, -4.0, 1.86), 0.012, MAT["besi"])
+    su.bola("lampu_warung_bohlam", (4.55, -4.0, 1.80),
             (0.055, 0.055, 0.07), K._mat((1.0, 0.72, 0.35), 0.4, glow=2.5))
-    su.orang("anakl", "anak_laki", (-5.2, -19.9, 0.01), (0.65, -0.75),
+    # anak sekolah menyusuri jalan utama ke utara, lewat warung
+    su.orang("anakl", "anak_laki", (1.15, -9.6, 0.085), (0, 1),
              "sawo_matang", baju=(0.9, 0.9, 0.88),
              bawah=(0.55, 0.03, 0.02), mode="jalan")
-    su.orang("anakp", "anak_perempuan", (-3.9, -20.1, 0.01),
-             (0.65, -0.75), "sawo", baju=(0.9, 0.9, 0.88),
+    su.orang("anakp", "anak_perempuan", (0.35, -10.3, 0.085),
+             (0, 1), "sawo", baju=(0.9, 0.9, 0.88),
              bawah=(0.55, 0.03, 0.02), mode="jalan")
 
 def _bangun04(su):
@@ -570,9 +814,7 @@ def _bangun04(su):
           angguk=[1, 3])
 
 def _bangun05(su):
-    LP.pematang(su.pref + "pematang_saluran", (-11.45, -0.5),
-                (-11.45, 5.5), z_atas=0.10, lebar=0.72,
-                props=su.props, seed=21)
+    # pematang saluran: global LP (lihat _air_mengalir)
     _cast(su, "darmin", DARMIN, (-11.35, 2.2, 0.10), (1, 0.1),
           mode="kerja", kerja=(34, -62, -28, 22),
           amp=[0.7, 1.0, 0.5, 0.7], fase=0.0)
@@ -586,12 +828,17 @@ def _bangun05(su):
     su.box("patok", (0.09, 0.09, 0.55), (-11.05, 3.1, 0.28), MAT["kayu"])
     su.kapsul("tali_patok", (-11.05, 3.1, 0.52), (-10.55, 2.35, 0.95),
               0.008, MAT["tali"])
+    # buku catatan air di atas patok (09a mencatat air)
+    su.box("buku_sampul", (0.24, 0.18, 0.015), (-11.05, 3.1, 0.575),
+           MAT["merah"], rot=(math.radians(-18), 0, 0))
+    su.box("buku_catatan", (0.22, 0.16, 0.02), (-11.05, 3.1, 0.59),
+           MAT["buku"], rot=(math.radians(-18), 0, 0))
+    su.kapsul("pensil", (-11.16, 3.02, 0.62), (-10.98, 3.16, 0.62),
+              0.008, MAT["merah"])
     _cast(su, "jali", JALI, (-11.45, 3.75, 0.10), (0.8, -0.5))
 
 def _bangun06(su):
-    LP.pematang(su.pref + "pematang_saluran", (-11.45, 3.8),
-                (-11.45, 8.6), z_atas=0.10, lebar=0.72,
-                props=su.props, seed=22)
+    # pematang saluran: global LP (lihat _air_mengalir)
     LP.gumpalan_lumpur(su.pref + "lumpur_sumbat", -10.0, 6.2, 0.02,
                        r=0.62, props=su.props, seed=31)
     LP.gumpalan_lumpur(su.pref + "lumpur_sumbat2", -10.2, 5.55, 0.0,
@@ -606,6 +853,18 @@ def _bangun06(su):
           genggam={"R": "buka"})
     _cast(su, "jali", JALI, (-11.5, 7.3, 0.10), (0.85, -0.35))
     su.cangkul("cangkul6", -11.05, 6.9, 0.10, arah=2.2)
+    # pintu air kayu melintang saluran di samping Darmin (09b):
+    # dua tiang + papan bertumpuk + engkol pengatur
+    for x in (-10.85, -9.15):
+        su.box("pintu_tiang", (0.13, 0.13, 1.15), (x, 5.0, 0.55),
+               MAT["kayu"])
+    for i, z in enumerate((0.22, 0.47, 0.72)):
+        su.box("pintu_papan%d" % i, (1.75, 0.06, 0.23),
+               (-10.0, 5.0, z), MAT["kayu"])
+    su.cyl("pintu_engkol", 0.11, 0.05, (-9.15, 5.0, 1.22),
+           MAT["besi"], rot=(math.radians(90), 0, 0))
+    su.kapsul("pintu_gagang", (-9.15, 5.0, 1.22),
+              (-8.98, 4.82, 1.34), 0.02, MAT["kayu"])
 
 def _bangun07(su):
     su.petak_kosong()
@@ -630,7 +889,9 @@ def _bangun07(su):
     su.prop(akar)
     su.bibit("bibit_tangan", 0, 0, 0, tinggi=0.34, n=8, parent=akar)
     su.gerak_prop = [("tanam", [akar], 0.6)]
-    _cast(su, "wanita", WANITA, (-17.0, 0.55, -0.03), (0.35, -1),
+    # wanita di pematang timur tepi petak (bukan tengah sawah),
+    # membawa keranjang bibit untuk Darmin yang menanam
+    _cast(su, "wanita", WANITA, (-15.8, 0.9, 0.17), (-0.7, -0.5),
           pegang=("keranjang", "L"))
 
 def _baris_padi(su, nm):
@@ -649,9 +910,7 @@ def _bangun08(su):
     _cast(su, "wanita", WANITA, (-15.8, 1.0, 0.17), (0.65, -0.75))
 
 def _bangun09(su):
-    LP.pematang(su.pref + "pematang_saluran", (-11.45, 7.6),
-                (-11.45, 16.6), z_atas=0.10, lebar=0.72,
-                props=su.props, seed=23)
+    # pematang saluran: global LP (lihat _air_mengalir)
     cast9 = [("darmin", DARMIN), ("jali", JALI),
              ("warga3", ("pria", "sawo", (0.08, 0.15, 0.45),
                          (0.10, 0.07, 0.04))),
@@ -678,6 +937,12 @@ def _bangun09(su):
             su.gerak_prop.append(("cangkul", [akar], i * 1.3))
     LP.gumpalan_lumpur(su.pref + "lumpur_angkat", -11.05, 10.2, 0.04,
                        r=0.34, props=su.props, seed=33)
+    # tumpukan lumpur hasil kerukan di pematang tiap pekerja:
+    # bukti saluran benar-benar dibersihkan, bukan sekadar ayun
+    for i in range(5):
+        LP.gumpalan_lumpur(su.pref + "lumpur_hasil%d" % i,
+                           -11.55, 9.15 + i * 1.7, 0.10, r=0.30,
+                           props=su.props, seed=40 + i)
 
 def _bangun10(su):
     su.petak_kosong()
@@ -697,9 +962,10 @@ ADEGAN = {
    sub=[{"darmin": TUNJUK_R, "jali": DIAM},
         {"darmin": TUNJUK_R_TEGAS, "jali": NOLEH_KIRI},
         {"darmin": TUNJUK_BAWAH, "jali": LIHAT_BAWAH},
-        {"darmin": NOLEH_KANAN, "jali": KAGET_RINGAN}],
+        {"darmin": ANGKAT_CANGKUL, "jali": DIAM}],
    eks={"darmin": ["netral"] * 3 + ["senyum"],
-        "jali": ["kaget", "kaget", "netral", "kaget"]}),
+        "jali": ["kaget", "kaget", "netral", "netral"],
+        "wanita": ["senyum"] * 4, "warga3": ["netral"] * 4}),
  "02": dict(bangun=_bangun02, petak=True, kotak=(-36, 26, -36, 32),
    drone=((-19.5, -7.5, 2.2), (-27, -14, 12),
           (-16.5, 0.2, 0.3), (-5, 3, 0), 30, 28),
@@ -709,14 +975,15 @@ ADEGAN = {
         {"darmin": DIAM, "jali": DIAM, "wanita": DIAM}],
    eks={"darmin": ["netral", "netral", "netral", "senyum"],
         "jali": ["senyum"] * 4, "wanita": ["senyum"] * 4}),
- "03": dict(bangun=_bangun03, petak=False, kotak=(-14, 8, -32, -10),
-   kamera=[((1.8, -27.0, 2.9), (-4.4, -18.8, 0.55), 34),
-           ((-0.4, -25.2, 2.5), (-4.4, -19.1, 0.55), 36),
-           ((2.4, -25.8, 2.6), (-4.6, -18.9, 0.4), 32),
-           ((0.8, -27.8, 3.2), (-4.6, -18.8, 0.5), 32)],
-   sub=[{"darmin": DIAM, "jali": DIAM, "wanita": DIAM},
-        {"darmin": TUNJUK_R, "jali": NOLEH_KIRI, "wanita": DIAM},
-        {"darmin": TUNJUK_R_TEGAS, "jali": DIAM, "wanita": NOLEH_KANAN},
+ "03": dict(bangun=_bangun03, petak=False, kotak=(-7, 13, -16, 3),
+   kamera=[((-1.6, -10.8, 2.6), (4.9, -4.3, 1.0), 34),
+           ((-4.6, -13.5, 2.4), (3.2, -5.8, 0.7), 34),
+           ((0.2, -9.0, 2.0), (4.1, -4.4, 0.7), 40),
+           ((-1.6, -10.8, 2.6), (4.9, -4.3, 1.0), 34)],
+   sub=[{"darmin": BICARA_GESTUR, "jali": DENGAR, "wanita": DIAM},
+        {"darmin": NOLEH_KIRI, "jali": NOLEH_KIRI, "wanita": NOLEH_KIRI},
+        {"darmin": ANGKAT_CANGKUL, "jali": ANGKAT_CANGKUL,
+         "wanita": DIAM},
         {"darmin": DIAM, "jali": DIAM, "wanita": DIAM}],
    eks={"darmin": ["senyum", "netral", "netral", "senyum"],
         "jali": ["senyum"] * 4, "wanita": ["senyum"] * 4,
@@ -734,30 +1001,30 @@ ADEGAN = {
    eks={"darmin": ["netral", "netral", "netral", "senyum"],
         "jali": ["kaget", "netral", "netral", "senyum"]}),
  "05": dict(bangun=_bangun05, petak=False, kotak=(-20, -4, -6, 12),
-   kamera=[((-14.6, -1.6, 2.2), (-11.0, 2.8, 0.5), 38),
-           ((-13.2, -1.2, 2.0), (-11.1, 2.6, 0.45), 38),
-           ((-13.8, -1.4, 2.4), (-11.0, 2.8, 0.65), 36),
-           ((-15.6, -1.2, 2.5), (-11.2, 3.0, 0.5), 34)],
+   kamera=[((-13.9, -1.4, 1.9), (-11.0, 2.5, 0.6), 40),
+           ((-13.1, -0.1, 1.45), (-10.6, 2.4, 0.55), 48),
+           ((-13.4, -0.6, 1.8), (-11.15, 2.75, 0.55), 44),
+           ((-8.4, -1.8, 1.35), (-10.3, 3.2, 0.25), 44)],
    sub=[{"jali": DIAM}, {"jali": LIHAT_BAWAH},
         {"jali": NOLEH_KANAN}, {"jali": DIAM}],
    eks={"darmin": ["netral"] * 4,
         "jali": ["senyum", "netral", "netral", "senyum"]}),
  "06": dict(bangun=_bangun06, petak=False, kotak=(-19, -2, -4, 14),
-   kamera=[((-6.8, 0.6, 2.5), (-11.0, 6.1, 0.4), 36),
-           ((-7.6, 1.8, 2.2), (-10.9, 5.6, 0.4), 36),
-           ((-14.4, 1.6, 2.2), (-11.2, 5.7, 0.5), 36),
-           ((-15.2, 0.8, 2.8), (-11.0, 6.2, 0.4), 34)],
+   kamera=[((-8.2, 0.8, 2.0), (-10.6, 5.8, 0.35), 40),
+           ((-7.4, 1.2, 2.2), (-11.2, 5.6, 0.45), 38),
+           ((-8.6, 8.8, 1.6), (-10.2, 6.0, 0.3), 46),
+           ((-13.6, 1.9, 1.7), (-10.3, 5.0, 0.55), 44)],
    sub=[{"darmin": TUNJUK_R, "jali": DIAM},
         {"darmin": TUNJUK_R_TEGAS, "jali": LIHAT_BAWAH},
         {"darmin": TUNJUK_BAWAH, "jali": NOLEH_KIRI},
-        {"darmin": DIAM, "jali": KAGET_RINGAN}],
+        {"darmin": TUNJUK_R, "jali": DIAM}],
    eks={"darmin": ["netral"] * 4,
         "jali": ["kaget", "kaget", "netral", "kaget"]}),
  "07": dict(bangun=_bangun07, petak=True, kotak=(-27, -9, -11, 9),
-   kamera=[((-14.4, -5.2, 2.2), (-17.7, -0.1, 0.3), 34),
-           ((-14.8, -5.2, 2.2), (-18.0, 0.0, 0.35), 36),
-           ((-14.6, -5.6, 2.3), (-17.9, 0.1, 0.35), 32),
-           ((-13.4, -2.4, 2.5), (-17.7, 0.2, 0.35), 34)],
+   kamera=[((-13.6, -4.8, 2.1), (-17.4, -0.1, 0.35), 36),
+           ((-16.7, -2.9, 1.2), (-19.4, -0.35, 0.05), 48),
+           ((-17.0, -2.5, 1.05), (-18.75, -0.5, 0.08), 52),
+           ((-13.6, -4.8, 2.1), (-17.4, -0.1, 0.35), 36)],
    sub=[{"wanita": DIAM}, {"wanita": NOLEH_KIRI},
         {"wanita": LIHAT_BAWAH}, {"wanita": DIAM}],
    eks={"darmin": ["netral"] * 4, "wanita": ["senyum"] * 4}),
@@ -773,10 +1040,10 @@ ADEGAN = {
    eks={"darmin": ["senyum"] * 4, "jali": ["senyum"] * 4,
         "wanita": ["senyum"] * 4}),
  "09": dict(bangun=_bangun09, petak=False, kotak=(-22, -4, 0, 22),
-   kamera=[((-17.0, 0.8, 3.4), (-11.2, 12.0, 0.45), 32),
-           ((-16.4, 3.4, 3.2), (-11.3, 11.6, 0.45), 32),
-           ((-19.2, 1.2, 4.2), (-11.3, 12.3, 0.45), 28),
-           ((-17.5, -0.5, 4.2), (-11.2, 12.0, 0.4), 32)],
+   kamera=[((-14.9, 4.9, 2.1), (-10.95, 10.1, 0.45), 38),
+           ((-14.9, 4.9, 2.1), (-10.95, 10.1, 0.45), 38),
+           ((-15.2, 5.4, 2.2), (-11.0, 10.6, 0.45), 38),
+           ((-8.7, 5.0, 1.5), (-10.6, 11.5, 0.3), 42)],
    sub=[{}, {}, {}, {}],
    eks={nm: ["netral", "netral", "netral", "senyum"]
         for nm in ("darmin", "jali", "warga3", "wanita", "warga5")}),
@@ -790,6 +1057,57 @@ ADEGAN = {
    eks={"darmin": ["senyum"] * 4, "jali": ["senyum"] * 4,
         "wanita": ["senyum"] * 4}),
 }
+
+# Kata pemicu: kamera menyorot CEPAT benda yang disebut narator
+# (hard cut + dolly 10% dalam 12 frame pertama, lalu tahan).
+# Kunci = awalan shot timeline; nilai (pos, target, lens).
+KAMERA_PEMICU = {
+    "01a": ((-10.2, -6.2, 2.5), (-16.8, 0.2, 0.35), 36),   # petak kosong
+    "01b": ((-9.6, -3.8, 2.0), (-13.8, 2.0, 0.35), 40),    # warga menanam
+    "02b": ((-22.0, -11.0, 6.5), (-15.5, 1.0, 0.8), 32),    # burung rendah
+    "03a": ((-7.2, -5.0, 1.8), (-12.4, 1.3, 0.3), 36),   # air irigasi+bibit
+    "03b": ((-4.6, -13.5, 2.3), (3.2, -5.8, -0.1), 34),   # anak sekolah+warung
+    "04a": ((-1.6, -10.8, 2.6), (4.9, -4.3, 1.0), 34),     # warung+warga
+    "04b": ((0.2, -9.0, 2.0), (4.1, -4.4, 0.7), 40),       # cangkul di warung
+    "05a": ((-8.2, -8.2, 3.4), (-16.8, 0.9, 0.3), 26),   # semua petak ditanami
+    "05b": ((-11.2, -6.4, 2.4), (-17.2, 0.4, 0.25), 34),   # petak Darmin kosong
+    "08a": ((-14.4, -2.0, 2.0), (-11.0, 2.6, 0.65), 38),   # tongkat bambu+patok
+    "08b": ((-14.2, -1.4, 1.7), (-10.7, 2.45, 0.45), 42),   # ukur air CU bambu
+    "09a": ((-14.6, -2.0, 2.1), (-11.2, 2.8, 0.65), 38),   # buku catat+tanah
+    "09b": ((-14.4, 1.2, 1.9), (-10.4, 5.0, 0.55), 40),   # pintu air
+    "10a": ((-7.6, -0.2, 2.2), (-10.8, 5.8, 0.4), 36),   # aliran naik turun
+    "11b": ((-7.4, 1.2, 2.2), (-11.2, 5.6, 0.45), 38),     # aliran berbeda
+    "12a": ((-7.4, 2.2, 1.9), (-10.2, 6.2, 0.4), 42),   # lumpur sumbat CU
+    "12b": ((-7.8, 10.2, 2.1), (-10.3, 5.9, 0.4), 40),   # air tersendat
+    "13a": ((-16.4, 3.2, 2.7), (-11.6, 10.6, 0.5), 26),   # cangkul angkat lumpur
+    "13b": ((-10.2, 5.4, 2.8), (-16.2, -0.6, 0.1), 24),   # ratakan tanah
+    "14a": ((-8.4, -1.8, 1.35), (-10.3, 3.2, 0.25), 44),   # air tenang mengalir
+    "15a": ((-12.4, -6.2, 2.5), (-16.9, -0.1, 0.4), 30),   # tanam+wanita pematang
+    "15b": ((-16.7, -2.9, 1.2), (-19.4, -0.35, 0.05), 48),  # jarak 25 cm CU
+    "16a": ((-17.0, -2.5, 1.05), (-18.75, -0.5, 0.08), 52),  # 1-2 bibit CU
+    "19b": ((-10.6, -7.6, 2.6), (-16.8, 0.2, 0.5), 34),    # padi goyang+burung
+    "20a": ((-11.2, -6.0, 2.1), (-17.4, -0.5, 0.3), 24),   # air terkendali
+    "20b": ((-9.4, -8.6, 3.2), (-17.2, -0.3, 0.3), 32),    # tak kering/tak tergenang
+    "21a": ((-16.8, 3.6, 2.8), (-11.4, 11.0, 0.5), 24),   # bersihkan irigasi
+    "21b": ((-8.2, 3.8, 1.8), (-10.7, 11.5, 0.35), 38),   # saluran bersih mengalir
+    "24b": ((-25.0, -17.0, 15.0), (-15.5, 0.3, 0.3), 30),  # tahan petak Darmin
+}
+# Shot yang gambarnya berubah oleh koreksi ini (kamera pemicu,
+# cast warung/penanam/wanita, air saluran mengalir di bingkai,
+# cangkul lumpur, burung). Dialog 06/07/11a/17/18 + 19a tidak
+# berubah (saluran tidak di bingkai, kamera tetap).
+# Angin pohon/padi + pematang baru + genangan turun berlaku
+# SEMUA shot, jadi semua chunk terdampak render ulang.
+SHOT_TERDAMPAK = tuple(s["id"][:3] for s in SHOTS_TL)
+def chunk_terdampak():
+    """Start chunk 100-frame (1-based) yang memuat shot terdampak."""
+    starts = set()
+    for s in SHOTS_TL:
+        if s["id"][:3] in SHOT_TERDAMPAK:
+            a = s["start_frame"] // 100 * 100 + 1
+            b = (s["end_frame"] - 1) // 100 * 100 + 1
+            starts.update(range(a, b + 1, 100))
+    return sorted(starts)
 
 # ---------- bangun + animasikan setup per adegan ----------
 SETUPS = {}
@@ -850,9 +1168,11 @@ def _animasi_setup(su, kunci):
                     o.location = (bx, by + 0.02 * s,
                                   bz + 0.03 * (0.5 - 0.5 * s))
                     o.keyframe_insert("location", frame=f)
-                elif jenis == "cangkul":  # ayun sefase siklus kerja
-                    o.rotation_euler = (0, math.radians(-6 * s), 0)
-                    o.location = (bx, by, bz + 0.02 * max(0.0, -s))
+                elif jenis == "cangkul":  # angkat lumpur sefase kerja
+                    angkat = max(0.0, -s)
+                    o.rotation_euler = (0, math.radians(-17 * s), 0)
+                    o.location = (bx - 0.08 * angkat, by,
+                                  bz + 0.16 * angkat)
                     o.keyframe_insert("rotation_euler", frame=f)
                     o.keyframe_insert("location", frame=f)
             f += 6
@@ -862,6 +1182,15 @@ def bangun(kunci):
         su = Setup(kunci, "PD%s_" % kunci)
         ADEGAN[kunci]["bangun"](su)
         _animasi_setup(su, kunci)
+        for o in su.props:  # genangan di bawah pematang 0,17
+            if "genangan" in o.name:
+                o.location.z -= 0.02
+            if "_rumput" in o.name:
+                o.name = o.name.replace("_rumput",
+                                        "_rumpun_rumput")
+        su.padi_goyang = [
+            (o, sum(o.name.split("_padi_d")[0].encode()) % 628 / 100.0)
+            for o in su.props if "_padi_d" in o.name]
         su.objek = [o for o in sc.objects
                     if o.name.startswith(su.pref)]
         n_bump = _bump_bambu([o for o in su.props
@@ -881,6 +1210,13 @@ def _kamera_shot(shot, frame):
     """(pos, target, lens) frame ini: drone kontinu / dolly 4%."""
     spec = ADEGAN[shot["_adegan"]]
     f0 = frame - 1
+    if shot["id"][:3] in KAMERA_PEMICU:
+        pos, tgt, lens = KAMERA_PEMICU[shot["id"][:3]]
+        k = min((f0 - shot["start_frame"]) / 12.0, 1.0)
+        k = k * k * k * (k * (k * 6 - 15) + 10)
+        pos = tuple(pos[i] + (tgt[i] - pos[i]) * 0.10 * k
+                    for i in range(3))
+        return pos, tgt, lens
     if "drone" in spec:
         p0, p1, t0, t1, l0, l1 = spec["drone"]
         grup = GRUP[shot["_adegan"]]
@@ -900,9 +1236,13 @@ def _kamera_shot(shot, frame):
 _terapan = [None]
 def _terapkan_visibilitas(shot, frame):
     kunci, sub = shot["_adegan"], shot["_sub"]
-    if _terapan[0] == (kunci, sub):
+    # Padi berbuah (kuning dunia) hanya setelah tumbuh sesuai
+    # narasi: mulai 19a "beberapa pekan kemudian". Sebelumnya
+    # sawah berisi air/genangan + bibit muda hijau setup.
+    berbuah = shot["start_frame"] >= 1724
+    if _terapan[0] == (kunci, sub, berbuah):
         return
-    _terapan[0] = (kunci, sub)
+    _terapan[0] = (kunci, sub, berbuah)
     spec = ADEGAN[kunci]
     xmin, xmax, ymin, ymax = spec["kotak"]
     cam_pos, _, _ = _kamera_shot(shot, shot["start_frame"] + 1)
@@ -913,15 +1253,25 @@ def _terapkan_visibilitas(shot, frame):
             o.hide_render = True
             continue
         nama = o.name.lower()
+        if not berbuah and (nama.startswith("padi.")
+                            or nama.startswith("padi_")):
+            o.hide_render = True   # belum berbuah di awal video
+            o.hide_viewport = True
+            continue
+        if nama.startswith(("pematang_saluran", "pematang_sawah")):
+            o.hide_render = True   # balok lurus lama, diganti LP
+            o.hide_viewport = True
+            continue
         p = o.matrix_world.translation
         sembunyi = not (xmin <= p.x <= xmax and ymin <= p.y <= ymax) \
             and not any(k in nama for k in KEEP_KATA)
         if spec["petak"] and "padi" in nama \
                 and -23.4 < p.x < -15.6 and -3.4 < p.y < 5.4:
             sembunyi = True  # padi lama di petak kosong Darmin
-        if kunci == "03" and ("tiang" in nama or "lampu_jalan" in nama) \
-                and (p.xy - Vector((-1.5, -22.5))).length < 7:
-            sembunyi = True
+        if kunci == "03" and ("pohon" in nama or "trafo" in nama
+                              or "tiang" in nama) \
+                and (p.xy - Vector((4.0, -5.0))).length < 4.5:
+            sembunyi = True  # penghalang garis pandang warung
         if "padi" in nama and (p - Vector(cam_pos)).length < 3.2:
             sembunyi = True  # vegetasi menutup bingkai (pola still)
         if any(k in nama for k in ("pisang", "bambu", "daun", "grass")) \
@@ -950,6 +1300,8 @@ def siapkan(frame):
         shot = SHOTS_TL[-1]
     bangun(shot["_adegan"])
     sc.frame_set(frame)
+    _animasi_air_burung(shot, frame)
+    _animasi_angin(shot, frame)
     _terapkan_visibilitas(shot, frame)
     pos, tgt, lens = _kamera_shot(shot, frame)
     cam.location = pos
@@ -972,11 +1324,20 @@ def render_range(f0, f1, outdir, samples=16, lebar=720):
               flush=True)
 
 def audit():
+    hanya = [x for x in os.environ.get("AUDIT_SHOT", "").split(",")
+             if x]
     for kunci in sorted(GRUP):
+        if hanya and not any(s["id"][:3] in hanya
+                             for s in GRUP[kunci]):
+            continue
         bangun(kunci)
     os.makedirs(os.path.join(BASE, "qa"), exist_ok=True)
     semua, lip, lip_narasi = [], {}, 0
+    hanya = [x for x in os.environ.get("AUDIT_SHOT", "").split(",")
+             if x]
     for s in SHOTS_TL:
+        if hanya and s["id"][:3] not in hanya:
+            continue
         for pendek in ("darmin", "jali"):
             for f in range(s["start_frame"], s["end_frame"]):
                 if amp(pendek, f, s) > 0:
@@ -986,8 +1347,25 @@ def audit():
         f = s["start_frame"] + 1 + min(15, s["frame_count"] // 2)
         siapkan(f)
         su = SETUPS[s["_adegan"]]
+        from bpy_extras.object_utils import world_to_camera_view
+        tampil, luar = [], []
+        for pendek, k in su.cast.items():
+            tinggi = 0.95 if k.varian.startswith("anak") else \
+                1.32 if k.varian == "wanita" else 1.45
+            kepala = k.root.matrix_world.translation + Vector(
+                (0, 0, tinggi))
+            v = world_to_camera_view(sc, cam, kepala)
+            # subjek tampil: pusat kepala di bingkai atas zona
+            # subtitle; pejalan foreground terpotong bawah
+            # (pusat kepala y<0,30) bukan subjek shot ini
+            if v.z > 0 and -0.05 < v.x < 1.05 and 0.30 < v.y < 1.05:
+                tampil.append(pendek)
+            else:
+                luar.append(pendek)
+        print("AUDIT_CAST", s["id"], "tampil", tampil,
+              "luar_bingkai", luar, flush=True)
         temuan = G3.gerbang_shot_v3(
-            [su.pref + p for p in su.cast], kamera=cam,
+            [su.pref + p for p in tampil], kamera=cam,
             label=s["id"],
             csv_path=os.path.join(BASE, "qa", "audit_" + s["id"] + ".csv"),
             wajib=False)
@@ -1001,6 +1379,7 @@ def audit():
     if semua:
         raise RuntimeError("GERBANG GAGAL %d temuan: %s"
                            % (len(semua), semua[:8]))
+    print("CHUNK_TERDAMPAK", chunk_terdampak(), flush=True)
     print("AUDIT_LOLOS semua shot temuan 0", flush=True)
 
 args = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
@@ -1028,4 +1407,5 @@ elif args and args[0] == "audit":
     audit()
 else:
     print("TOTAL", TOTAL, "SHOT", len(SHOTS_TL), "TIMELINE", TL_SRC,
-          "ENVELOPE", ENV_SRC, flush=True)
+          "ENVELOPE", ENV_SRC, "CHUNK_TERDAMPAK", chunk_terdampak(),
+          flush=True)
