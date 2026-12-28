@@ -36,7 +36,7 @@ DIALOG = [
     (62, 70, "Yang dipegang Ayah... bukan tangan aku."),
     (70.5, 73.5, "Yah... aku dari tadi di sini."),
 ]
-HOOK = ["AYAH... KOK ADA KERETA", "DI LANGIT?", "PADAHAL RELNYA ADA DI BAWAH..."]
+HOOK = ["AYAH... KOK ADA", "KERETA DI LANGIT?", "PADAHAL RELNYA", "ADA DI BAWAH..."]
 
 def label_png(teks):
     img = Image.new("RGBA", (W, H), (0, 0, 0, 0))
@@ -112,6 +112,9 @@ def main():
         t = i / FPS
         img = Image.open(os.path.join(dir_frame, f"f{i:04d}.jpg")).convert("RGBA")
         lapis = [(label, fade(t, 0.3, 12.0)), (hook, fade(t, 0.0, 3.0, dur=0.25))]
+        if t >= 69.8:
+            hitam = Image.new("RGBA", (W, H), (0, 0, 0, 255))
+            lapis.append((hitam, min(1.0, (t - 69.8) / 0.4)))
         for a, b, sub in subs:
             if a - 0.4 < t < b + 0.4:
                 lapis.append((sub, fade(t, a, b)))

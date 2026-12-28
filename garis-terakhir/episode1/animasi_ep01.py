@@ -1,4 +1,4 @@
-"""GARIS TERAKHIR Ep01 "Kereta yang Belum Datang" — animasi episode penuh.
+"""V3 terkunci skill episode-pov-fajar-blender (28 Des). GARIS TERAKHIR Ep01 "Kereta yang Belum Datang" — animasi episode penuh.
 74 dtk, 24 fps, 1776 frame (0..1775), 720x1280, Eevee TAA4.
 Frame 0..1679 (0-70 dtk) adegan; 1680..1775 cut-to-black (bisikan ekor).
 Bentuk karakter/objek dari modul Claude apa adanya; file ini hanya menata
@@ -77,6 +77,25 @@ def goyang(t, fase=0.0):
 
 def napas(t, fase=0.0):
     return math.sin(2 * math.pi * 0.22 * t + fase) * 0.004
+
+def denyut(t, t0, dur):
+    """Envelope gestur: naik smootherstep, tahan sebentar, turun. 0..1."""
+    if t < t0 or t > t0 + dur:
+        return 0.0
+    u = (t - t0) / dur
+    return smoother(u / 0.32) if u < 0.32 else (1.0 if u < 0.62 else 1 - smoother((u - 0.62) / 0.38))
+
+def pegas(t, t0, dur=1.1):
+    """Overshoot teredam sesudah t0: lewat target lalu settle (follow-through)."""
+    if t < t0:
+        return 0.0
+    u = (t - t0) / dur
+    if u >= 1:
+        return 1.0
+    return 1 - math.exp(-4.2 * u) * math.cos(2 * math.pi * 1.35 * u)
+
+def ayun(t, freq, fase, amp):
+    return math.sin(2 * math.pi * freq * t + fase) * amp
 
 # ---------- tekstur/backdrop (sama seperti gerak.py) ----------
 def tekstur_mat(nama, berkas, emisi=1.0, skala_uv=(1, 1), geser_uv=(0, 0)):
@@ -219,6 +238,9 @@ lengan_kiri = [o for o in anak["semua"]
 pivot_anak = pivot_lengan(anak["root"], lengan_kiri, (0.108, 0, 0.952),
                           "PIVOT_lengan_anak")
 
+kepang_anak = [(o, o.location.copy()) for o in anak["semua"]
+               if any(k in o.name for k in ("kepang", "pita"))]
+
 # --- tangan POV ayah: root tepat di titik genggam ---
 pov = tangan_pov.buat_tangan_pov(titik_genggam=(0, 0, DEK + 0.72),
                                  arah_lengan=(-0.35, 1.0, -0.55))
@@ -241,13 +263,32 @@ data_orang = [
     (-0.55, 0.2, 18, "menatap", "biasa"),
     (-1.00, 11.7, 19, "menatap", "belakang"),
     (0.95, 11.9, 20, "berdiri", "belakang"),
+    # v2: dek dipadatkan (depan, samping, belakang kamera)
+    (-1.20, 5.6, 21, "memotret", "hp"), (1.20, 5.2, 22, "menatap", "biasa"),
+    (-0.60, 6.1, 23, "menatap", "biasa"), (0.78, 6.35, 24, "memotret", "hp"),
+    (-1.25, 2.8, 25, "menatap", "biasa"), (1.25, 0.6, 26, "memotret", "hp"),
+    (-0.38, 1.15, 27, "berdiri", "biasa"), (0.58, -0.05, 28, "menatap", "biasa"),
+    (-1.15, -0.85, 29, "memotret", "hp"), (0.18, -1.25, 30, "menatap", "biasa"),
+    (1.10, -1.65, 31, "berdiri", "biasa"), (-0.72, -2.25, 32, "menatap", "biasa"),
+    (-1.15, 12.85, 33, "memotret", "belakang"), (0.32, 12.65, 34, "menatap", "belakang"),
+    (1.15, 12.70, 35, "berdiri", "belakang"), (-0.62, 12.55, 36, "menatap", "belakang"),
+    (0.70, 12.45, 37, "memotret", "belakang"),
+    # v3 skill: lapisan jauh depan dek (y -3..-6,5) + tambah belakang
+    (-1.00, -3.1, 51, "menatap", "biasa"), (-0.45, -3.4, 52, "memotret", "hp"),
+    (0.35, -3.0, 53, "menatap", "biasa"), (1.15, -3.5, 54, "berdiri", "biasa"),
+    (-0.95, -4.4, 55, "memotret", "hp"), (-0.10, -4.7, 56, "menatap", "biasa"),
+    (0.75, -4.3, 57, "menatap", "biasa"), (1.02, -4.8, 58, "memotret", "hp"),
+    (-0.60, -5.7, 59, "menatap", "biasa"), (0.25, -6.0, 60, "berdiri", "biasa"),
+    (1.00, -5.6, 61, "menatap", "biasa"), (-1.30, -6.4, 62, "memotret", "hp"),
+    (-0.30, 11.90, 63, "menatap", "belakang"), (0.30, 12.10, 64, "memotret", "belakang"),
+    (-1.25, 12.20, 65, "menatap", "belakang"), (1.25, 12.25, 66, "berdiri", "belakang"),
 ]
 orang = []
 for x, y, seed, pose, peran in data_orang:
     r = kerumunan.buat_orang_kerumunan(lokasi=(0, 0, 0), rotasi_z=0.0,
                                        seed=seed, pose=pose)
     piv = None
-    if pose == "memotret" or peran == "warga1":
+    if True:  # v2: semua orang punya pivot lengan untuk gestur menunjuk/HP
         lengan = [o for o in r["semua"] if o.type == "MESH" and any(
             k in o.name for k in ("lengan", "hp", "telapak", "jari",
                                   "jempol", "tangan_bawah"))]
@@ -258,15 +299,56 @@ for x, y, seed, pose, peran in data_orang:
                   "seed": seed, "pose": pose, "peran": peran, "pivot": piv,
                   "kepala_x0": r["kepala"].rotation_euler.x})
 
+penyeberang = []
+for j, (sx, sy, arah, seed) in enumerate([
+        (-18, -15.3, 1, 41), (17, -15.9, -1, 42), (-12, -15.9, 1, 43),
+        (21, -15.3, -1, 44), (-23, -15.3, 1, 45), (10, -15.3, -1, 46),
+        (-15, -15.9, 1, 47), (14, -15.9, -1, 48)]):
+    r = kerumunan.buat_orang_kerumunan(lokasi=(0, 0, 0), rotasi_z=0.0,
+                                       seed=seed, pose="berdiri")
+    penyeberang.append({"root": r["root"], "kepala": r["kepala"], "x0": sx,
+                        "y": sy, "arah": arah, "seed": seed,
+                        "kepala_x0": r["kepala"].rotation_euler.x})
+
+pelintas = []
+for j, seed in enumerate([71, 72, 73]):
+    r = kerumunan.buat_orang_kerumunan(lokasi=(0, 0, 0), rotasi_z=0.0,
+                                       seed=seed, pose="berdiri")
+    pelintas.append({"root": r["root"], "kepala": r["kepala"], "seed": seed,
+                     "kepala_x0": r["kepala"].rotation_euler.x})
+# v3: 12 varian = 6 jenis modul x 2 palet (tint material separuh orang)
+for o in orang + penyeberang + pelintas:
+    if o["seed"] % 2 == 0:
+        for ob in o["root"].children_recursive:
+            if ob.type == "MESH":
+                for slot in ob.material_slots:
+                    if slot.material and slot.material.use_nodes:
+                        m = slot.material.copy()
+                        for n in m.node_tree.nodes:
+                            if n.type == "BSDF_PRINCIPLED":
+                                c = n.inputs["Base Color"].default_value
+                                n.inputs["Base Color"].default_value = (
+                                    min(1, c[0] * 0.72 + 0.10), min(1, c[1] * 0.85),
+                                    min(1, c[2] * 1.18 + 0.05), 1)
+                        slot.material = m
+
 karakter = [anak["root"].name, pov["root"].name, pantulan["root"].name] + \
-           [o["root"].name for o in orang]
+           [o["root"].name for o in orang] + [o["root"].name for o in penyeberang]
+# pelintas disembunyikan saat tidak aktif -> di luar daftar audit (di dek saat aktif)
 duduk = {pov["root"].name}
 
 # isian hangat mengikuti kamera agar wajah anak terbaca
 ld = bpy.data.lights.new("IsiWajah", "POINT")
 ld.energy = 22
+ld.use_shadow = False
 ld.color = (1.0, 0.8, 0.62)
 isi = bpy.data.objects.new("IsiWajah", ld)
+ld2 = bpy.data.lights.new("SapuanPantulan", "POINT")
+ld2.energy = 0
+ld2.use_shadow = False
+ld2.color = (0.75, 0.88, 1.0)
+sapuan = bpy.data.objects.new("SapuanPantulan", ld2)
+bpy.context.scene.collection.objects.link(sapuan)
 bpy.context.scene.collection.objects.link(isi)
 
 # bidang hitam untuk cut-to-black ekor
@@ -303,8 +385,9 @@ TREK_KAMERA = [
     (3.0,  (-0.05, 9.10, DEK + 1.60), (-0.7, -6, 5.9)),    # ayah mencari
     (6.0,  (0.00, 8.95, DEK + 1.60), (0.6, -6, 6.1)),
     (9.0,  (0.00, 8.80, DEK + 1.62), (0.2, -24, 12.6)),    # mendongak ke kaca
-    (13.0, (0.00, 8.70, DEK + 1.60), (0.0, -16, 9.8)),     # kerumunan memotret
-    (15.0, (0.05, 8.65, DEK + 1.64), (0.0, -24, 13.0)),
+    (12.5, (0.00, 8.42, DEK + 1.66), (0.1, -24, 13.2)),    # v2 push-in dramatis
+    (13.5, (0.00, 8.55, DEK + 1.60), (0.0, -16, 9.8)),     # kerumunan memotret
+    (15.0, (0.05, 8.50, DEK + 1.64), (0.0, -24, 13.0)),
     (18.0, (-0.10, 8.60, DEK + 1.58), (0.08, 7.80, DEK + 0.95)),  # ke anak/grip
     (21.0, (0.00, 8.55, DEK + 1.64), (0.0, -24, 12.9)),    # kereta berhenti
     (27.0, (-0.18, 8.55, DEK + 1.52), (0.08, 7.80, DEK + 1.08)),  # wajah anak
@@ -316,7 +399,10 @@ TREK_KAMERA = [
     (51.0, (0.05, 8.35, DEK + 1.50), (0.06, 7.55, DEK + 0.70)),   # menunduk grip
     (56.0, (-0.10, 8.30, DEK + 1.48), (0.08, 7.40, DEK + 1.10)),  # wajah bisik
     (62.0, (-0.08, 8.25, DEK + 1.46), (0.08, 7.40, DEK + 1.08)),
-    (66.0, (0.25, 8.10, DEK + 1.62), (-0.35, 10.90, DEK + 0.78)), # berbalik: pantulan
+    (62.4, (-0.02, 8.22, DEK + 1.50), (0.08, 7.40, DEK + 1.08)),
+    (63.0, (0.18, 8.14, DEK + 1.60), (-0.9, 10.2, DEK + 0.95)),  # whip 14 frame
+    (64.2, (0.25, 8.10, DEK + 1.62), (-0.35, 10.90, DEK + 0.78)), # berbalik: pantulan
+    (66.0, (0.25, 8.10, DEK + 1.62), (-0.35, 10.90, DEK + 0.78)),
     (70.0, (0.23, 8.18, DEK + 1.60), (-0.35, 10.90, DEK + 0.80)),
 ]
 # anak digenggam: (t, x, y, yaw)
@@ -346,9 +432,16 @@ def atur_frame(t):
     yaw = trek(t, [(k[0], k[3]) for k in TREK_ANAK])
     jalan = seg(t, 36, 46) * (1 - seg(t, 44, 46)) + seg(t, 62, 66) * (1 - seg(t, 65, 66))
     bob = napas(t, 0.7) + abs(math.sin(math.pi * 1.9 * t)) * 0.010 * jalan
-    anak["root"].location = (ax, ay, DEK + bob)
-    anak["root"].rotation_euler = (goyang(t, 1.3) * 0.6,
-                                   goyang(t, 2.9) * 0.5, yaw)
+    # v2: anak menarik tangan ayah (denyut pendek, tempo anak) + condong badan
+    tarik = denyut(t, 1.2, 1.6) + 0.8 * denyut(t, 8.6, 1.4) + 0.7 * denyut(t, 38.5, 1.5)
+    ay = ay - 0.045 * tarik
+    anak["root"].location = (ax + ayun(t, 0.42, 1.1, 0.008), ay, DEK + bob)
+    anak["root"].rotation_euler = (-0.10 * tarik + goyang(t, 1.3) * 0.6,
+                                   0.05 * tarik + goyang(t, 2.9) * 0.5, yaw)
+    for ob, loc0 in kepang_anak:   # kepang/pita menyusul gerak kepala (delay)
+        ob.location = loc0 + Vector((ayun(t - 0.18, 0.9, 2.0, 0.012),
+                                     ayun(t - 0.18, 1.3, 0.5, 0.010),
+                                     abs(ayun(t - 0.22, 1.9, 0.0, 0.012)) * jalan))
     _tunjuk = trek(t, TREK_TUNJUK)
     pivot_anak.rotation_euler = (_tunjuk, 0, -_tunjuk * 0.30)  # lengan miring keluar agar terbaca menunjuk dari belakang
     # kepala anak: ke ayah saat hook/dialog, ke kaca saat fenomena,
@@ -369,8 +462,12 @@ def atur_frame(t):
     pov["root"].rotation_euler = (0, 0, yaw * 0.45)
 
     # --- anak pantulan: diam menatap, hanya napas sangat kecil ---
-    pantulan["root"].location = (-0.40, 10.90, DEK + napas(t, 4.0) * 0.4)
-    pantulan["root"].rotation_euler = (0, 0, 0.06)
+    pantulan["root"].location = (-0.40 + ayun(t, 0.13, 3.1, 0.010), 10.90,
+                                 DEK + napas(t, 4.0) * 0.4)
+    pantulan["root"].rotation_euler = (ayun(t, 0.11, 0.7, 0.015), 0, 0.06)
+    pantulan["kepala"].rotation_euler = (
+        ayun(t, 0.09, 1.9, 0.03), 0.30 * seg(t, 58, 66) + ayun(t, 0.07, 4.2, 0.02),
+        ayun(t, 0.10, 2.6, 0.05))
 
     # --- kerumunan ---
     for i, o in enumerate(orang):
@@ -386,18 +483,84 @@ def atur_frame(t):
                 - 0.12 * seg(t, 9, 13) * (1 - seg(t, 31, 36)) \
                 + goyang(t, o["seed"] * 5) * 0.4
         else:
-            o["root"].location = (o["x"], o["y"], DEK + napas(t, o["seed"] * 1.7))
-            o["root"].rotation_euler = (goy, goyang(t, o["seed"] * 2) * 0.6,
-                                        goyang(t, o["seed"] * 3) * 0.4)
-            dongak = 0.16 * seg(t, 8.5 + i * 0.4, 12.5 + i * 0.4) \
-                * (1 - seg(t, 31 + i * 0.3, 36 + i * 0.3))
+            sd = o["seed"]
+            tempo = 0.30 + (sd % 5) * 0.045          # tempo tiap orang beda
+            fase = sd * 1.37
+            # bisik ke tetangga: condong + kepala menoleh, bergantian tidak serempak
+            bisik = denyut(t, 13.0 + (sd % 7) * 1.9, 2.6) \
+                + denyut(t, 33.0 + (sd % 5) * 2.3, 2.4)
+            arah_bisik = 1 if sd % 2 else -1
+            geser = ayun(t, tempo, fase, 0.016)      # pindah berat badan
+            o["root"].location = (o["x"] + geser, o["y"] + ayun(t, tempo * 0.7, fase, 0.010),
+                                  DEK + napas(t, sd * 1.7) + abs(ayun(t, tempo, fase, 0.006)))
+            _np = 1 + 0.012 * math.sin(2 * math.pi * t / (2.5 + (sd % 5) * 0.3) + fase)
+            o["root"].scale = (_np, _np, 1.0)
+            o["root"].rotation_euler = (
+                goy + ayun(t, tempo * 0.8, fase + 1, 0.020),
+                arah_bisik * 0.07 * bisik + ayun(t, tempo, fase, 0.026),
+                ayun(t, tempo * 0.6, fase + 2, 0.030))
+            tunda = 0.1 * abs(o["y"] - 8.0) + (sd % 7) * 0.09  # gelombang 0,1 dtk/m
+            dongak = 0.20 * seg(t, 8.5 + tunda, 10.0 + tunda) \
+                * (1 - seg(t, 31 + tunda * 0.5, 34 + tunda * 0.5))
             o["kepala"].rotation_euler.x = o["kepala_x0"] - dongak \
-                + goyang(t, o["seed"] * 5) * 0.4
+                + ayun(t, tempo * 1.15, fase + 0.6, 0.035)
+            o["kepala"].rotation_euler.z = arah_bisik * 0.55 * bisik \
+                + ayun(t, tempo * 0.9, fase + 3, 0.060)
+            o["kepala"].rotation_euler.y = ayun(t, tempo * 0.75, fase + 4, 0.030)
             if o["pivot"] is not None:
-                # HP: rendah -> terangkat memotret -> turun saat lega palsu
-                angkat = seg(t, 9.0 + i * 0.55, 12.5 + i * 0.55) \
-                    * (1 - seg(t, 31.0 + i * 0.5, 35.5 + i * 0.5))
-                o["pivot"].rotation_euler = (0.78 * (1 - angkat), 0, 0)
+                if o["pose"] == "memotret":
+                    # HP terangkat bergelombang + overshoot pegas, turun lega palsu
+                    t_angkat = 8.8 + 0.1 * abs(o["y"] - 8.0) + (sd % 7) * 0.09
+                    angkat = pegas(t, t_angkat, 1.15) \
+                        * (1 - seg(t, 30.5 + (i % 8) * 0.55, 34.5 + (i % 8) * 0.55))
+                    bidik = ayun(t, 0.55 + (sd % 4) * 0.09, fase, 0.045) * angkat
+                    o["pivot"].rotation_euler = (0.78 * (1 - angkat) + bidik, 0,
+                                                 ayun(t, 0.48, fase + 1, 0.05) * angkat)
+                else:
+                    # menunjuk ke kaca / melambai kecil, denyut bergantian
+                    tunjuk = denyut(t, 10.5 + 0.1 * abs(o["y"] - 8.0) + (sd % 8) * 0.8, 3.0) \
+                        + 0.8 * denyut(t, 20.0 + (sd % 6) * 1.9, 2.8) \
+                        + 0.6 * denyut(t, 47.0 + (sd % 5) * 2.1, 2.6)
+                    o["pivot"].rotation_euler = (
+                        -1.55 * min(1.0, tunjuk) + ayun(t, tempo * 1.2, fase, 0.03),
+                        0, arah_bisik * 0.22 * min(1.0, tunjuk))
+
+    # --- penyeberang jalan bawah: jalan menyamping, bob langkah, menoleh ---
+    for o in penyeberang:
+        sd = o["seed"]
+        berhenti = seg(t, 11 + (sd % 5), 14 + (sd % 5)) * (1 - seg(t, 32, 37))
+        laju = 0.85 * (1 - 0.92 * berhenti)
+        x = o["x0"] + o["arah"] * (0.85 * t - 0.78 * max(0.0, min(t, 35.0) - 12.0)
+                                   * seg(t, 12, 16))
+        langkah = abs(math.sin(math.pi * 1.7 * t + sd)) * 0.007 * (laju / 0.85)
+        o["root"].location = (x, o["y"], -0.05 + langkah)  # tanah seberang trotoar
+        o["root"].rotation_euler = (ayun(t, 1.7, sd, 0.03) * (laju / 0.85), 0,
+                                    o["arah"] * math.pi / 2
+                                    + ayun(t, 0.5, sd * 2, 0.04))
+        o["kepala"].rotation_euler.x = o["kepala_x0"] - 0.22 * berhenti
+        o["kepala"].rotation_euler.z = ayun(t, 0.4, sd * 3, 0.18) * (1 - berhenti)
+
+    # --- pelintas lensa: memotong foreground tiap ~5 dtk, bergantian arah ---
+    for j, o in enumerate(pelintas):
+        sd = o["seed"]
+        siklus = 15.0
+        u = ((t + j * 5.0) % siklus) / siklus       # 0..1, aktif u<0,22 (3,3 dtk)
+        arah = 1 if (int((t + j * 5.0) // siklus) + j) % 2 == 0 else -1
+        if u < 0.22:
+            px = arah * (-2.6 + 5.2 * (u / 0.22))
+            py = 6.55 + 0.35 * math.sin(u / 0.22 * math.pi) + j * 0.22
+            langkah = abs(math.sin(math.pi * 2.0 * t + sd)) * 0.012
+            o["root"].location = (px, py, DEK + langkah)
+            o["root"].rotation_euler = (ayun(t, 2.0, sd, 0.035), 0,
+                                        arah * math.pi / 2 + ayun(t, 0.6, sd, 0.05))
+            o["kepala"].rotation_euler.z = -arah * 0.35 * seg(t, 9, 14) * (1 - seg(t, 31, 36))
+            o["kepala"].rotation_euler.x = o["kepala_x0"] - 0.18 * seg(t, 9, 14) * (1 - seg(t, 31, 36))
+            for ob in o["root"].children_recursive:
+                ob.hide_render = False
+        else:
+            for ob in o["root"].children_recursive:
+                ob.hide_render = True
+            o["root"].location = (arah * 3.2, 6.6 + j * 0.22, DEK)
 
     # --- kereta pantulan di permukaan fasad kaca ---
     vis = trek(t, TREK_KERETA_VIS)
@@ -413,7 +576,8 @@ def atur_frame(t):
     cam_pos = trek(t, [(k[0], k[1]) for k in TREK_KAMERA])
     target = trek(t, [(k[0], k[2]) for k in TREK_KAMERA])
     gemetar = 0.35 + 1.5 * seg(t, 12, 18) * (1 - seg(t, 30, 37)) \
-        + 1.1 * seg(t, 46, 54) * (1 - seg(t, 62, 66))
+        + 1.1 * seg(t, 46, 54) * (1 - seg(t, 62, 66)) \
+        + 3.2 * denyut(t, 51.0, 0.9) + 3.6 * denyut(t, 62.2, 1.0)  # hentak twist
     cam_pos = cam_pos + Vector((
         math.sin(2 * math.pi * 0.47 * t) * 0.012 * gemetar,
         0, math.sin(2 * math.pi * 0.63 * t + 1) * 0.010 * gemetar))
@@ -421,15 +585,26 @@ def atur_frame(t):
         math.sin(2 * math.pi * 0.39 * t + 2) * 0.05 * gemetar, 0,
         math.sin(2 * math.pi * 0.53 * t) * 0.04 * gemetar))
     roll = goyang(t, 0.5) * gemetar
+    cam_data.lens = 25 * (1 + 0.62 * seg(t, 9.0, 12.5) * (1 - seg(t, 13.5, 16.0))
+                          + 0.45 * seg(t, 37.0, 40.0) * (1 - seg(t, 43.0, 46.0)))
+    bpy.context.scene.view_settings.exposure = trek(t, [
+        (0.0, 0.32), (29.0, 0.40), (37.0, 0.58), (47.0, 0.66), (54.0, 0.78), (70.0, 0.62)])
     cam.location = cam_pos
     q = (target - cam_pos).to_track_quat("-Z", "Y")
     if roll:
         q = q @ Matrix.Rotation(roll, 4, "Z").to_quaternion()
     cam.rotation_euler = q.to_euler()
     isi.location = cam_pos + Vector((-0.5, -0.4, 0.35))
+    # v2: cahaya pantulan kereta menyapu dek + lampu berkedip halus saat reveal
+    sapuan.location = (kx * 0.55, -6.5, 10.5)
+    ld2.energy = 260 * vis
+    kedip = 1 - 0.35 * denyut(t, 12.2, 1.6) * (0.5 + 0.5 * math.sin(2 * math.pi * 7 * t)) \
+        - 0.30 * denyut(t, 62.4, 1.4) * (0.5 + 0.5 * math.sin(2 * math.pi * 6 * t))
+    ld.energy = 22 * kedip
 
-    # --- cut to black ekor ---
-    if t >= CUT_BLACK:
+    # --- kedip mata sebelum lompatan emosi + cut to black ekor ---
+    kedip_mata = (50.90 <= t < 51.20) or (62.05 <= t < 62.35)
+    if kedip_mata or t >= CUT_BLACK:
         bidang_hitam.hide_render = False
         bidang_hitam.location = cam_pos + (target - cam_pos).normalized() * 0.5
         bidang_hitam.rotation_euler = cam.rotation_euler
@@ -438,9 +613,9 @@ def atur_frame(t):
 
 # ---------- render setup Eevee (setelan final episode) ----------
 sc = bpy.context.scene
-sc.render.engine = "BLENDER_EEVEE_NEXT"
+sc.render.engine = "BLENDER_WORKBENCH" if "--workbench" in argv else "BLENDER_EEVEE_NEXT"
 ee = sc.eevee
-for _k, _v in (("taa_render_samples", int(arg("--taa", "4"))), ("use_shadow", True),
+for _k, _v in (("taa_render_samples", int(arg("--taa", "4"))), ("use_shadow", "--noshadow" not in argv),
                ("shadow_ray_count", 1), ("shadow_step_count", 6),
                ("use_raytracing", False)):
     if hasattr(ee, _k):
@@ -449,6 +624,9 @@ for _k, _v in (("taa_render_samples", int(arg("--taa", "4"))), ("use_shadow", Tr
         except Exception:
             pass
 sc.view_settings.view_transform = "Standard"
+if "--workbench" in argv:
+    sc.display.shading.light = "FLAT"
+    sc.display.shading.color_type = "TEXTURE"
 sc.render.resolution_x = RES_X
 sc.render.resolution_y = int(RES_X * 1280 / 720)
 sc.render.resolution_percentage = 100
@@ -488,6 +666,17 @@ if "--still" in argv:
     os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)
     dt = render_satu(round(t_still * FPS), path, fmt="PNG")
     print(f"STILL t={t_still} -> {path} ({dt:.1f} dtk)", flush=True)
+    sys.exit(0)
+
+if "--stills" in argv:
+    idx = argv.index("--stills")
+    ts = [float(v) for v in argv[idx + 1].split(",")]
+    outd = argv[idx + 2]
+    os.makedirs(outd, exist_ok=True)
+    for t_still in ts:
+        dt = render_satu(round(t_still * FPS),
+                         os.path.join(outd, f"still-{t_still:g}.png"), fmt="PNG")
+        print(f"STILL t={t_still} ({dt:.1f} dtk)", flush=True)
     sys.exit(0)
 
 if "--bench" in argv:
