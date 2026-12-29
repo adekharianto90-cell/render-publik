@@ -1,0 +1,508 @@
+{
+ "total": 180.0,
+ "lines": [
+  {
+   "i": 1,
+   "sp": "narator",
+   "text": "Pagi itu, Sinta menemukan sesuatu yang mencurigakan di dompet Qen.",
+   "start": 0.4,
+   "end": 4.363,
+   "dur": 3.963,
+   "file": "vo/01-narator.wav"
+  },
+  {
+   "i": 2,
+   "sp": "sinta",
+   "text": "Qen! Jelaskan! Kenapa kamu punya kartu hitam bertuliskan QENNAN?",
+   "start": 4.583,
+   "end": 8.449,
+   "dur": 3.866,
+   "file": "vo/02-sinta.wav"
+  },
+  {
+   "i": 3,
+   "sp": "qennan",
+   "text": "Itu cuma kartu biasa, Sin.",
+   "start": 8.669,
+   "end": 10.611,
+   "dur": 1.942,
+   "file": "vo/03-qennan.wav"
+  },
+  {
+   "i": 4,
+   "sp": "sinta",
+   "text": "Kartu biasa? Warnanya hitam, namamu tertulis mewah! Kamu sebenarnya siapa?",
+   "start": 10.831,
+   "end": 16.326,
+   "dur": 5.495,
+   "file": "vo/04-sinta.wav"
+  },
+  {
+   "i": 5,
+   "sp": "qennan",
+   "text": "Aku ya Qen, suamimu yang tiap hari naik Beat.",
+   "start": 16.546,
+   "end": 19.292,
+   "dur": 2.747,
+   "file": "vo/05-qennan.wav"
+  },
+  {
+   "i": 6,
+   "sp": "narator",
+   "text": "Sinta belum percaya. Ia yakin suaminya menyimpan rahasia besar.",
+   "start": 19.512,
+   "end": 23.652,
+   "dur": 4.14,
+   "file": "vo/06-narator.wav"
+  },
+  {
+   "i": 7,
+   "sp": "sinta",
+   "text": "Hari ini kita buktikan. Jangan-jangan kamu anak keluarga konglomerat!",
+   "start": 25.072,
+   "end": 29.772,
+   "dur": 4.7,
+   "file": "vo/07-sinta.wav"
+  },
+  {
+   "i": 8,
+   "sp": "qennan",
+   "text": "Ya sudah, ayo ikut aku ke pasar.",
+   "start": 29.992,
+   "end": 31.621,
+   "dur": 1.629,
+   "file": "vo/08-qennan.wav"
+  },
+  {
+   "i": 9,
+   "sp": "narator",
+   "text": "Dengan kaos hijau bertuliskan Qennan, Qen mengajak Sinta naik Motor Beat menuju pasar.",
+   "start": 36.299,
+   "end": 42.066,
+   "dur": 5.767,
+   "file": "vo/09-narator.wav"
+  },
+  {
+   "i": 10,
+   "sp": "pedagang",
+   "text": "Bos! Bos Qennan! Tolong sebentar, karung cabai saya jatuh!",
+   "start": 42.286,
+   "end": 45.411,
+   "dur": 3.126,
+   "file": "vo/10-pedagang.wav"
+  },
+  {
+   "i": 11,
+   "sp": "sinta",
+   "text": "Lho, Pak Pedagang kenal suami saya?",
+   "start": 45.631,
+   "end": 47.349,
+   "dur": 1.717,
+   "file": "vo/11-sinta.wav"
+  },
+  {
+   "i": 12,
+   "sp": "qennan",
+   "text": "Saya cuma bantu angkat karungnya, Pak.",
+   "start": 47.569,
+   "end": 49.752,
+   "dur": 2.184,
+   "file": "vo/12-qennan.wav"
+  },
+  {
+   "i": 13,
+   "sp": "pedagang",
+   "text": "Wah, terima kasih, Bos. Kalau bukan Bos, cabai saya bisa tumpah semua.",
+   "start": 49.972,
+   "end": 53.678,
+   "dur": 3.705,
+   "file": "vo/13-pedagang.wav"
+  },
+  {
+   "i": 14,
+   "sp": "sinta",
+   "text": "Bos? Kamu punya bisnis cabai juga, Qen?",
+   "start": 53.898,
+   "end": 55.933,
+   "dur": 2.036,
+   "file": "vo/14-sinta.wav"
+  },
+  {
+   "i": 15,
+   "sp": "qennan",
+   "text": "Bukan, Sin. Saya cuma bantu orang.",
+   "start": 56.153,
+   "end": 58.316,
+   "dur": 2.163,
+   "file": "vo/15-qennan.wav"
+  },
+  {
+   "i": 16,
+   "sp": "sinta",
+   "text": "Hmm... Mencurigakan. Kita lanjut ke ruko!",
+   "start": 58.536,
+   "end": 62.109,
+   "dur": 3.573,
+   "file": "vo/16-sinta.wav"
+  },
+  {
+   "i": 17,
+   "sp": "narator",
+   "text": "Sinta semakin penasaran. Mereka pun melanjutkan perjalanan ke sebuah ruko.",
+   "start": 66.444,
+   "end": 71.265,
+   "dur": 4.821,
+   "file": "vo/17-narator.wav"
+  },
+  {
+   "i": 18,
+   "sp": "kasir",
+   "text": "Eh, Pak Qennan! Wah, akhirnya datang juga!",
+   "start": 71.485,
+   "end": 74.606,
+   "dur": 3.121,
+   "file": "vo/18-kasir.wav"
+  },
+  {
+   "i": 19,
+   "sp": "sinta",
+   "text": "Sebentar. Mbak kenal suami saya?",
+   "start": 74.826,
+   "end": 76.608,
+   "dur": 1.782,
+   "file": "vo/19-sinta.wav"
+  },
+  {
+   "i": 20,
+   "sp": "kasir",
+   "text": "Kenal dong. Pak Qen kemarin antar nasi kotak ke sini.",
+   "start": 76.828,
+   "end": 79.691,
+   "dur": 2.863,
+   "file": "vo/20-kasir.wav"
+  },
+  {
+   "i": 21,
+   "sp": "qennan",
+   "text": "Iya, saya cuma bantu pesanan warteg Bu Haji.",
+   "start": 79.911,
+   "end": 82.715,
+   "dur": 2.804,
+   "file": "vo/21-qennan.wav"
+  },
+  {
+   "i": 22,
+   "sp": "kasir",
+   "text": "Rak dagangan kami juga diperbaiki sama beliau. Baik sekali orangnya.",
+   "start": 82.935,
+   "end": 86.949,
+   "dur": 4.014,
+   "file": "vo/22-kasir.wav"
+  },
+  {
+   "i": 23,
+   "sp": "sinta",
+   "text": "Jadi kamu punya hubungan dengan pemilik ruko ini?",
+   "start": 87.169,
+   "end": 90.068,
+   "dur": 2.899,
+   "file": "vo/23-sinta.wav"
+  },
+  {
+   "i": 24,
+   "sp": "qennan",
+   "text": "Tidak, Sin. Raknya miring, saya bantu betulkan.",
+   "start": 90.288,
+   "end": 93.371,
+   "dur": 3.083,
+   "file": "vo/24-qennan.wav"
+  },
+  {
+   "i": 25,
+   "sp": "sinta",
+   "text": "Dua tempat memanggilmu Bos. Kamu masih mau bilang orang biasa?",
+   "start": 93.591,
+   "end": 97.365,
+   "dur": 3.774,
+   "file": "vo/25-sinta.wav"
+  },
+  {
+   "i": 26,
+   "sp": "qennan",
+   "text": "Sin, membantu orang itu tidak harus jadi orang kaya.",
+   "start": 97.585,
+   "end": 100.631,
+   "dur": 3.046,
+   "file": "vo/26-qennan.wav"
+  },
+  {
+   "i": 27,
+   "sp": "narator",
+   "text": "Tiba-tiba, Qen mengambil kartu hitam dari dompetnya.",
+   "start": 102.566,
+   "end": 105.37,
+   "dur": 2.804,
+   "file": "vo/27-narator.wav"
+  },
+  {
+   "i": 28,
+   "sp": "qennan",
+   "text": "Nah, ini kartu yang kamu curigai sejak tadi.",
+   "start": 105.59,
+   "end": 108.197,
+   "dur": 2.607,
+   "file": "vo/28-qennan.wav"
+  },
+  {
+   "i": 29,
+   "sp": "sinta",
+   "text": "Sekarang jelaskan! Jangan-jangan kartu rekening miliaran!",
+   "start": 108.417,
+   "end": 112.3,
+   "dur": 3.883,
+   "file": "vo/29-sinta.wav"
+  },
+  {
+   "i": 30,
+   "sp": "narator",
+   "text": "Qen membalik kartu itu. Sebuah gambar ayam muncul di permukaannya.",
+   "start": 113.892,
+   "end": 117.991,
+   "dur": 4.099,
+   "file": "vo/30-narator.wav"
+  },
+  {
+   "i": 31,
+   "sp": "sinta",
+   "text": "Hah?! Itu gambar ayam? Kenapa kartu hitam ada ayamnya?",
+   "start": 118.211,
+   "end": 121.03,
+   "dur": 2.819,
+   "file": "vo/31-sinta.wav"
+  },
+  {
+   "i": 32,
+   "sp": "qennan",
+   "text": "Ini kartu member Warteg Bu Haji.",
+   "start": 121.25,
+   "end": 123.34,
+   "dur": 2.09,
+   "file": "vo/32-qennan.wav"
+  },
+  {
+   "i": 33,
+   "sp": "sinta",
+   "text": "Kartu member? Terus tulisan QENNAN itu apa?",
+   "start": 123.56,
+   "end": 126.243,
+   "dur": 2.683,
+   "file": "vo/33-sinta.wav"
+  },
+  {
+   "i": 34,
+   "sp": "qennan",
+   "text": "Nama pemilik kartu. Sepuluh stempel, gratis satu teh.",
+   "start": 126.463,
+   "end": 129.852,
+   "dur": 3.39,
+   "file": "vo/34-qennan.wav"
+  },
+  {
+   "i": 35,
+   "sp": "sinta",
+   "text": "Jadi selama ini aku curiga sama kartu member warteg?",
+   "start": 130.072,
+   "end": 133.494,
+   "dur": 3.421,
+   "file": "vo/35-sinta.wav"
+  },
+  {
+   "i": 36,
+   "sp": "qennan",
+   "text": "Iya. Dan hari ini stempelnya sudah lengkap.",
+   "start": 133.714,
+   "end": 136.238,
+   "dur": 2.524,
+   "file": "vo/36-qennan.wav"
+  },
+  {
+   "i": 37,
+   "sp": "buhaji",
+   "text": "Qen! Ini teh gratisnya! Selamat, kamu hemat lima ribu rupiah!",
+   "start": 140.23,
+   "end": 144.88,
+   "dur": 4.65,
+   "file": "vo/37-buhaji.wav"
+  },
+  {
+   "i": 38,
+   "sp": "sinta",
+   "text": "Lima ribu? Aku sudah hampir jantungan demi lima ribu?",
+   "start": 145.1,
+   "end": 149.113,
+   "dur": 4.013,
+   "file": "vo/38-sinta.wav"
+  },
+  {
+   "i": 39,
+   "sp": "qennan",
+   "text": "Lumayan, Sin. Lima ribu bisa buat tambah kerupuk.",
+   "start": 149.333,
+   "end": 152.02,
+   "dur": 2.687,
+   "file": "vo/39-qennan.wav"
+  },
+  {
+   "i": 40,
+   "sp": "narator",
+   "text": "Tiba-tiba, ponsel Qen berdering. Layarnya menampilkan tulisan Kantor Pusat.",
+   "start": 154.298,
+   "end": 158.81,
+   "dur": 4.512,
+   "file": "vo/40-narator.wav"
+  },
+  {
+   "i": 41,
+   "sp": "sinta",
+   "text": "Qen! Siapa itu? Kantor Pusat? Kamu masih menyembunyikan sesuatu?",
+   "start": 159.03,
+   "end": 162.582,
+   "dur": 3.552,
+   "file": "vo/41-sinta.wav"
+  },
+  {
+   "i": 42,
+   "sp": "qennan",
+   "text": "Halo, Bu Haji? Iya, nanti saya mampir ambil nasi kotaknya.",
+   "start": 162.802,
+   "end": 165.872,
+   "dur": 3.07,
+   "file": "vo/42-qennan.wav"
+  },
+  {
+   "i": 43,
+   "sp": "sinta",
+   "text": "Bu Haji? Kenapa nomor kantor pusat disimpan begitu?",
+   "start": 166.092,
+   "end": 169.002,
+   "dur": 2.911,
+   "file": "vo/43-sinta.wav"
+  },
+  {
+   "i": 44,
+   "sp": "qennan",
+   "text": "Katanya itu nama kontak dari warteg, biar gampang dicari.",
+   "start": 169.222,
+   "end": 172.8,
+   "dur": 3.578,
+   "file": "vo/44-qennan.wav"
+  },
+  {
+   "i": 45,
+   "sp": "sinta",
+   "text": "Qen, besok kita ke sana lagi. Aku mau tahu siapa sebenarnya Bu Haji!",
+   "start": 175.249,
+   "end": 179.1,
+   "dur": 3.851,
+   "file": "vo/45-sinta.wav"
+  }
+ ],
+ "sfx": [
+  {
+   "nama": "pintu_avanza",
+   "momen": "awal baris 1-2 + jeda sebelum 18: pintu mobil dibuka/ditutup",
+   "level": "di bawah dialog"
+  },
+  {
+   "nama": "deng_dramatis",
+   "momen": "jeda sebelum baris 5, 26, 43: bunyi deng reveal drama China",
+   "level": "di bawah dialog"
+  },
+  {
+   "nama": "klakson",
+   "momen": "jeda perjalanan sebelum 20 dan 25: klakson Avanza jauh",
+   "level": "di bawah dialog"
+  },
+  {
+   "nama": "mesin_jalan",
+   "momen": "jeda perjalanan sebelum 20, 25, 33, 42: mesin mobil/angkot pelan",
+   "level": "di bawah dialog"
+  },
+  {
+   "nama": "dering_hp",
+   "momen": "jeda sebelum baris 43: HP Qennan berdering",
+   "level": "di bawah dialog"
+  },
+  {
+   "nama": "angin_dramatis",
+   "momen": "jeda sebelum + selama baris 45: angin mengibaskan kain/rambut",
+   "level": "di bawah dialog"
+  }
+ ],
+ "atempo_per_baris": [
+  1.0,
+  1.0,
+  1.0,
+  1.0,
+  1.0,
+  1.0,
+  1.0,
+  1.0,
+  1.0,
+  1.0,
+  1.0,
+  1.0,
+  1.0,
+  1.0,
+  1.0,
+  1.0,
+  1.0,
+  1.0,
+  1.0,
+  1.0,
+  1.0,
+  1.0,
+  1.0,
+  1.0,
+  1.0,
+  1.0,
+  1.0,
+  1.0,
+  1.0,
+  1.0,
+  1.0,
+  1.0,
+  1.0,
+  1.0,
+  1.0,
+  1.0,
+  1.0,
+  1.0,
+  1.0,
+  1.0,
+  1.0,
+  1.0,
+  1.0,
+  1.0,
+  1.0
+ ],
+ "jeda_extra": {
+  "7": 1.2,
+  "9": 4.458,
+  "17": 4.115,
+  "27": 1.715,
+  "30": 1.372,
+  "37": 3.772,
+  "40": 2.058,
+  "45": 2.229
+ },
+ "skala_jeda": 1.715,
+ "suara": {
+  "sinta": "Kore",
+  "qennan": "Puck",
+  "narator": "Fenrir",
+  "buhaji": "Sulafat",
+  "pedagang": "Orus",
+  "kasir": "Despina"
+ }
+}
