@@ -1,0 +1,416 @@
+{
+ "judul": "Kenapa Pak Darman Menanam Botol Terbalik di Kebun Cabai?",
+ "placeholder": false,
+ "sumber": "voice/timeline.json VO final 112,56 dtk 2701 frame",
+ "bobot_detik": {
+  "01a_hook_botol_tetes_cu": 2.333333,
+  "01b_hook_wide_tancap": 3.222222,
+  "01c_reaksi_tetangga_heran": 1.777778,
+  "02a_kebun_sawah_hijau_wide": 2.552564,
+  "02b_warung_kumpul_botol": 3.016667,
+  "02c_botol_bekas_warung_cu": 1.972436,
+  "03a_dialog_heran": 2.607143,
+  "03b_ramlah_bicara_cu": 1.846726,
+  "03c_darman_senyum_reaksi": 1.629464,
+  "04a_darman_tertawa": 2.120915,
+  "04b_darman_tertawa_cu": 1.446078,
+  "04c_ramlah_heran_reaksi": 1.349673,
+  "05a_lubangi_tutup_cu": 2.911765,
+  "05b_pasang_terbalik_akar": 3.154412,
+  "05c_botol_terpasang_tetes_cu": 2.183824,
+  "06a_gembor_vs_botol_dialog": 2.064732,
+  "06b_gembor_hijau_cu": 1.404018,
+  "06c_darman_dengar_reaksi": 1.15625,
+  "07a_tunjuk_langit_panas": 2.576754,
+  "07b_darman_bicara_cu": 1.752193,
+  "07c_tetes_tanah_cu": 1.546053,
+  "08a_xray_kamera_masuk_tanah": 2.940476,
+  "08b_xray_jalur_air_akar": 2.714286,
+  "08c_xray_tetes_ke_akar_cu": 2.261905,
+  "09a_tanah_lembap_cu": 2.228395,
+  "09b_daun_muda_goyang_cu": 1.993827,
+  "09c_kebun_muda_deret_wide": 2.111111,
+  "10a_pov_ramlah_deret": 1.633987,
+  "10b_ramlah_kagum_cu": 1.22549,
+  "10c_botol_deret_tetes_cu": 1.30719,
+  "11a_dialog_otomatis": 2.420573,
+  "11b_darman_jelas_cu": 1.675781,
+  "11c_isi_ulang_botol": 1.861979,
+  "12a_atas_pola_bedengan": 2.529647,
+  "12b_sebulan_subur_ramai": 3.219551,
+  "12c_cabai_merah_botol_cu": 2.184696,
+  "12d_darman_tunjuk_subur_cu": 2.184696,
+  "12e_ramlah_kagum_subur": 1.839744,
+  "13a_ramlah_ikut_bikin": 1.731481,
+  "13b_ramlah_semangat_cu": 1.180556,
+  "13c_warga_ikut_semangat": 1.337963,
+  "14a_dialog_ambil_saja": 3.15,
+  "14b_darman_senyum_cu": 2.1,
+  "15a_sore_warung_bersama": 3.020202,
+  "15b_ramlah_ambil_botol": 2.555556,
+  "15c_botol_terkumpul_cu": 2.090909,
+  "16a_grup_warung_tertawa": 3.156095,
+  "16b_botol_di_tangan_cu": 2.524876,
+  "16c_grup_tepuk_warung": 2.777363,
+  "17a_penutup_grup_lambai": 2.234375,
+  "17b_darman_ramlah_senyum_cu": 1.675781,
+  "17c_zoom_out_kebun_subur": 2.048177
+ },
+ "total_detik": 112.558,
+ "total_frame": 2701,
+ "fps": 24,
+ "mulai_beat": [
+  0.15,
+  7.356,
+  14.917,
+  21.013,
+  25.906,
+  34.16,
+  38.788,
+  44.653,
+  52.582,
+  58.903,
+  63.081,
+  69.042,
+  81.005,
+  85.253,
+  90.496,
+  98.162,
+  106.621
+ ],
+ "durasi_beat": [
+  6.856,
+  7.211,
+  5.796,
+  4.543,
+  7.953,
+  4.329,
+  5.015,
+  7.529,
+  5.971,
+  3.878,
+  5.111,
+  11.613,
+  3.948,
+  4.843,
+  7.116,
+  8.059,
+  5.436
+ ],
+ "beat_shot": {
+  "01a_hook_botol_tetes_cu": 1,
+  "01b_hook_wide_tancap": 1,
+  "01c_reaksi_tetangga_heran": 1,
+  "02a_kebun_sawah_hijau_wide": 2,
+  "02b_warung_kumpul_botol": 2,
+  "02c_botol_bekas_warung_cu": 2,
+  "03a_dialog_heran": 3,
+  "03b_ramlah_bicara_cu": 3,
+  "03c_darman_senyum_reaksi": 3,
+  "04a_darman_tertawa": 4,
+  "04b_darman_tertawa_cu": 4,
+  "04c_ramlah_heran_reaksi": 4,
+  "05a_lubangi_tutup_cu": 5,
+  "05b_pasang_terbalik_akar": 5,
+  "05c_botol_terpasang_tetes_cu": 5,
+  "06a_gembor_vs_botol_dialog": 6,
+  "06b_gembor_hijau_cu": 6,
+  "06c_darman_dengar_reaksi": 6,
+  "07a_tunjuk_langit_panas": 7,
+  "07b_darman_bicara_cu": 7,
+  "07c_tetes_tanah_cu": 7,
+  "08a_xray_kamera_masuk_tanah": 8,
+  "08b_xray_jalur_air_akar": 8,
+  "08c_xray_tetes_ke_akar_cu": 8,
+  "09a_tanah_lembap_cu": 9,
+  "09b_daun_muda_goyang_cu": 9,
+  "09c_kebun_muda_deret_wide": 9,
+  "10a_pov_ramlah_deret": 10,
+  "10b_ramlah_kagum_cu": 10,
+  "10c_botol_deret_tetes_cu": 10,
+  "11a_dialog_otomatis": 11,
+  "11b_darman_jelas_cu": 11,
+  "11c_isi_ulang_botol": 11,
+  "12a_atas_pola_bedengan": 12,
+  "12b_sebulan_subur_ramai": 12,
+  "12c_cabai_merah_botol_cu": 12,
+  "12d_darman_tunjuk_subur_cu": 12,
+  "12e_ramlah_kagum_subur": 12,
+  "13a_ramlah_ikut_bikin": 13,
+  "13b_ramlah_semangat_cu": 13,
+  "13c_warga_ikut_semangat": 13,
+  "14a_dialog_ambil_saja": 14,
+  "14b_darman_senyum_cu": 14,
+  "15a_sore_warung_bersama": 15,
+  "15b_ramlah_ambil_botol": 15,
+  "15c_botol_terkumpul_cu": 15,
+  "16a_grup_warung_tertawa": 16,
+  "16b_botol_di_tangan_cu": 16,
+  "16c_grup_tepuk_warung": 16,
+  "17a_penutup_grup_lambai": 17,
+  "17b_darman_ramlah_senyum_cu": 17,
+  "17c_zoom_out_kebun_subur": 17
+ },
+ "shots": [
+  {
+   "nama": "01a_hook_botol_tetes_cu",
+   "chunk": 1,
+   "bobot_detik": 2.333333
+  },
+  {
+   "nama": "01b_hook_wide_tancap",
+   "chunk": 1,
+   "bobot_detik": 3.222222
+  },
+  {
+   "nama": "01c_reaksi_tetangga_heran",
+   "chunk": 1,
+   "bobot_detik": 1.777778
+  },
+  {
+   "nama": "02a_kebun_sawah_hijau_wide",
+   "chunk": 2,
+   "bobot_detik": 2.552564
+  },
+  {
+   "nama": "02b_warung_kumpul_botol",
+   "chunk": 2,
+   "bobot_detik": 3.016667
+  },
+  {
+   "nama": "02c_botol_bekas_warung_cu",
+   "chunk": 2,
+   "bobot_detik": 1.972436
+  },
+  {
+   "nama": "03a_dialog_heran",
+   "chunk": 3,
+   "bobot_detik": 2.607143
+  },
+  {
+   "nama": "03b_ramlah_bicara_cu",
+   "chunk": 3,
+   "bobot_detik": 1.846726
+  },
+  {
+   "nama": "03c_darman_senyum_reaksi",
+   "chunk": 3,
+   "bobot_detik": 1.629464
+  },
+  {
+   "nama": "04a_darman_tertawa",
+   "chunk": 4,
+   "bobot_detik": 2.120915
+  },
+  {
+   "nama": "04b_darman_tertawa_cu",
+   "chunk": 4,
+   "bobot_detik": 1.446078
+  },
+  {
+   "nama": "04c_ramlah_heran_reaksi",
+   "chunk": 4,
+   "bobot_detik": 1.349673
+  },
+  {
+   "nama": "05a_lubangi_tutup_cu",
+   "chunk": 5,
+   "bobot_detik": 2.911765
+  },
+  {
+   "nama": "05b_pasang_terbalik_akar",
+   "chunk": 5,
+   "bobot_detik": 3.154412
+  },
+  {
+   "nama": "05c_botol_terpasang_tetes_cu",
+   "chunk": 5,
+   "bobot_detik": 2.183824
+  },
+  {
+   "nama": "06a_gembor_vs_botol_dialog",
+   "chunk": 6,
+   "bobot_detik": 2.064732
+  },
+  {
+   "nama": "06b_gembor_hijau_cu",
+   "chunk": 6,
+   "bobot_detik": 1.404018
+  },
+  {
+   "nama": "06c_darman_dengar_reaksi",
+   "chunk": 6,
+   "bobot_detik": 1.15625
+  },
+  {
+   "nama": "07a_tunjuk_langit_panas",
+   "chunk": 7,
+   "bobot_detik": 2.576754
+  },
+  {
+   "nama": "07b_darman_bicara_cu",
+   "chunk": 7,
+   "bobot_detik": 1.752193
+  },
+  {
+   "nama": "07c_tetes_tanah_cu",
+   "chunk": 7,
+   "bobot_detik": 1.546053
+  },
+  {
+   "nama": "08a_xray_kamera_masuk_tanah",
+   "chunk": 8,
+   "bobot_detik": 2.940476
+  },
+  {
+   "nama": "08b_xray_jalur_air_akar",
+   "chunk": 8,
+   "bobot_detik": 2.714286
+  },
+  {
+   "nama": "08c_xray_tetes_ke_akar_cu",
+   "chunk": 8,
+   "bobot_detik": 2.261905
+  },
+  {
+   "nama": "09a_tanah_lembap_cu",
+   "chunk": 9,
+   "bobot_detik": 2.228395
+  },
+  {
+   "nama": "09b_daun_muda_goyang_cu",
+   "chunk": 9,
+   "bobot_detik": 1.993827
+  },
+  {
+   "nama": "09c_kebun_muda_deret_wide",
+   "chunk": 9,
+   "bobot_detik": 2.111111
+  },
+  {
+   "nama": "10a_pov_ramlah_deret",
+   "chunk": 10,
+   "bobot_detik": 1.633987
+  },
+  {
+   "nama": "10b_ramlah_kagum_cu",
+   "chunk": 10,
+   "bobot_detik": 1.22549
+  },
+  {
+   "nama": "10c_botol_deret_tetes_cu",
+   "chunk": 10,
+   "bobot_detik": 1.30719
+  },
+  {
+   "nama": "11a_dialog_otomatis",
+   "chunk": 11,
+   "bobot_detik": 2.420573
+  },
+  {
+   "nama": "11b_darman_jelas_cu",
+   "chunk": 11,
+   "bobot_detik": 1.675781
+  },
+  {
+   "nama": "11c_isi_ulang_botol",
+   "chunk": 11,
+   "bobot_detik": 1.861979
+  },
+  {
+   "nama": "12a_atas_pola_bedengan",
+   "chunk": 12,
+   "bobot_detik": 2.529647
+  },
+  {
+   "nama": "12b_sebulan_subur_ramai",
+   "chunk": 12,
+   "bobot_detik": 3.219551
+  },
+  {
+   "nama": "12c_cabai_merah_botol_cu",
+   "chunk": 12,
+   "bobot_detik": 2.184696
+  },
+  {
+   "nama": "12d_darman_tunjuk_subur_cu",
+   "chunk": 12,
+   "bobot_detik": 2.184696
+  },
+  {
+   "nama": "12e_ramlah_kagum_subur",
+   "chunk": 12,
+   "bobot_detik": 1.839744
+  },
+  {
+   "nama": "13a_ramlah_ikut_bikin",
+   "chunk": 13,
+   "bobot_detik": 1.731481
+  },
+  {
+   "nama": "13b_ramlah_semangat_cu",
+   "chunk": 13,
+   "bobot_detik": 1.180556
+  },
+  {
+   "nama": "13c_warga_ikut_semangat",
+   "chunk": 13,
+   "bobot_detik": 1.337963
+  },
+  {
+   "nama": "14a_dialog_ambil_saja",
+   "chunk": 14,
+   "bobot_detik": 3.15
+  },
+  {
+   "nama": "14b_darman_senyum_cu",
+   "chunk": 14,
+   "bobot_detik": 2.1
+  },
+  {
+   "nama": "15a_sore_warung_bersama",
+   "chunk": 15,
+   "bobot_detik": 3.020202
+  },
+  {
+   "nama": "15b_ramlah_ambil_botol",
+   "chunk": 15,
+   "bobot_detik": 2.555556
+  },
+  {
+   "nama": "15c_botol_terkumpul_cu",
+   "chunk": 15,
+   "bobot_detik": 2.090909
+  },
+  {
+   "nama": "16a_grup_warung_tertawa",
+   "chunk": 16,
+   "bobot_detik": 3.156095
+  },
+  {
+   "nama": "16b_botol_di_tangan_cu",
+   "chunk": 16,
+   "bobot_detik": 2.524876
+  },
+  {
+   "nama": "16c_grup_tepuk_warung",
+   "chunk": 16,
+   "bobot_detik": 2.777363
+  },
+  {
+   "nama": "17a_penutup_grup_lambai",
+   "chunk": 17,
+   "bobot_detik": 2.234375
+  },
+  {
+   "nama": "17b_darman_ramlah_senyum_cu",
+   "chunk": 17,
+   "bobot_detik": 1.675781
+  },
+  {
+   "nama": "17c_zoom_out_kebun_subur",
+   "chunk": 17,
+   "bobot_detik": 2.048177
+  }
+ ]
+}
