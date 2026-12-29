@@ -1,0 +1,502 @@
+{
+ "total": 167.14,
+ "lines": [
+  {
+   "i": 1,
+   "sp": "narator",
+   "text": "Sore itu, di gang kontrakan, Sinta sedang berjalan bersama Qennan yang akrab dipanggil Qen.",
+   "start": 0.4,
+   "end": 6.382,
+   "dur": 5.982,
+   "file": "vo/01-narator.wav"
+  },
+  {
+   "i": 2,
+   "sp": "sinta",
+   "text": "Qen, aku dengar kamu sebenarnya anak orang kaya yang lagi menyamar, ya?",
+   "start": 6.602,
+   "end": 10.186,
+   "dur": 3.583,
+   "file": "vo/02-sinta.wav"
+  },
+  {
+   "i": 3,
+   "sp": "qennan",
+   "text": "Hah? Aku menyamar jadi apa, Sin?",
+   "start": 10.406,
+   "end": 12.241,
+   "dur": 1.835,
+   "file": "vo/03-qennan.wav"
+  },
+  {
+   "i": 4,
+   "sp": "sinta",
+   "text": "Jadi orang biasa! Padahal diam-diam kamu punya banyak usaha!",
+   "start": 12.46,
+   "end": 16.733,
+   "dur": 4.273,
+   "file": "vo/04-sinta.wav"
+  },
+  {
+   "i": 5,
+   "sp": "qennan",
+   "text": "Usaha apa? Usaha menahan lapar sampai gajian?",
+   "start": 16.953,
+   "end": 19.901,
+   "dur": 2.948,
+   "file": "vo/05-qennan.wav"
+  },
+  {
+   "i": 6,
+   "sp": "sinta",
+   "text": "Jangan merendah terus! Ayo, kita naik angkot!",
+   "start": 20.121,
+   "end": 23.082,
+   "dur": 2.961,
+   "file": "vo/06-sinta.wav"
+  },
+  {
+   "i": 7,
+   "sp": "narator",
+   "text": "Mereka berjalan menuju terminal angkot. Sinta masih curiga kalau Qen sebenarnya orang penting.",
+   "start": 24.527,
+   "end": 30.267,
+   "dur": 5.739,
+   "file": "vo/07-narator.wav"
+  },
+  {
+   "i": 8,
+   "sp": "sinta",
+   "text": "Qen, kita naik angkot biasa atau kamu mau pesan satu angkot khusus?",
+   "start": 30.487,
+   "end": 34.631,
+   "dur": 4.144,
+   "file": "vo/08-sinta.wav"
+  },
+  {
+   "i": 9,
+   "sp": "qennan",
+   "text": "Angkot biasa aja. Aku suka berbaur dengan masyarakat.",
+   "start": 34.851,
+   "end": 37.952,
+   "dur": 3.101,
+   "file": "vo/09-qennan.wav"
+  },
+  {
+   "i": 10,
+   "sp": "sinta",
+   "text": "Wih! Bahasamu sudah kayak calon presiden!",
+   "start": 38.172,
+   "end": 40.834,
+   "dur": 2.663,
+   "file": "vo/10-sinta.wav"
+  },
+  {
+   "i": 11,
+   "sp": "sopir",
+   "text": "Ayo, ayo! Angkot berangkat! Yang mau naik, cepat!",
+   "start": 41.054,
+   "end": 44.178,
+   "dur": 3.124,
+   "file": "vo/11-sopir.wav"
+  },
+  {
+   "i": 12,
+   "sp": "narator",
+   "text": "Mereka masuk angkot. Namun, baru beberapa detik, kejadian aneh langsung terjadi.",
+   "start": 48.248,
+   "end": 52.955,
+   "dur": 4.707,
+   "file": "vo/12-narator.wav"
+  },
+  {
+   "i": 13,
+   "sp": "sopir",
+   "text": "Eh, sebentar! Itu Bos Qennan datang!",
+   "start": 53.175,
+   "end": 55.035,
+   "dur": 1.86,
+   "file": "vo/13-sopir.wav"
+  },
+  {
+   "i": 14,
+   "sp": "ibu1",
+   "text": "Astaga! Bos besar naik angkot!",
+   "start": 55.255,
+   "end": 57.361,
+   "dur": 2.106,
+   "file": "vo/14-ibu1.wav"
+  },
+  {
+   "i": 15,
+   "sp": "ibu2",
+   "text": "Aduh, maaf, Bos! Silakan duduk di tempat saya!",
+   "start": 57.581,
+   "end": 60.24,
+   "dur": 2.659,
+   "file": "vo/15-ibu2.wav"
+  },
+  {
+   "i": 16,
+   "sp": "narator",
+   "text": "Tiba-tiba semua penumpang berdiri serentak sambil menundukkan kepala.",
+   "start": 61.86,
+   "end": 66.417,
+   "dur": 4.557,
+   "file": "vo/16-narator.wav"
+  },
+  {
+   "i": 17,
+   "sp": "sinta",
+   "text": "LAH?! Kalian kenal Qen?!",
+   "start": 66.637,
+   "end": 67.962,
+   "dur": 1.324,
+   "file": "vo/17-sinta.wav"
+  },
+  {
+   "i": 18,
+   "sp": "ibu1",
+   "text": "Kenal dong! Ini Bos yang tadi membantu kami!",
+   "start": 68.182,
+   "end": 70.675,
+   "dur": 2.494,
+   "file": "vo/18-ibu1.wav"
+  },
+  {
+   "i": 19,
+   "sp": "ibu2",
+   "text": "Betul! Bos muda yang baik hati!",
+   "start": 70.895,
+   "end": 72.894,
+   "dur": 1.999,
+   "file": "vo/19-ibu2.wav"
+  },
+  {
+   "i": 20,
+   "sp": "qennan",
+   "text": "Aduh, jangan begitu, Bu. Saya cuma penumpang biasa.",
+   "start": 73.114,
+   "end": 76.617,
+   "dur": 3.503,
+   "file": "vo/20-qennan.wav"
+  },
+  {
+   "i": 21,
+   "sp": "sinta",
+   "text": "Qen! Jangan-jangan kamu pemilik perusahaan angkot ini?!",
+   "start": 76.837,
+   "end": 79.73,
+   "dur": 2.893,
+   "file": "vo/21-sinta.wav"
+  },
+  {
+   "i": 22,
+   "sp": "qennan",
+   "text": "Bukan, Sin. Aku juga baru pertama kali naik angkot ini.",
+   "start": 79.95,
+   "end": 82.952,
+   "dur": 3.002,
+   "file": "vo/22-qennan.wav"
+  },
+  {
+   "i": 23,
+   "sp": "sopir",
+   "text": "Bos, silakan duduk di kursi paling depan! Khusus Bos!",
+   "start": 83.172,
+   "end": 86.066,
+   "dur": 2.894,
+   "file": "vo/23-sopir.wav"
+  },
+  {
+   "i": 24,
+   "sp": "sinta",
+   "text": "Aku tahu sekarang! Kamu pasti punya perusahaan besar, ya?!",
+   "start": 86.286,
+   "end": 89.232,
+   "dur": 2.945,
+   "file": "vo/24-sinta.wav"
+  },
+  {
+   "i": 25,
+   "sp": "qennan",
+   "text": "Perusahaan apa? Perusahaan tidur siang?",
+   "start": 89.452,
+   "end": 91.762,
+   "dur": 2.311,
+   "file": "vo/25-qennan.wav"
+  },
+  {
+   "i": 26,
+   "sp": "ibu1",
+   "text": "Bos, bagaimana dengan kursi yang tadi kita bicarakan?",
+   "start": 91.982,
+   "end": 94.767,
+   "dur": 2.784,
+   "file": "vo/26-ibu1.wav"
+  },
+  {
+   "i": 27,
+   "sp": "qennan",
+   "text": "Oh, itu. Sudah kering belum catnya?",
+   "start": 94.987,
+   "end": 97.181,
+   "dur": 2.194,
+   "file": "vo/27-qennan.wav"
+  },
+  {
+   "i": 28,
+   "sp": "sinta",
+   "text": "CAT?! Maksudnya apa ini?!",
+   "start": 99.151,
+   "end": 100.652,
+   "dur": 1.501,
+   "file": "vo/28-sinta.wav"
+  },
+  {
+   "i": 29,
+   "sp": "petugas",
+   "text": "Permisi! Siapa yang tadi membantu mengecat bangku angkot di terminal?",
+   "start": 100.872,
+   "end": 104.22,
+   "dur": 3.348,
+   "file": "vo/29-petugas.wav"
+  },
+  {
+   "i": 30,
+   "sp": "qennan",
+   "text": "Saya, Pak. Memangnya kenapa?",
+   "start": 104.44,
+   "end": 105.819,
+   "dur": 1.379,
+   "file": "vo/30-qennan.wav"
+  },
+  {
+   "i": 31,
+   "sp": "petugas",
+   "text": "Terima kasih, ya, Qen! Bangkunya sekarang kelihatan baru!",
+   "start": 106.039,
+   "end": 109.0,
+   "dur": 2.961,
+   "file": "vo/31-petugas.wav"
+  },
+  {
+   "i": 32,
+   "sp": "sinta",
+   "text": "Tunggu! Jadi semua orang berdiri karena...",
+   "start": 109.22,
+   "end": 111.404,
+   "dur": 2.185,
+   "file": "vo/32-sinta.wav"
+  },
+  {
+   "i": 33,
+   "sp": "petugas",
+   "text": "Iya! Bangku angkotnya baru dicat dan belum kering! Jangan sampai celana penumpang jadi warna hijau!",
+   "start": 111.624,
+   "end": 116.767,
+   "dur": 5.143,
+   "file": "vo/33-petugas.wav"
+  },
+  {
+   "i": 34,
+   "sp": "sopir",
+   "text": "Hahaha! Kemarin ada yang duduk, pulangnya pantatnya warna daun pisang!",
+   "start": 116.987,
+   "end": 122.015,
+   "dur": 5.028,
+   "file": "vo/34-sopir.wav"
+  },
+  {
+   "i": 35,
+   "sp": "ibu2",
+   "text": "Pantesan dari tadi saya berdiri! Kirain ada pejabat!",
+   "start": 122.235,
+   "end": 125.526,
+   "dur": 3.292,
+   "file": "vo/35-ibu2.wav"
+  },
+  {
+   "i": 36,
+   "sp": "sinta",
+   "text": "Jadi kamu bukan anak orang kaya yang menyamar?!",
+   "start": 125.746,
+   "end": 128.239,
+   "dur": 2.492,
+   "file": "vo/36-sinta.wav"
+  },
+  {
+   "i": 37,
+   "sp": "qennan",
+   "text": "Bukan, Sin. Aku tadi cuma bantu petugas mengecat bangku.",
+   "start": 128.459,
+   "end": 132.286,
+   "dur": 3.828,
+   "file": "vo/37-qennan.wav"
+  },
+  {
+   "i": 38,
+   "sp": "sinta",
+   "text": "Terus kamu dibayar berapa? Jangan bilang jutaan!",
+   "start": 132.506,
+   "end": 135.462,
+   "dur": 2.956,
+   "file": "vo/38-sinta.wav"
+  },
+  {
+   "i": 39,
+   "sp": "qennan",
+   "text": "Dibayar segelas kopi sama gratis ongkos lima ribu.",
+   "start": 135.682,
+   "end": 138.788,
+   "dur": 3.106,
+   "file": "vo/39-qennan.wav"
+  },
+  {
+   "i": 40,
+   "sp": "sinta",
+   "text": "HAH?! KIRAIN BOS BESAR, TERNYATA BOS KOPI!",
+   "start": 139.008,
+   "end": 142.103,
+   "dur": 3.095,
+   "file": "vo/40-sinta.wav"
+  },
+  {
+   "i": 41,
+   "sp": "qennan",
+   "text": "Lumayan, Sin. Yang penting rezeki halal.",
+   "start": 142.323,
+   "end": 144.501,
+   "dur": 2.179,
+   "file": "vo/41-qennan.wav"
+  },
+  {
+   "i": 42,
+   "sp": "narator",
+   "text": "Tiba-tiba telepon Qen berdering. Di layar tertulis: KANTOR PUSAT.",
+   "start": 146.821,
+   "end": 150.914,
+   "dur": 4.093,
+   "file": "vo/42-narator.wav"
+  },
+  {
+   "i": 43,
+   "sp": "sinta",
+   "text": "ASTAGA! Kantor pusat menelepon! Jangan-jangan perusahaanmu!",
+   "start": 151.134,
+   "end": 155.272,
+   "dur": 4.138,
+   "file": "vo/43-sinta.wav"
+  },
+  {
+   "i": 44,
+   "sp": "qennan",
+   "text": "Halo, Bu Haji? Iya, cat bangkunya sudah selesai! Nanti saya ambil upah kopinya, ya!",
+   "start": 155.492,
+   "end": 160.348,
+   "dur": 4.856,
+   "file": "vo/44-qennan.wav"
+  },
+  {
+   "i": 45,
+   "sp": "sinta",
+   "text": "YA AMPUN! KANTOR PUSAT TERNYATA BU HAJI WARUNG KOPI!",
+   "start": 162.843,
+   "end": 166.24,
+   "dur": 3.397,
+   "file": "vo/45-sinta.wav"
+  }
+ ],
+ "sfx": [
+  {
+   "nama": "klakson_angkot",
+   "momen": "awal terminal + jeda sebelum 12: klakson angkot",
+   "level": "di bawah dialog"
+  },
+  {
+   "nama": "deng_dramatis",
+   "momen": "jeda sebelum baris 7, 16, 28, 42: deng reveal drama China",
+   "level": "di bawah dialog"
+  },
+  {
+   "nama": "mesin_angkot",
+   "momen": "jeda perjalanan sebelum 12: mesin angkot pelan",
+   "level": "di bawah dialog"
+  },
+  {
+   "nama": "dering_hp",
+   "momen": "jeda sebelum baris 42: HP Qennan berdering",
+   "level": "di bawah dialog"
+  },
+  {
+   "nama": "angin_dramatis",
+   "momen": "jeda sebelum + selama baris 45: angin punchline",
+   "level": "di bawah dialog"
+  }
+ ],
+ "atempo_per_baris": [
+  1.0,
+  1.0,
+  1.0,
+  1.0,
+  1.0,
+  1.0,
+  1.0,
+  1.0,
+  1.0,
+  1.0,
+  1.0,
+  1.0,
+  1.0,
+  1.0,
+  1.0,
+  1.0,
+  1.0,
+  1.0,
+  1.0,
+  1.0,
+  1.0,
+  1.0,
+  1.0,
+  1.0,
+  1.0,
+  1.0,
+  1.0,
+  1.0,
+  1.0,
+  1.0,
+  1.0,
+  1.0,
+  1.0,
+  1.0,
+  1.0,
+  1.0,
+  1.0,
+  1.0,
+  1.0,
+  1.0,
+  1.0,
+  1.0,
+  1.0,
+  1.0,
+  1.0
+ ],
+ "jeda_extra": {
+  "7": 1.225,
+  "12": 3.85,
+  "16": 1.4,
+  "28": 1.75,
+  "42": 2.1,
+  "45": 2.275
+ },
+ "skala_jeda": 1.75,
+ "suara": {
+  "sinta": "Kore",
+  "qennan": "Puck",
+  "narator": "Fenrir",
+  "sopir": "Orus",
+  "petugas": "Algenib",
+  "ibu1": "Despina",
+  "ibu2": "Sulafat"
+ }
+}
