@@ -1,0 +1,370 @@
+{
+ "total": 120.405,
+ "lines": [
+  {
+   "i": 1,
+   "sp": "udin",
+   "text": "Bu Sri! Telur ini kemarin masih di dalam ayam, lho!",
+   "start": 0.4,
+   "end": 2.88,
+   "dur": 2.48,
+   "file": "vo-proses/01-udin.wav"
+  },
+  {
+   "i": 2,
+   "sp": "busri",
+   "text": "Ya memang begitu, Din. Semua telur asalnya dari ayam.",
+   "start": 3.1,
+   "end": 7.521,
+   "dur": 4.421,
+   "file": "vo-proses/02-busri.wav"
+  },
+  {
+   "i": 3,
+   "sp": "udin",
+   "text": "Berarti saya beli telur, bonus ayamnya ikut pulang, dong?",
+   "start": 7.741,
+   "end": 10.981,
+   "dur": 3.24,
+   "file": "vo-proses/03-udin.wav"
+  },
+  {
+   "i": 4,
+   "sp": "busri",
+   "text": "Ayamnya tidak ikut. Yang ikut cuma telurnya saja.",
+   "start": 11.201,
+   "end": 15.219,
+   "dur": 4.018,
+   "file": "vo-proses/04-busri.wav"
+  },
+  {
+   "i": 5,
+   "sp": "udin",
+   "text": "Sayang sekali. Padahal ayamnya sudah saya kasih nama.",
+   "start": 15.439,
+   "end": 19.605,
+   "dur": 4.166,
+   "file": "vo-proses/05-udin.wav"
+  },
+  {
+   "i": 6,
+   "sp": "busri",
+   "text": "Nama apa? Jangan bilang namanya Alpukat.",
+   "start": 19.825,
+   "end": 23.166,
+   "dur": 3.341,
+   "file": "vo-proses/06-busri.wav"
+  },
+  {
+   "i": 7,
+   "sp": "udin",
+   "text": "Lho, kok Ibu tahu? Alpukat itu ayam kesayangan saya!",
+   "start": 23.386,
+   "end": 26.304,
+   "dur": 2.918,
+   "file": "vo-proses/07-udin.wav"
+  },
+  {
+   "i": 8,
+   "sp": "busri",
+   "text": "Kemarin kamu cerita sendiri, Din. Tiga kali malah.",
+   "start": 26.524,
+   "end": 30.776,
+   "dur": 4.252,
+   "file": "vo-proses/08-busri.wav"
+  },
+  {
+   "i": 9,
+   "sp": "udin",
+   "text": "Berarti telur Alpukat ini harus saya jaga baik-baik.",
+   "start": 30.996,
+   "end": 34.496,
+   "dur": 3.5,
+   "file": "vo-proses/09-udin.wav"
+  },
+  {
+   "i": 10,
+   "sp": "busri",
+   "text": "Jaga saja, asal jangan sampai retak.",
+   "start": 34.716,
+   "end": 37.241,
+   "dur": 2.525,
+   "file": "vo-proses/10-busri.wav"
+  },
+  {
+   "i": 11,
+   "sp": "udin",
+   "text": "Kalau retak, saya balas chat Ibu: OTW, Bu!",
+   "start": 37.461,
+   "end": 39.496,
+   "dur": 2.035,
+   "file": "vo-proses/11-udin.wav"
+  },
+  {
+   "i": 12,
+   "sp": "busri",
+   "text": "OTW ke mana? Warung saya di depan rumahmu.",
+   "start": 39.716,
+   "end": 42.474,
+   "dur": 2.758,
+   "file": "vo-proses/12-busri.wav"
+  },
+  {
+   "i": 13,
+   "sp": "udin",
+   "text": "OTW batin, Bu. Badan saya diam, batin saya berangkat.",
+   "start": 42.694,
+   "end": 46.467,
+   "dur": 3.773,
+   "file": "vo-proses/13-udin.wav"
+  },
+  {
+   "i": 14,
+   "sp": "busri",
+   "text": "Batinmu berangkat, telurnya tetap harus dibayar.",
+   "start": 46.687,
+   "end": 50.406,
+   "dur": 3.719,
+   "file": "vo-proses/14-busri.wav"
+  },
+  {
+   "i": 15,
+   "sp": "udin",
+   "text": "Bayarnya juga batin, Bu. Spiritual sekali, kan?",
+   "start": 50.626,
+   "end": 53.884,
+   "dur": 3.258,
+   "file": "vo-proses/15-udin.wav"
+  },
+  {
+   "i": 16,
+   "sp": "busri",
+   "text": "Spiritual boleh, tapi kasir saya butuh yang fisik.",
+   "start": 54.104,
+   "end": 57.962,
+   "dur": 3.858,
+   "file": "vo-proses/16-busri.wav"
+  },
+  {
+   "i": 17,
+   "sp": "udin",
+   "text": "Coba Ibu lihat, telur ini bagus sekali, kan?",
+   "start": 58.182,
+   "end": 60.725,
+   "dur": 2.543,
+   "file": "vo-proses/17-udin.wav"
+  },
+  {
+   "i": 18,
+   "sp": "busri",
+   "text": "Bagus. Kulitnya mulus, tidak ada retaknya.",
+   "start": 60.945,
+   "end": 64.097,
+   "dur": 3.152,
+   "file": "vo-proses/18-busri.wav"
+  },
+  {
+   "i": 19,
+   "sp": "udin",
+   "text": "Ibu pakai mata rontgen? Kok bisa lihat isinya?",
+   "start": 64.317,
+   "end": 67.249,
+   "dur": 2.933,
+   "file": "vo-proses/19-udin.wav"
+  },
+  {
+   "i": 20,
+   "sp": "busri",
+   "text": "Saya cuma lihat luarnya, Din. Bukan dukun.",
+   "start": 67.469,
+   "end": 70.525,
+   "dur": 3.055,
+   "file": "vo-proses/20-busri.wav"
+  },
+  {
+   "i": 21,
+   "sp": "udin",
+   "text": "Perasaan saya... dompet saya ketinggalan di rumah.",
+   "start": 70.945,
+   "end": 74.723,
+   "dur": 3.778,
+   "file": "vo-proses/21-udin.wav"
+  },
+  {
+   "i": 22,
+   "sp": "busri",
+   "text": "Perasaanmu selalu muncul pas mau bayar.",
+   "start": 74.943,
+   "end": 78.364,
+   "dur": 3.421,
+   "file": "vo-proses/22-busri.wav"
+  },
+  {
+   "i": 23,
+   "sp": "udin",
+   "text": "Boleh ngutang dulu, Bu? Besok saya bayar.",
+   "start": 78.584,
+   "end": 81.163,
+   "dur": 2.58,
+   "file": "vo-proses/23-udin.wav"
+  },
+  {
+   "i": 24,
+   "sp": "busri",
+   "text": "Boleh ngutang. Tapi telurnya diambil setelah bayar.",
+   "start": 81.383,
+   "end": 85.011,
+   "dur": 3.627,
+   "file": "vo-proses/24-busri.wav"
+  },
+  {
+   "i": 25,
+   "sp": "udin",
+   "text": "Lho, itu bukan ngutang, Bu. Itu namanya nabung!",
+   "start": 85.481,
+   "end": 88.316,
+   "dur": 2.835,
+   "file": "vo-proses/25-udin.wav"
+  },
+  {
+   "i": 26,
+   "sp": "busri",
+   "text": "Betul. Kamu nabung, telur saya aman di sini.",
+   "start": 88.536,
+   "end": 91.978,
+   "dur": 3.442,
+   "file": "vo-proses/26-busri.wav"
+  },
+  {
+   "i": 27,
+   "sp": "udin",
+   "text": "Alpukat pasti setuju. Dia ayam yang pengertian.",
+   "start": 92.198,
+   "end": 95.03,
+   "dur": 2.832,
+   "file": "vo-proses/27-udin.wav"
+  },
+  {
+   "i": 28,
+   "sp": "busri",
+   "text": "Alpukat setuju, dompetmu yang belum setuju.",
+   "start": 95.25,
+   "end": 98.382,
+   "dur": 3.132,
+   "file": "vo-proses/28-busri.wav"
+  },
+  {
+   "i": 29,
+   "sp": "udin",
+   "text": "Di warung Ibu, hiburannya gratis, ya?",
+   "start": 98.602,
+   "end": 100.839,
+   "dur": 2.237,
+   "file": "vo-proses/29-udin.wav"
+  },
+  {
+   "i": 30,
+   "sp": "busri",
+   "text": "Hiburan gratis, telur tetap bayar. Itu aturannya.",
+   "start": 101.059,
+   "end": 104.462,
+   "dur": 3.403,
+   "file": "vo-proses/30-busri.wav"
+  },
+  {
+   "i": 31,
+   "sp": "udin",
+   "text": "Perut saya lapar, Bu. Laparnya juga batin ini.",
+   "start": 104.682,
+   "end": 108.942,
+   "dur": 4.26,
+   "file": "vo-proses/31-udin.wav"
+  },
+  {
+   "i": 32,
+   "sp": "busri",
+   "text": "Kalau lapar batin, makan saja pakai batin.",
+   "start": 109.162,
+   "end": 112.179,
+   "dur": 3.016,
+   "file": "vo-proses/32-busri.wav"
+  },
+  {
+   "i": 33,
+   "sp": "udin",
+   "text": "Aduh! Batin saya jatuh, Bu. Fisik saya ikut sakit!",
+   "start": 112.599,
+   "end": 115.36,
+   "dur": 2.761,
+   "file": "vo-proses/33-udin.wav"
+  },
+  {
+   "i": 34,
+   "sp": "busri",
+   "text": "Makanya, Din... lain kali bawa uang beneran.",
+   "start": 115.88,
+   "end": 119.505,
+   "dur": 3.625,
+   "file": "vo-proses/34-busri.wav"
+  }
+ ],
+ "sfx": [
+  {
+   "nama": "deng_reveal",
+   "momen": "jeda sebelum baris 25 (nabung)",
+   "level": "di bawah dialog"
+  },
+  {
+   "nama": "jatuh_batin",
+   "momen": "jeda sebelum baris 33 (batin jatuh)",
+   "level": "di bawah dialog"
+  }
+ ],
+ "atempo_per_baris": [
+  1.05,
+  1.0,
+  1.02,
+  1.0,
+  0.98,
+  1.0,
+  1.05,
+  1.0,
+  1.0,
+  1.0,
+  1.05,
+  1.0,
+  1.02,
+  1.0,
+  0.98,
+  1.0,
+  1.02,
+  1.0,
+  1.05,
+  1.0,
+  0.96,
+  1.0,
+  1.0,
+  1.0,
+  1.06,
+  1.0,
+  1.0,
+  1.0,
+  1.02,
+  1.0,
+  0.97,
+  1.0,
+  1.05,
+  0.96
+ ],
+ "jeda_extra": {
+  "21": 0.2,
+  "25": 0.25,
+  "33": 0.2,
+  "34": 0.3
+ },
+ "skala_jeda": 0.5,
+ "suara": {
+  "udin": "Puck",
+  "busri": "Kore"
+ }
+}
