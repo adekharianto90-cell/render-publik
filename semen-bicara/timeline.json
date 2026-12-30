@@ -1,0 +1,150 @@
+{
+  "gap": 0.25,
+  "total": 64.245,
+  "lines": [
+    {
+      "i": 1,
+      "sp": "dimas",
+      "text": "Pak! Itu pekerja lagi ngobrol sama karung semen ya?!",
+      "file": "vo/01-dimas.wav",
+      "start": 0.0,
+      "dur": 3.571,
+      "end": 3.571
+    },
+    {
+      "i": 2,
+      "sp": "bimo",
+      "text": "Tenang, Semen. Hari ini kita kerja bareng, jangan rewel.",
+      "file": "vo/02-bimo.wav",
+      "start": 3.821,
+      "dur": 3.891,
+      "end": 7.712
+    },
+    {
+      "i": 3,
+      "sp": "dimas",
+      "text": "Dia ngomong sama semen?! Semennya bisa jawab?!",
+      "file": "vo/03-dimas.wav",
+      "start": 7.962,
+      "dur": 3.651,
+      "end": 11.613
+    },
+    {
+      "i": 4,
+      "sp": "wiryo",
+      "text": "Heh! Jangan ketawa! Semen itu harus diperiksa dulu!",
+      "file": "vo/04-wiryo.wav",
+      "start": 11.863,
+      "dur": 3.851,
+      "end": 15.714
+    },
+    {
+      "i": 5,
+      "sp": "bimo",
+      "text": "Kemarin kehujanan, Pak. Semennya menggumpal begini!",
+      "file": "vo/05-bimo.wav",
+      "start": 15.964,
+      "dur": 3.491,
+      "end": 19.455
+    },
+    {
+      "i": 6,
+      "sp": "wiryo",
+      "text": "Semen kehujanan menggumpal, kekuatannya rusak! Jangan dicampur!",
+      "file": "vo/06-wiryo.wav",
+      "start": 19.705,
+      "dur": 5.531,
+      "end": 25.236
+    },
+    {
+      "i": 7,
+      "sp": "dimas",
+      "text": "Kalau tetap dicampur buat drainase, kenapa, Pak?",
+      "file": "vo/07-dimas.wav",
+      "start": 25.486,
+      "dur": 2.891,
+      "end": 28.377
+    },
+    {
+      "i": 8,
+      "sp": "wiryo",
+      "text": "Drainase bisa retak dan bocor! Airnya ngamuk ke mana-mana!",
+      "file": "vo/08-wiryo.wav",
+      "start": 28.627,
+      "dur": 5.291,
+      "end": 33.918
+    },
+    {
+      "i": 9,
+      "sp": "bimo",
+      "text": "Makanya periksa sebelum campur. Yang menggumpal, pisahkan!",
+      "file": "vo/09-bimo.wav",
+      "start": 34.168,
+      "dur": 4.531,
+      "end": 38.699
+    },
+    {
+      "i": 10,
+      "sp": "dimas",
+      "text": "Delapan karung semen, tujuh puluh ribu per karung!",
+      "file": "vo/10-dimas.wav",
+      "start": 38.949,
+      "dur": 3.611,
+      "end": 42.56
+    },
+    {
+      "i": 11,
+      "sp": "wiryo",
+      "text": "Betul! Delapan kali Rp70.000 sama dengan Rp560.000 melayang!",
+      "file": "vo/11-wiryo.wav",
+      "start": 42.81,
+      "dur": 5.531,
+      "end": 48.341
+    },
+    {
+      "i": 12,
+      "sp": "wiryo",
+      "text": "Simpan semen di tempat kering, tutup terpal rapat-rapat!",
+      "file": "vo/12-wiryo.wav",
+      "start": 48.591,
+      "dur": 3.531,
+      "end": 52.121
+    },
+    {
+      "i": 13,
+      "sp": "bimo",
+      "text": "Ayo, periksa tumpukan karungnya dari dekat!",
+      "file": "vo/13-bimo.wav",
+      "start": 52.371,
+      "dur": 2.691,
+      "end": 55.062
+    },
+    {
+      "i": 14,
+      "sp": "dimas",
+      "text": "Aduh! Cone-nya nggak kelihatan!",
+      "file": "vo/14-dimas.wav",
+      "start": 55.312,
+      "dur": 2.771,
+      "end": 58.083
+    },
+    {
+      "i": 15,
+      "sp": "dimas",
+      "text": "Kalau begitu, saya mau ngobrol sama dompet saya.",
+      "file": "vo/15-dimas.wav",
+      "start": 58.333,
+      "dur": 3.571,
+      "end": 61.904
+    },
+    {
+      "i": 16,
+      "sp": "semua",
+      "text": "Dompet saya jawab: KERJA DULU! Hahaha!",
+      "file": "vo/16-semua.wav",
+      "start": 62.154,
+      "dur": 2.091,
+      "end": 64.245
+    }
+  ]
+}
