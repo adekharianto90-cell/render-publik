@@ -3,13 +3,23 @@
 # Set utama: 07_warung_kaki_lima Claude paten (loader dunia_kota strip
 # trotoar/aspal/tembok duplikat). Latar: 02 ruko + skyline jauh sendiri,
 # TANPA sungai. Jalan hitam depan, mobil lewat roda berputar.
-# Tokoh: Udin + Bu Sri (hijab khimar menutup leher/pundak/kerah/dada,
-# mulut rongga lubang+lidah dari karakter_v2). Telur = objek aktor.
+# Tokoh SEMUA dari preset ruang Tokoh 3D kita (rakit-tokoh-claude-v6):
+# Bu Sri=Ibu pasar (hijab oranye #f28c28, daster hijau #2f9e5b, rok
+# panjang; geometri khimar Claude v6 diporting persis: bukaan wajah
+# elips+lis tepi+mantel menutup leher/pundak/kerah/dada, mulut bersih),
+# Udin=Remaja (belah, hoodie abu #777777), pendukung=Kurir/Si usil/
+# Anak skate/Anak SD. Mulut rongga lubang+lidah karakter_v2.
 # 5 istilah paten nyata: Procedural Noise (paving/aspal/tembok),
 # Bump Mapping (ukiran kayu/serat kain spanduk+hijab), Roughness Map
 # (panci/wajan logam kinclong vs kain kusam), Ambient Occlusion
 # (node AO celah/bawah kaki), Directional Shadow (matahari 0,8 deg).
 # Palette Standard + Emissive Bloom lampu warung.
+# + COATING (clearcoat, perintah bos 30 Des): lapisan kinclong di atas
+# permukaan bercat/logam/kaca/plastik/cangkang telur/mobil — kain,
+# hijab, kulit, kayu, tanah TIDAK dicoating (tetap kusam sesuai
+# Roughness Map). + LIGHTING 3 titik: matahari directional (bayangan
+# utama) + fill area dingin dari depan-kiri + rim dari belakang-atas
+# (tanpa bayangan) + lampu praktis warung; 5 istilah tetap utuh.
 import bpy, bmesh, math, os, sys, random
 from mathutils import Vector
 BASE=os.path.dirname(os.path.abspath(__file__))
@@ -49,8 +59,8 @@ telur2  =bahan((0.88,0.72,0.52),0.6,55,0.12)
 kuning_telur=bahan((0.99,0.62,0.06),0.35,40,0.06,emisi=0.15)
 putih_telur=bahan((0.99,0.97,0.90),0.45,45,0.08)
 merah   =bahan((0.85,0.22,0.18),0.6,50,0.1)
-hijab_m =bahan((0.10,0.55,0.55),0.95,95,0.3)    # serat kain hijab, KUSAM
-rok_m   =bahan((0.55,0.25,0.55),0.95,85,0.3)    # rok motif kusam
+hijab_m =bahan((0.95,0.55,0.16),0.95,95,0.3)    # oranye Ibu pasar Tokoh 3D, serat kain KUSAM
+rok_m   =bahan((0.54,0.35,0.20),0.95,85,0.3)    # rok panjang coklat kusam
 uap_m   =bahan((0.82,0.88,0.95),0.95,30,0.05,ao=False)
 
 sys.path.insert(0,BASE)
@@ -180,26 +190,52 @@ for s in (-1,1):
               (0.025,0.11,0.02),kuning,(0,0,rad(a)),parent=ksendi)
 
 # ===== TOKOH: Udin + Bu Sri (hijab khimar + rok) =====
-udin=buat_karakter(dict(nama='udin',kulit=(0.92,0.68,0.50),rambut='belah',
-    pakaian='kaos',warna_kaos=(0.15,0.55,0.85),celana=(0.20,0.20,0.32),
-    ekspresi='senyum',tinggi=0.96,gemuk=0.92))
-busri=buat_karakter(dict(nama='busri',kulit=(0.90,0.66,0.48),rambut='botak',
-    pakaian='kaos',warna_kaos=(0.85,0.45,0.15),celana=(0.55,0.25,0.55),
-    ekspresi='senyum',tinggi=0.94,gemuk=1.08))
+udin=buat_karakter(dict(nama='udin',kulit=(0.95,0.83,0.69),rambut='belah',
+    pakaian='kaos',warna_kaos=(0.47,0.47,0.47),celana=(0.20,0.20,0.32),
+    ekspresi='senyum',tinggi=0.96,gemuk=0.92))  # preset Remaja Tokoh 3D
+busri=buat_karakter(dict(nama='busri',kulit=(0.95,0.76,0.61),rambut='botak',
+    pakaian='kaos',warna_kaos=(0.18,0.62,0.36),celana=(0.54,0.35,0.20),
+    ekspresi='senyum',tinggi=0.94,gemuk=1.08))  # preset Ibu pasar Tokoh 3D
 def pasang_hijab_khimar(k):
-    """Hijab khimar: tudung kepala bukaan wajah (mulut lubang tidak
-    tertutup) + drape menutup leher/pundak/kerah baju/dada + rok."""
+    """Khimar Tokoh 3D Claude v6 diporting persis (khimar() di
+    rakit-tokoh-claude-v6.html): tudung bukaan wajah elips + penutup
+    celah + lis tepi wajah + mantel KHIMAR menutup leher/kerah/
+    pundak/dada. Koordinat three (x,y atas,z depan) -> Blender
+    (x,-z,y) x R, asal pusat kepala. Mulut lubang bersih di bukaan."""
     R=k.R
-    def bukaan_wajah(v):  # simpan titik di luar oval wajah
-        return not (v.y<-0.30 and abs(v.x)<0.70 and -0.92<v.z<0.50)
-    bola('busri_hijab',tuple(k.radii*1.07),hijab_m,k.kepala,(0,0,k.pusat),
-         saring=bukaan_wajah,tebal=R*0.03,seg=72)
-    # drape khimar: dari bawah dagu melebar menutup pundak+dada
-    H=k.torso_h
-    lathe('busri_khimar',[(H*0.30,0.44,0.36),(H*0.55,0.42,0.34),
-                          (H*0.82,0.37,0.30),(H*1.02,0.30,0.26),
-                          (H*1.16,0.24,0.22)],hijab_m,k.pinggang,
-          tutup=False,tebal=0.015)
+    def jaring(nama,baris,titik):
+        N=72; vs=[]; fs=[]
+        for j in range(baris+1):
+            for i in range(N):
+                x,y,z=titik(j,i/N*2*math.pi)
+                vs.append((x*R,-z*R,y*R))
+        for j in range(baris):
+            for i in range(N):
+                a=j*N+i; b=a+N; d=j*N+(i+1)%N; e=d+N
+                fs.append((a,d,b)); fs.append((d,e,b))
+        me=bpy.data.meshes.new(nama); me.from_pydata(vs,[],fs); me.update()
+        ob=jadi_objek(nama,me,hijab_m,k.kepala,(0,0,k.pusat),(0,0,0))
+        s=ob.modifiers.new('tebal','SOLIDIFY'); s.thickness=R*0.025; s.offset=0.0
+        return ob
+    def tepi(f):
+        x=0.73*math.cos(f); y=-0.14+0.6*math.sin(f)
+        return (x,y,math.sqrt(max(0.0,1-x*x-y*y)))
+    RR=(1.15,1.12,1.12)
+    def tudung(j,f):
+        x,y,z=tepi(f); a=math.atan2(y,x); t0=math.acos(min(1.0,z))
+        t=t0+(math.pi-t0)*j/32
+        return (RR[0]*math.sin(t)*math.cos(a),RR[1]*math.sin(t)*math.sin(a),
+                RR[2]*math.cos(t))
+    jaring('busri_hijab',32,tudung)
+    jaring('busri_hijab_celah',1,
+           lambda j,f: tuple(v*r for v,r in zip(tepi(f),RR if j==0 else (0.99,0.94,0.94))))
+    KHIMAR=[(-0.78,0.62,0.55),(-0.95,0.78,0.68),(-1.12,0.90,0.74),
+            (-1.35,0.99,0.77),(-1.60,1.05,0.76),(-1.78,1.08,0.74)]
+    jaring('busri_khimar',len(KHIMAR)-1,
+           lambda j,f: (KHIMAR[j][1]*math.cos(f),KHIMAR[j][0],KHIMAR[j][2]*math.sin(f)))
+    lis=[(tepi(i/48*2*math.pi)[0]*RR[0]*R,-tepi(i/48*2*math.pi)[2]*RR[2]*R,
+          tepi(i/48*2*math.pi)[1]*RR[1]*R) for i in range(49)]
+    garis('busri_hijab_lis',lis,R*0.04,hijab_m,k.kepala,(0,0,k.pusat))
     # rok motif sampai betis (wanita rok, bukan celana)
     lathe('busri_rok',[(-0.34,0.34,0.30),(-0.12,0.30,0.26),(0.06,0.27,0.23)],
           rok_m,k.pinggul,tutup=False,tebal=0.012)
@@ -209,18 +245,18 @@ def pasang_hijab_khimar(k):
              (0.315*math.cos(a),0.275*math.sin(a),-0.20))
 pasang_hijab_khimar(busri)
 chars={'udin':udin,'busri':busri}
-pendukung=[
- (buat_karakter(dict(nama='pembeli_antre',kulit=(0.88,0.64,0.46),rambut='pendek',
-    pakaian='kaos',warna_kaos=(0.30,0.70,0.45),celana=(0.35,0.28,0.20),
+pendukung=[  # semua preset Tokoh 3D: Kurir, Si usil, Anak skate, Anak SD
+ (buat_karakter(dict(nama='pembeli_antre',kulit=(0.95,0.76,0.61),rambut='pendek',
+    pakaian='kaos',warna_kaos=(0.20,0.27,0.42),celana=(0.35,0.28,0.20),
     ekspresi='senyum',tinggi=0.98)),(-2.75,-0.20,55)),
- (buat_karakter(dict(nama='pembeli_meja',kulit=(0.93,0.70,0.52),rambut='jabrik',
-    pakaian='kaos',warna_kaos=(0.90,0.75,0.20),celana=(0.25,0.35,0.65),
+ (buat_karakter(dict(nama='pembeli_meja',kulit=(0.95,0.83,0.69),rambut='jabrik',
+    pakaian='kaos',warna_kaos=(0.91,0.40,0.29),celana=(0.25,0.35,0.65),
     ekspresi='tertawa',tinggi=0.90,gemuk=0.9)),(3.35,0.55,-55)),
- (buat_karakter(dict(nama='pejalan',kulit=(0.86,0.62,0.45),rambut='belah',
-    penutup='topi_gelap',pakaian='kaos',warna_kaos=(0.75,0.30,0.35),
+ (buat_karakter(dict(nama='pejalan',kulit=(0.87,0.64,0.47),rambut='jabrik',
+    warna_rambut=(0.85,0.30,0.30),pakaian='kaos',warna_kaos=(0.96,0.77,0.13),
     celana=(0.22,0.22,0.25),ekspresi='senyum')),(-3.9,-2.15,90)),
- (buat_karakter(dict(nama='anak_ayam',kulit=(0.94,0.72,0.54),rambut='jabrik',
-    pakaian='kaos',warna_kaos=(0.98,0.55,0.15),celana=(0.20,0.45,0.75),
+ (buat_karakter(dict(nama='anak_ayam',kulit=(0.95,0.83,0.69),rambut='pendek',
+    pakaian='kaos',warna_kaos=(0.97,0.97,0.97),celana=(0.72,0.19,0.23),
     ekspresi='tertawa',tinggi=0.68,gemuk=0.82)),(3.55,-1.30,-35)),
 ]
 
@@ -300,16 +336,87 @@ def pose_custom(k,nama):
     return p
 
 sc=bpy.context.scene
+
+# ===== COATING (clearcoat): lapisan kinclong selektif =====
+# Hanya permukaan yang memang berlapis di dunia nyata: cat gerobak,
+# panci/seng/besi cat, kaca etalase, plastik, botol, saus, bodi mobil,
+# cangkang telur, piring, keranjang. Kain/hijab/kulit/kayu/tanah/
+# paving TIDAK dicoating — Roughness Map kusamnya dipertahankan.
+_COAT_MAT={'CatGerobak':(0.85,0.15),'PanciKinclong':(0.7,0.10),
+ 'Seng':(0.65,0.14),'BesiCat':(0.8,0.16),'PlastikMerah':(0.9,0.10),
+ 'BotolHijau':(0.95,0.06),'Saus':(0.9,0.08),'Kaca':(1.0,0.03)}
+_COAT_OBJEK=[('mobil_bodi',(1.0,0.08)),('mobil_atap',(1.0,0.08)),
+ ('mobil_kabin',(1.0,0.04)),('telur_',(0.55,0.22)),
+ ('piring_telur',(0.9,0.08)),('keranjang',(0.8,0.14)),
+ ('kantong',(0.7,0.18)),('bohlam_warung',(1.0,0.03)),
+ ('hub',(0.7,0.12)),('spoke',(0.7,0.12)),('kaki_meja_telur',(0.7,0.12))]
+def _pasang_coating():
+    n=0
+    for ob in list(bpy.data.objects):
+        if ob.type!='MESH': continue
+        resep=None
+        for awalan,r in _COAT_OBJEK:
+            if ob.name.startswith(awalan): resep=r; break
+        for slot in ob.material_slots:
+            m=slot.material
+            if m is None or not m.use_nodes: continue
+            r=resep or _COAT_MAT.get(m.name.split('.')[0])
+            if not r: continue
+            m=m.copy(); m.name=m.name+'_coat'; slot.material=m
+            bsdf=next((x for x in m.node_tree.nodes
+                       if x.type=='BSDF_PRINCIPLED'),None)
+            if bsdf is None: continue
+            w='Coat Weight' if 'Coat Weight' in bsdf.inputs else 'Clearcoat'
+            cr='Coat Roughness' if 'Coat Roughness' in bsdf.inputs \
+               else 'Clearcoat Roughness'
+            bsdf.inputs[w].default_value=r[0]
+            bsdf.inputs[cr].default_value=r[1]
+            if 'Coat IOR' in bsdf.inputs:
+                bsdf.inputs['Coat IOR'].default_value=1.45
+            # coating mengikuti bump permukaan (kulit jeruk cat)
+            if 'Coat Normal' in bsdf.inputs and bsdf.inputs['Normal'].links:
+                m.node_tree.links.new(
+                    bsdf.inputs['Normal'].links[0].from_socket,
+                    bsdf.inputs['Coat Normal'])
+            n+=1
+    print(f'COATING clearcoat terpasang di {n} slot material')
+_pasang_coating()
+
+# ===== LIGHTING 3 titik + praktis (5 istilah tetap) =====
 dunia=bpy.data.worlds.new('dunia'); sc.world=dunia; dunia.use_nodes=True
 bg=next(n for n in dunia.node_tree.nodes if n.type=='BACKGROUND')
-bg.inputs['Color'].default_value=(0.55,0.75,0.95,1); bg.inputs['Strength'].default_value=0.7
-matahari=bpy.data.lights.new('matahari','SUN'); matahari.energy=3.0; matahari.angle=rad(0.8)
+bg.inputs['Color'].default_value=(0.50,0.72,0.96,1); bg.inputs['Strength'].default_value=0.75
+# 1) KEY: matahari Directional Shadow (sudut kecil 0,8 deg, bayangan tegas)
+matahari=bpy.data.lights.new('matahari','SUN'); matahari.energy=3.2; matahari.angle=rad(0.8)
+matahari.color=(1.0,0.96,0.88)
 pasang(bpy.data.objects.new('matahari',matahari),rot=(rad(42),rad(-32),0))
+def _arah_cahaya(ob,dari,ke):
+    ob.location=dari
+    ob.rotation_euler=(Vector(ke)-Vector(dari)).to_track_quat('-Z','Y').to_euler()
+    return ob
+# 2) FILL: area besar dingin dari depan-kiri, lembut tanpa bayangan,
+#    wajah/dialog terbaca, bayangan matahari tidak pekat
+_fill=bpy.data.lights.new('fill_depan','AREA'); _fill.energy=200
+_fill.shape='DISK'; _fill.size=6.0; _fill.color=(0.85,0.92,1.0)
+try: _fill.cycles.cast_shadow=False
+except Exception: pass
+_arah_cahaya(pasang(bpy.data.objects.new('fill_depan',_fill)),
+             (-5.5,-7.0,4.5),(0.2,0.0,1.2))
+# 3) RIM: dari belakang-atas kanan, tanpa bayangan, tepi hijab/kepala
+#    dan atap gerobak terpisah dari latar ruko/skyline
+_rim=bpy.data.lights.new('rim_belakang','SUN'); _rim.energy=1.1
+_rim.angle=rad(2.5); _rim.color=(0.90,0.95,1.0)
+try: _rim.cycles.cast_shadow=False
+except Exception: pass
+_arah_cahaya(pasang(bpy.data.objects.new('rim_belakang',_rim)),
+             (6.0,8.0,7.0),(0.0,0.0,1.0))
+# 4) PRAKTIS: lampu gantung warung lebih hangat/terang (bloom tetap)
+lampu.energy=26
 cam=bpy.data.cameras.new('kamera'); cam.sensor_fit='HORIZONTAL'
 camob=pasang(bpy.data.objects.new('kamera',cam)); sc.camera=camob
 sc.render.engine='CYCLES'; sc.cycles.samples=int(os.environ.get('SAMPLES','16'))
 sc.cycles.use_denoising=True
-sc.cycles.max_bounces=4; sc.cycles.diffuse_bounces=2; sc.cycles.glossy_bounces=2
+sc.cycles.max_bounces=5; sc.cycles.diffuse_bounces=2; sc.cycles.glossy_bounces=3
 sc.cycles.transmission_bounces=2; sc.cycles.transparent_max_bounces=4
 sc.cycles.sample_clamp_indirect=3.0
 sc.cycles.use_adaptive_sampling=True; sc.cycles.adaptive_threshold=0.05
