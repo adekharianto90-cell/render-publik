@@ -1,0 +1,150 @@
+{
+  "gap": 0.25,
+  "total": 74.725,
+  "lines": [
+    {
+      "i": 1,
+      "sp": "dimas",
+      "text": "Pak! Jembatannya melengkung ke atas! Salah cetak ya?!",
+      "file": "vo/01-dimas.wav",
+      "start": 0.0,
+      "dur": 4.011,
+      "end": 4.011
+    },
+    {
+      "i": 2,
+      "sp": "dimas",
+      "text": "Tengahnya naik! Nanti mobilnya nanjak dong!",
+      "file": "vo/02-dimas.wav",
+      "start": 4.261,
+      "dur": 3.051,
+      "end": 7.312
+    },
+    {
+      "i": 3,
+      "sp": "bimo",
+      "text": "Hahaha! Itu bukan salah cetak, Mas!",
+      "file": "vo/03-bimo.wav",
+      "start": 7.562,
+      "dur": 3.331,
+      "end": 10.893
+    },
+    {
+      "i": 4,
+      "sp": "wiryo",
+      "text": "Itu namanya camber. Sengaja dibuat melengkung ke atas.",
+      "file": "vo/04-wiryo.wav",
+      "start": 11.143,
+      "dur": 4.291,
+      "end": 15.434
+    },
+    {
+      "i": 5,
+      "sp": "wiryo",
+      "text": "Lihat lengkung deknya di atas sungai. Itu cadangan melawan lendutan.",
+      "file": "vo/05-wiryo.wav",
+      "start": 15.684,
+      "dur": 4.531,
+      "end": 20.215
+    },
+    {
+      "i": 6,
+      "sp": "bimo",
+      "text": "Di dalam girder ada kabel baja yang ditarik kencang.",
+      "file": "vo/06-bimo.wav",
+      "start": 20.465,
+      "dur": 4.091,
+      "end": 24.556
+    },
+    {
+      "i": 7,
+      "sp": "dimas",
+      "text": "Terus kalau truk lewat, jembatannya patah dong?",
+      "file": "vo/07-dimas.wav",
+      "start": 24.806,
+      "dur": 3.011,
+      "end": 27.817
+    },
+    {
+      "i": 8,
+      "sp": "wiryo",
+      "text": "Justru beban truk menekan lengkungnya jadi rata.",
+      "file": "vo/08-wiryo.wav",
+      "start": 28.067,
+      "dur": 3.331,
+      "end": 31.398
+    },
+    {
+      "i": 9,
+      "sp": "dimas",
+      "text": "Oh! Jadi melengkungnya untuk melawan beban!",
+      "file": "vo/09-dimas.wav",
+      "start": 31.648,
+      "dur": 3.371,
+      "end": 35.019
+    },
+    {
+      "i": 10,
+      "sp": "wiryo",
+      "text": "Betul. Tanpa camber, tengah jembatan malah melendut dan retak.",
+      "file": "vo/10-wiryo.wav",
+      "start": 35.269,
+      "dur": 4.531,
+      "end": 39.8
+    },
+    {
+      "i": 11,
+      "sp": "bimo",
+      "text": "Yang terlihat salah, ternyata hitungan insinyur!",
+      "file": "vo/11-bimo.wav",
+      "start": 40.05,
+      "dur": 4.051,
+      "end": 44.101
+    },
+    {
+      "i": 12,
+      "sp": "wiryo",
+      "text": "Jembatan melengkung, mobil tetap meluncur rata!",
+      "file": "vo/12-wiryo.wav",
+      "start": 44.351,
+      "dur": 3.851,
+      "end": 48.201
+    },
+    {
+      "i": 13,
+      "sp": "bimo",
+      "text": "Ayo, lihat dari dekat!",
+      "file": "vo/13-bimo.wav",
+      "start": 48.451,
+      "dur": 1.491,
+      "end": 49.942
+    },
+    {
+      "i": 14,
+      "sp": "dimas",
+      "text": "Aduh! Cone-nya nggak kelihatan!",
+      "file": "vo/14-dimas.wav",
+      "start": 50.192,
+      "dur": 3.011,
+      "end": 53.203
+    },
+    {
+      "i": 15,
+      "sp": "wiryo",
+      "text": "Camber itu lengkung cadangan. Fungsinya melawan lendutan akibat beban, supaya dek tetap rata saat kendaraan lewat.",
+      "file": "vo/15-wiryo.wav",
+      "start": 53.453,
+      "dur": 7.971,
+      "end": 61.424
+    },
+    {
+      "i": 16,
+      "sp": "wiryo",
+      "text": "Kabel baja di dalam beton ditarik kencang lalu dikunci. Tarikannya menekan beton dan mengangkat girder melengkung ke atas. Beton jadi kuat menahan tarik, retak berkurang, bentang bisa panjang.",
+      "file": "vo/16-wiryo.wav",
+      "start": 61.674,
+      "dur": 13.051,
+      "end": 74.725
+    }
+  ]
+}
