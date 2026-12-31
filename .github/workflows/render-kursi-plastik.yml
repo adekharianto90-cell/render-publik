@@ -1,4 +1,5 @@
 name: Render Kursi Plastik
+# V2 paten
 
 # Kursi Plastik (Udin/Roni/Bu Tati, kursi biru Pak RT): 22 shot, 46 baris dialog.
 # Scene dari script warung-bu-sri/ di main (tanpa .blend release).
@@ -29,7 +30,7 @@ concurrency:
 
 env:
   GH_TOKEN: ${{ github.token }}
-  TAG: kursi-plastik-render
+  TAG: kursi-plastik-render-v2paten
   TOTAL: "2881"
   CHUNK: "100"
   SAMPLES: "8"
