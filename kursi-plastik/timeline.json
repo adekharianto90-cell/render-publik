@@ -1,0 +1,483 @@
+{
+ "total": 120.009,
+ "lines": [
+  {
+   "i": 1,
+   "sp": "roni",
+   "text": "Din! Din! Tunggu dulu! Kamu mau kerja apa mau pindahan rumah?",
+   "start": 0.4,
+   "end": 3.211,
+   "dur": 2.811,
+   "file": "vo-proses/01-roni.wav"
+  },
+  {
+   "i": 2,
+   "sp": "udin",
+   "text": "Kerja, memangnya kenapa?",
+   "start": 3.397,
+   "end": 4.787,
+   "dur": 1.391,
+   "file": "vo-proses/02-udin.wav"
+  },
+  {
+   "i": 3,
+   "sp": "roni",
+   "text": "Itu kursi buat apa dibawa ke proyek?",
+   "start": 4.973,
+   "end": 7.752,
+   "dur": 2.779,
+   "file": "vo-proses/03-roni.wav"
+  },
+  {
+   "i": 4,
+   "sp": "udin",
+   "text": "Peralatan kerja.",
+   "start": 7.938,
+   "end": 9.096,
+   "dur": 1.158,
+   "file": "vo-proses/04-udin.wav"
+  },
+  {
+   "i": 5,
+   "sp": "roni",
+   "text": "Sejak kapan kursi jadi peralatan tukang bangunan?",
+   "start": 9.282,
+   "end": 11.833,
+   "dur": 2.55,
+   "file": "vo-proses/05-roni.wav"
+  },
+  {
+   "i": 6,
+   "sp": "udin",
+   "text": "Sejak pinggangku mulai punya pendapat sendiri!",
+   "start": 12.019,
+   "end": 14.118,
+   "dur": 2.099,
+   "file": "vo-proses/06-udin.wav"
+  },
+  {
+   "i": 7,
+   "sp": "butati",
+   "text": "Lho, Din! Warung saya sudah menyediakan kursi. Kenapa bawa sendiri?",
+   "start": 14.629,
+   "end": 18.88,
+   "dur": 4.251,
+   "file": "vo-proses/07-butati.wav"
+  },
+  {
+   "i": 8,
+   "sp": "udin",
+   "text": "Ini kursi pribadi, Bu.",
+   "start": 19.066,
+   "end": 20.698,
+   "dur": 1.632,
+   "file": "vo-proses/08-udin.wav"
+  },
+  {
+   "i": 9,
+   "sp": "butati",
+   "text": "Memangnya kursi warung saya tidak nyaman?",
+   "start": 20.884,
+   "end": 23.45,
+   "dur": 2.567,
+   "file": "vo-proses/09-butati.wav"
+  },
+  {
+   "i": 10,
+   "sp": "udin",
+   "text": "Nyaman, Bu. Tapi kursi sendiri itu beda.",
+   "start": 23.636,
+   "end": 26.997,
+   "dur": 3.36,
+   "file": "vo-proses/10-udin.wav"
+  },
+  {
+   "i": 11,
+   "sp": "roni",
+   "text": "Bedanya apa?",
+   "start": 27.183,
+   "end": 27.942,
+   "dur": 0.759,
+   "file": "vo-proses/11-roni.wav"
+  },
+  {
+   "i": 12,
+   "sp": "udin",
+   "text": "Kalau kursi sendiri, saya tahu riwayat hidupnya.",
+   "start": 28.128,
+   "end": 32.023,
+   "dur": 3.895,
+   "file": "vo-proses/12-udin.wav"
+  },
+  {
+   "i": 13,
+   "sp": "butati",
+   "text": "Ya ampun! Kursi saja punya riwayat hidup!",
+   "start": 32.209,
+   "end": 35.441,
+   "dur": 3.231,
+   "file": "vo-proses/13-butati.wav"
+  },
+  {
+   "i": 14,
+   "sp": "roni",
+   "text": "Din, jujur. Kamu takut kursi warung ini dicuri?",
+   "start": 35.952,
+   "end": 38.99,
+   "dur": 3.038,
+   "file": "vo-proses/14-roni.wav"
+  },
+  {
+   "i": 15,
+   "sp": "udin",
+   "text": "Bukan.",
+   "start": 39.176,
+   "end": 39.619,
+   "dur": 0.443,
+   "file": "vo-proses/15-udin.wav"
+  },
+  {
+   "i": 16,
+   "sp": "roni",
+   "text": "Takut kursinya patah?",
+   "start": 39.805,
+   "end": 40.935,
+   "dur": 1.13,
+   "file": "vo-proses/16-roni.wav"
+  },
+  {
+   "i": 17,
+   "sp": "udin",
+   "text": "Bukan juga.",
+   "start": 41.121,
+   "end": 42.003,
+   "dur": 0.882,
+   "file": "vo-proses/17-udin.wav"
+  },
+  {
+   "i": 18,
+   "sp": "butati",
+   "text": "Jangan-jangan kursinya warisan keluarga?",
+   "start": 42.189,
+   "end": 44.855,
+   "dur": 2.667,
+   "file": "vo-proses/18-butati.wav"
+  },
+  {
+   "i": 19,
+   "sp": "udin",
+   "text": "Wah, kalau ini mah warisan pengalaman, Bu.",
+   "start": 45.041,
+   "end": 48.142,
+   "dur": 3.1,
+   "file": "vo-proses/19-udin.wav"
+  },
+  {
+   "i": 20,
+   "sp": "roni",
+   "text": "Pengalaman apa?",
+   "start": 48.328,
+   "end": 49.117,
+   "dur": 0.789,
+   "file": "vo-proses/20-roni.wav"
+  },
+  {
+   "i": 21,
+   "sp": "udin",
+   "text": "Dulu saya pernah duduk di kursi warung yang kakinya goyang.",
+   "start": 49.303,
+   "end": 53.187,
+   "dur": 3.885,
+   "file": "vo-proses/21-udin.wav"
+  },
+  {
+   "i": 22,
+   "sp": "roni",
+   "text": "Terus?",
+   "start": 53.373,
+   "end": 53.791,
+   "dur": 0.418,
+   "file": "vo-proses/22-roni.wav"
+  },
+  {
+   "i": 23,
+   "sp": "udin",
+   "text": "Baru duduk lima detik, saya langsung belajar terbang.",
+   "start": 54.256,
+   "end": 58.357,
+   "dur": 4.101,
+   "file": "vo-proses/23-udin.wav"
+  },
+  {
+   "i": 24,
+   "sp": "roni",
+   "text": "Jadi kamu bawa kursi sendiri cuma gara-gara pernah jatuh?",
+   "start": 58.961,
+   "end": 62.874,
+   "dur": 3.913,
+   "file": "vo-proses/24-roni.wav"
+  },
+  {
+   "i": 25,
+   "sp": "udin",
+   "text": "Bukan cuma itu.",
+   "start": 63.06,
+   "end": 64.678,
+   "dur": 1.617,
+   "file": "vo-proses/25-udin.wav"
+  },
+  {
+   "i": 26,
+   "sp": "butati",
+   "text": "Ada lagi?",
+   "start": 64.864,
+   "end": 65.585,
+   "dur": 0.722,
+   "file": "vo-proses/26-butati.wav"
+  },
+  {
+   "i": 27,
+   "sp": "udin",
+   "text": "Kursi ini sudah menemani saya ke tiga proyek.",
+   "start": 65.772,
+   "end": 69.029,
+   "dur": 3.257,
+   "file": "vo-proses/27-udin.wav"
+  },
+  {
+   "i": 28,
+   "sp": "roni",
+   "text": "Wah, setia sekali!",
+   "start": 69.215,
+   "end": 70.766,
+   "dur": 1.551,
+   "file": "vo-proses/28-roni.wav"
+  },
+  {
+   "i": 29,
+   "sp": "udin",
+   "text": "Kalau istirahat, saya duduk. Kalau panas, saya pindahkan ke tempat teduh. Kalau hujan, saya angkat.",
+   "start": 70.952,
+   "end": 77.056,
+   "dur": 6.105,
+   "file": "vo-proses/29-udin.wav"
+  },
+  {
+   "i": 30,
+   "sp": "butati",
+   "text": "Terus kalau kerja?",
+   "start": 77.242,
+   "end": 78.735,
+   "dur": 1.493,
+   "file": "vo-proses/30-butati.wav"
+  },
+  {
+   "i": 31,
+   "sp": "udin",
+   "text": "Ya saya tinggalkan, Bu. Masa kursinya ikut kerja?",
+   "start": 78.921,
+   "end": 82.044,
+   "dur": 3.123,
+   "file": "vo-proses/31-udin.wav"
+  },
+  {
+   "i": 32,
+   "sp": "roni",
+   "text": "Lah! Kamu yang kerja, kursi yang dijaga!",
+   "start": 82.23,
+   "end": 84.443,
+   "dur": 2.214,
+   "file": "vo-proses/32-roni.wav"
+  },
+  {
+   "i": 33,
+   "sp": "roni",
+   "text": "Din, boleh pinjam kursimu sebentar?",
+   "start": 84.954,
+   "end": 86.96,
+   "dur": 2.006,
+   "file": "vo-proses/33-roni.wav"
+  },
+  {
+   "i": 34,
+   "sp": "udin",
+   "text": "Boleh. Tapi hati-hati.",
+   "start": 87.146,
+   "end": 89.773,
+   "dur": 2.626,
+   "file": "vo-proses/34-udin.wav"
+  },
+  {
+   "i": 35,
+   "sp": "roni",
+   "text": "Kenapa? Kursinya punya perasaan?",
+   "start": 89.959,
+   "end": 92.177,
+   "dur": 2.218,
+   "file": "vo-proses/35-roni.wav"
+  },
+  {
+   "i": 36,
+   "sp": "udin",
+   "text": "Bukan. Kursi itu ada pemiliknya.",
+   "start": 92.688,
+   "end": 96.39,
+   "dur": 3.703,
+   "file": "vo-proses/36-udin.wav"
+  },
+  {
+   "i": 37,
+   "sp": "roni",
+   "text": "Ya kamu pemiliknya!",
+   "start": 96.576,
+   "end": 98.185,
+   "dur": 1.608,
+   "file": "vo-proses/37-roni.wav"
+  },
+  {
+   "i": 38,
+   "sp": "udin",
+   "text": "Bukan saya.",
+   "start": 98.371,
+   "end": 99.149,
+   "dur": 0.779,
+   "file": "vo-proses/38-udin.wav"
+  },
+  {
+   "i": 39,
+   "sp": "roni",
+   "text": "Lho, terus siapa?",
+   "start": 99.335,
+   "end": 100.446,
+   "dur": 1.111,
+   "file": "vo-proses/39-roni.wav"
+  },
+  {
+   "i": 40,
+   "sp": "udin",
+   "text": "Pak RT.",
+   "start": 101.143,
+   "end": 101.925,
+   "dur": 0.782,
+   "file": "vo-proses/40-udin.wav"
+  },
+  {
+   "i": 41,
+   "sp": "roni",
+   "text": "Hah?!",
+   "start": 102.39,
+   "end": 102.582,
+   "dur": 0.192,
+   "file": "vo-proses/41-roni.wav"
+  },
+  {
+   "i": 42,
+   "sp": "udin",
+   "text": "Saya pinjam dari pos ronda. Katanya cuma sampai malam.",
+   "start": 102.768,
+   "end": 106.692,
+   "dur": 3.924,
+   "file": "vo-proses/42-udin.wav"
+  },
+  {
+   "i": 43,
+   "sp": "butati",
+   "text": "Jadi selama ini kamu bawa kursi RT keliling proyek?!",
+   "start": 107.203,
+   "end": 110.59,
+   "dur": 3.388,
+   "file": "vo-proses/43-butati.wav"
+  },
+  {
+   "i": 44,
+   "sp": "udin",
+   "text": "Iya, Bu. Biar kursinya juga merasakan dunia kerja.",
+   "start": 110.776,
+   "end": 114.699,
+   "dur": 3.923,
+   "file": "vo-proses/44-udin.wav"
+  },
+  {
+   "i": 45,
+   "sp": "roni",
+   "text": "Besok kalau Pak RT datang, bilang kursinya lagi lembur!",
+   "start": 115.257,
+   "end": 118.909,
+   "dur": 3.652,
+   "file": "vo-proses/45-roni.wav"
+  }
+ ],
+ "sfx": [
+  {
+   "nama": "deng_reveal",
+   "momen": "jeda sebelum baris 40 (Pak RT)",
+   "level": "di bawah dialog"
+  }
+ ],
+ "atempo_per_baris": [
+  1.06,
+  1.02,
+  1.02,
+  1.0,
+  1.02,
+  1.05,
+  1.0,
+  0.98,
+  1.0,
+  0.98,
+  1.05,
+  0.97,
+  1.05,
+  1.02,
+  1.0,
+  1.05,
+  1.0,
+  1.0,
+  0.97,
+  1.05,
+  1.0,
+  1.05,
+  1.02,
+  1.02,
+  0.96,
+  1.05,
+  0.98,
+  1.05,
+  1.02,
+  1.02,
+  1.02,
+  1.05,
+  1.0,
+  0.96,
+  1.02,
+  0.95,
+  1.05,
+  1.0,
+  1.05,
+  0.94,
+  1.05,
+  1.0,
+  1.05,
+  0.98,
+  0.96
+ ],
+ "jeda": 0.186,
+ "jeda_extra": {
+  "7": 0.325,
+  "14": 0.325,
+  "23": 0.279,
+  "24": 0.418,
+  "33": 0.325,
+  "36": 0.325,
+  "40": 0.511,
+  "41": 0.279,
+  "43": 0.325,
+  "45": 0.372
+ },
+ "skala_jeda": 0.929,
+ "suara": {
+  "roni": "Orus",
+  "udin": "Puck",
+  "butati": "Kore"
+ }
+}
