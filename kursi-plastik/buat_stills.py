@@ -201,8 +201,12 @@ if not os.path.exists(_NMAX_BLEND):
     _parts=sorted(_glob.glob(os.path.join(BASE,'aset','nmax.b64.*')))
     if _parts:
         _NMAX_BLEND=os.path.join(BASE,'aset','nmax.blend')
-        with open(_NMAX_BLEND,'wb') as _f:
-            for _p in _parts: _f.write(_b64.b64decode(open(_p,'rb').read()))
+        # Bagian dipotong sembarang (bukan kelipatan padding): gabung
+        # semua bagian dulu, baru decode sekali; padding dilengkapi.
+        _data=b''.join(open(_p,'rb').read() for _p in _parts)
+        _data=b''.join(_data.split())
+        _data+=b'='*(-len(_data)%4)
+        with open(_NMAX_BLEND,'wb') as _f: _f.write(_b64.b64decode(_data))
         print('NMAX decode dari',len(_parts),'bagian b64 ->',_NMAX_BLEND,flush=True)
 motor_root=sendi('motor_root',None,(30,-3.85,-3))
 _nmax_inner=sendi('nmax_qennan_root',motor_root,(0,0,0))
