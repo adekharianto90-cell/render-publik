@@ -30,8 +30,8 @@ concurrency:
 
 env:
   GH_TOKEN: ${{ github.token }}
-  TAG: kursi-plastik-render-v2paten
-  TOTAL: "2881"
+  TAG: kursi-plastik-render-v3perbaikan
+  TOTAL: "3359"
   CHUNK: "100"
   SAMPLES: "8"
 
