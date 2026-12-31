@@ -42,6 +42,17 @@ def shake(f, amp=0.012):
     return (amp * math.sin(f * 1.7), amp * math.sin(f * 2.3 + 1.3),
             amp * 0.6 * math.sin(f * 2.9 + 0.5))
 
+
+# cheat-to-camera paten dialog: wajah terbaca, tidak punggung ke kamera
+for _nm, _yaw in (('dimas2_root',297),('ayah2_root',328),('ibu3_root',305),
+                  ('ibu6_root',315),('ibu9_root',315)):
+    if _nm in bpy.data.objects:
+        bpy.data.objects[_nm].rotation_euler.z = math.radians(_yaw)
+if 'pembeli8_root' in bpy.data.objects:  # jangan menutupi ibu8
+    bpy.data.objects['pembeli8_root'].location.x -= 0.75
+if 'ibu9_root' in bpy.data.objects:      # masuk safe zone
+    bpy.data.objects['ibu9_root'].location.x -= 0.35
+
 # simpan transform awal semua karakter + benda bergerak khusus
 awal = {}
 for nama, objs, chars, duduk, kam, bg, sembunyi in shots:
