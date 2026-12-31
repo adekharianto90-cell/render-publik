@@ -808,7 +808,35 @@ for _ob in mobil+motor:
 # Wheel Detail sudah spoke+hub; Emissive Lights lampu; Contact Shadow
 # AO bawah ban; Suspension Travel di animasi (bodi naik-turun);
 # Motion Blur render:
-sc.render.use_motion_blur=True; sc.render.motion_blur_shutter=0.5
+# PATEN kesan ngebut (31 Des): shutter 0,75 (kisaran sinematik 0,5-1,0)
+# agar latar/roda kabur searah gerak saat kendaraan lewat.
+sc.render.use_motion_blur=True; sc.render.motion_blur_shutter=0.75
+# Light trails + speed lines + debu ban (parent kendaraan: hanya
+# terlihat saat lewat, ikut parkir bawah tanah saat tidak lewat).
+_trail_m=bahan((1.0,0.25,0.15),0.4,40,0.02,emisi=2.2)
+_trail_k=bahan((1.0,0.9,0.55),0.4,40,0.02,emisi=1.8)
+_debu_m=bahan((0.72,0.66,0.58),1.0,25,0.0,ao=False)
+for _sy in (-0.34,0.34):  # mobil +X: trail memanjang ke belakang (-X)
+    kotak(f'mobil_trail{_sy}',(-1.95,_sy,0.68),(1.35,0.07,0.05),_trail_m,parent=mobil_root)
+    bola(f'mobil_debu{_sy}',(0.55,0.22,0.16),_debu_m,mobil_root,(-1.35,_sy*1.5,0.16))
+for _i,_dz in enumerate((0.0,0.22,-0.18)):  # motor -X: trail ke +X
+    kotak(f'motor_trail{_i}',(1.45,0,0.66+_dz),(1.25,0.045,0.035),_trail_m if _i==0 else _trail_k,parent=motor_root)
+bola('motor_debu',(0.5,0.2,0.15),_debu_m,motor_root,(1.0,0.1,0.15))
+bola('motor_asap',(0.65,0.14,0.11),_debu_m,motor_root,(1.25,0.24,0.32))
+# Radial-blur pelek: cakram tipis tembus pandang di sisi luar roda
+# (putaran cepat terbaca mulus, spoke tidak patah-patah).
+_radial=bahan((0.75,0.78,0.82),0.35,40,0.0,ao=False)
+for _slot_m in [_radial]:
+    _b=next((n for n in _slot_m.node_tree.nodes if n.type=='BSDF_PRINCIPLED'),None)
+    if _b and 'Alpha' in _b.inputs: _b.inputs['Alpha'].default_value=0.28
+try: _radial.surface_render_method='BLENDED'
+except Exception: pass
+for _wx in (-0.85,0.85):
+    _d=lathe(f'mobil_radial{_wx}',[(-0.02,0.30,0.30),(0.02,0.30,0.30)],_radial,mobil_root,(_wx,-0.70,0.34))
+    _d.rotation_euler=(rad(90),0,0)
+for _wx in (-0.66,0.62):
+    _d=lathe(f'motor_radial{_wx}',[(-0.015,0.23,0.23),(0.015,0.23,0.23)],_radial,motor_root,(_wx,-0.09,0.26))
+    _d.rotation_euler=(rad(90),0,0)
 # Toon outline hitam ~3px (perintah 2): Freestyle silhouette saja
 sc.render.use_freestyle=True
 _vl=bpy.context.view_layer; _vl.use_freestyle=True
@@ -834,12 +862,12 @@ for idx,sh in enumerate(SHOTS,1):
         elif tgt_nm=='kamera': tgt=(0.0,-6.0)
         else: tgt=sh['pos'][tgt_nm][:2]
         mau=math.degrees(math.atan2(tgt[0]-x,-(tgt[1]-y)))
-        total=max(-65.0,min(65.0,mau)); yaw=max(-35.0,min(35.0,total))
-        toleh=max(-30.0,min(30.0,total-yaw))
+        total=max(-65.0,min(65.0,mau)); yaw=max(-28.0,min(28.0,total*0.45))
+        toleh=max(-37.0,min(37.0,total-yaw))
         if sh['pose'][nm] in ('duduk_kursi','mau_duduk'):
             # badan sejajar arah kursi (-8 deg) agar pantat/paha tepat
             # di atas dudukan; kepala tetap toleh ke lawan bicara
-            yaw=-8.0; toleh=max(-30.0,min(30.0,total-yaw))
+            yaw=-8.0; toleh=max(-37.0,min(37.0,total-yaw))
         zz=0.06
         k.root.location=(x,y,zz); k.root.rotation_euler=(0,0,rad(yaw))
         set_ekspresi(k,sh['eks'][nm])

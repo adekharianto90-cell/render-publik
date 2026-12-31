@@ -200,10 +200,16 @@ def yaw_hadap(sh,idx,nm):
     x,y,_=sh['pos'][nm]
     mau=math.degrees(math.atan2(tx-x,-(ty-y)))
     total=max(-65.0,min(65.0,mau))
-    badan=max(-35.0,min(35.0,total))
+    # PATEN dialog tidak saling menutupi (31 Des): formasi V terbuka
+    # ke kamera — dada cheat 20-35 deg ke kamera (badan hanya sebagian
+    # menghadap lawan), kepala/mata menoleh penuh ke lawan bicara.
+    # Posisi tokoh sudah staggered beda depth (Udin y-1,35 / Roni
+    # y-1,72 / Bu Tati y-1,15) dan kamera selalu di sisi yang sama
+    # (aturan 180 deg, kiri-kanan konsisten antar-shot).
+    badan=max(-28.0,min(28.0,total*0.45))
     if sh['pose'][nm] in ('duduk_kursi','mau_duduk'):
         badan=-8.0  # badan sejajar kursi, pantat di atas dudukan
-    toleh=max(-30.0,min(30.0,total-badan))
+    toleh=max(-37.0,min(37.0,total-badan))
     return badan,toleh
 def animasi_kedip(k,f_awal,periode):
     mata=list(getattr(k,'mata',{}).values())
@@ -248,6 +254,13 @@ for li,seg in enumerate(SEGS,1):
                 kunci_root(k,(x,y,zz),yaw,sf1)
             set_ekspresi(k,sh['eks'][nm],sf0)
         cam.lens=sh['lens']; camob.location=sh['cam']
+        # PATEN dialog: DOF tipis, fokus di target shot agar wajah
+        # pembicara jadi pusat perhatian (foreground OTS blur halus).
+        try:
+            cam.dof.use_dof=True
+            cam.dof.focus_distance=(Vector(sh['tgt'])-Vector(sh['cam'])).length
+            cam.dof.aperture_fstop=4.0
+        except Exception: pass
         camob.rotation_euler=(Vector(sh['tgt'])-Vector(sh['cam'])).to_track_quat('-Z','Y').to_euler()
         for f in (sf0,sf1):
             camob.keyframe_insert('location',frame=f)
@@ -315,7 +328,9 @@ for li,seg in enumerate(SEGS,1):
             kunci_pose(k,_reaksi,min(f0+5,f1))
             kunci_pose(k,target,min(f0+13,f1)); kunci_pose_ulang(k,f1)
         if bicara:
-            f_mulut0=max(f0,seg.get('f_vo_start',f0))
+            # PATEN suara alami: mulut membentuk huruf 2 frame
+            # mendahului bunyi (lip-sync manusiawi).
+            f_mulut0=max(f0,seg.get('f_vo_start',f0)-2)
             f_mulut1=max(f_mulut0+3,min(seg['f_vo_end'],f1))
             animasi_mulut(k,sh['eks'][nm],f_mulut0,f_mulut1,fase={'udin':0,'roni':2,'butati':1}[nm])
             if f_mulut1<f1: set_ekspresi(k,sh['eks'][nm],f1)
@@ -330,26 +345,46 @@ for _j,(_k,_pos) in enumerate(pendukung):
 # parkir di bawah tanah luar frame. Roda berputar sudut=jarak/r,
 # Suspension Travel bodi naik-turun kecil mengikuti jalan.
 def _lewat(t,periode,offset,kecepatan,arah,rentang=27.0):
-    ph=(t+offset)%periode
-    if ph>rentang/kecepatan: return None
-    return arah*(-rentang/2+kecepatan*ph)
+    # PATEN kesan ngebut: spacing akselerasi — ease-in di awal lalu
+    # kurva curam konstan (jarak per frame membesar), bukan melayang
+    # kecepatan rata. Roda tetap sudut=jarak/r dari posisi hasil.
+    ph=(t+offset)%periode; T=rentang/kecepatan
+    if ph>T: return None
+    u=ph/T; ease=u*u*(3-2*u)*0.35+u*0.65  # akselerasi awal, lalu ngebut
+    return arah*(-rentang/2+rentang*ease)
 for f in range(1,TOTAL_FRAME+1,2):
     t=(f-1)/FPS
-    mx=_lewat(t,17.0,2.0,5.2,1)
+    mx=_lewat(t,17.0,2.0,6.4,1)
     if mx is None:
         mobil_root.location=(30,-4.7,-3)
     else:
-        mobil_root.location=(mx,-4.7,0.03+0.012*math.sin(mx*4.0))
+        # manuver: geser lateral halus + yaw mendahului + body roll,
+        # shake bodi frekuensi cepat amplitudo kecil (gesekan jalan)
+        _lat=0.35*math.sin(mx*0.45)
+        mobil_root.location=(mx,-4.7+_lat,0.03+0.012*math.sin(mx*4.0)+0.004*math.sin(t*47))
+        mobil_root.rotation_euler=(0.012*math.sin(mx*0.45+0.6),0.008*math.sin(t*39),
+                                   0.05*math.cos(mx*0.45))
         for poros in roda_mobil:
             poros.rotation_euler=(0,-mx/0.34,0)
             poros.keyframe_insert('rotation_euler',frame=f)
     mobil_root.keyframe_insert('location',frame=f)
-    tx=_lewat(t,13.0,7.0,6.5,-1)
+    mobil_root.keyframe_insert('rotation_euler',frame=f)
+    tx=_lewat(t,13.0,7.0,8.0,-1)
     if tx is None:
         motor_root.location=(30,-3.85,-3)
     else:
-        motor_root.location=(tx,-3.85,0.03+0.010*math.sin(tx*5.0))
-        motor_root.rotation_euler=(0,0.01*math.sin(tx*5.0),0)
+        # manuver zig-zag ringan: yaw duluan, rebah searah pindah
+        # lajur + overshoot, shake bodi; pengemudi hidup: inersia
+        # condong + micro-vibration overlap 2-4 frame dari motor.
+        _lat=0.30*math.sin(tx*0.55)
+        motor_root.location=(tx,-3.85+_lat,0.03+0.010*math.sin(tx*5.0)+0.004*math.sin(t*53))
+        motor_root.rotation_euler=(0.10*math.cos(tx*0.55),0.01*math.sin(tx*5.0),
+                                   0.06*math.cos(tx*0.55+0.5))
+        _lean=0.10*math.cos((tx+0.35)*0.55)  # jeda overlap pengemudi
+        pengendara.root.rotation_euler=(_lean,0.03*math.sin(t*43),rad(-90))
+        pengendara.root.location=(0.30,0,0.10+0.006*math.sin(t*49))
+        pengendara.root.keyframe_insert('rotation_euler',frame=f)
+        pengendara.root.keyframe_insert('location',frame=f)
         for poros in roda_motor:
             poros.rotation_euler=(0,-tx/0.26,0)
             poros.keyframe_insert('rotation_euler',frame=f)
@@ -391,7 +426,7 @@ def set_linear(ob,paths):
     for fc in fcurves:
         if fc.data_path in paths:
             for kp in fc.keyframe_points: kp.interpolation='LINEAR'
-set_linear(mobil_root,{'location'})
+set_linear(mobil_root,{'location','rotation_euler'})
 set_linear(motor_root,{'location','rotation_euler'})
 for poros in roda_mobil+roda_motor: set_linear(poros,{'rotation_euler'})
 for k,_ in pendukung:
