@@ -1,5 +1,5 @@
 {
- "total": 141.246,
+ "total": 139.947,
  "lines": [
   {
    "i": 1,
@@ -240,16 +240,16 @@
    "sp": "udin",
    "text": "Kursi ini sudah menemani saya ke tiga proyek.",
    "start": 77.489,
-   "end": 82.044,
-   "dur": 4.555,
+   "end": 80.745,
+   "dur": 3.256,
    "file": "vo-proses/27-udin.wav"
   },
   {
    "i": 28,
    "sp": "roni",
    "text": "Wah, setia sekali!",
-   "start": 82.449,
-   "end": 83.739,
+   "start": 81.15,
+   "end": 82.44,
    "dur": 1.29,
    "file": "vo-proses/28-roni.wav"
   },
@@ -257,8 +257,8 @@
    "i": 29,
    "sp": "udin",
    "text": "Kalau istirahat, saya duduk. Kalau panas, saya pindahkan ke tempat teduh. Kalau hujan, saya angkat.",
-   "start": 84.144,
-   "end": 90.871,
+   "start": 82.845,
+   "end": 89.571,
    "dur": 6.726,
    "file": "vo-proses/29-udin.wav"
   },
@@ -266,8 +266,8 @@
    "i": 30,
    "sp": "butati",
    "text": "Terus kalau kerja?",
-   "start": 91.276,
-   "end": 92.565,
+   "start": 89.976,
+   "end": 91.265,
    "dur": 1.289,
    "file": "vo-proses/30-butati.wav"
   },
@@ -275,8 +275,8 @@
    "i": 31,
    "sp": "udin",
    "text": "Ya saya tinggalkan, Bu. Masa kursinya ikut kerja?",
-   "start": 92.97,
-   "end": 96.86,
+   "start": 91.67,
+   "end": 95.56,
    "dur": 3.89,
    "file": "vo-proses/31-udin.wav"
   },
@@ -284,8 +284,8 @@
    "i": 32,
    "sp": "roni",
    "text": "Lah! Kamu yang kerja, kursi yang dijaga!",
-   "start": 97.265,
-   "end": 100.107,
+   "start": 95.965,
+   "end": 98.808,
    "dur": 2.843,
    "file": "vo-proses/32-roni.wav"
   },
@@ -293,8 +293,8 @@
    "i": 33,
    "sp": "roni",
    "text": "Din, boleh pinjam kursimu sebentar?",
-   "start": 100.984,
-   "end": 102.904,
+   "start": 99.685,
+   "end": 101.604,
    "dur": 1.919,
    "file": "vo-proses/33-roni.wav"
   },
@@ -302,8 +302,8 @@
    "i": 34,
    "sp": "udin",
    "text": "Boleh. Tapi hati-hati.",
-   "start": 103.309,
-   "end": 106.116,
+   "start": 102.009,
+   "end": 104.817,
    "dur": 2.808,
    "file": "vo-proses/34-udin.wav"
   },
@@ -311,8 +311,8 @@
    "i": 35,
    "sp": "roni",
    "text": "Kenapa? Kursinya punya perasaan?",
-   "start": 106.521,
-   "end": 108.566,
+   "start": 105.222,
+   "end": 107.266,
    "dur": 2.044,
    "file": "vo-proses/35-roni.wav"
   },
@@ -320,8 +320,8 @@
    "i": 36,
    "sp": "udin",
    "text": "Bukan. Kursi itu ada pemiliknya.",
-   "start": 109.443,
-   "end": 112.232,
+   "start": 108.143,
+   "end": 110.932,
    "dur": 2.789,
    "file": "vo-proses/36-udin.wav"
   },
@@ -329,8 +329,8 @@
    "i": 37,
    "sp": "roni",
    "text": "Ya kamu pemiliknya!",
-   "start": 112.637,
-   "end": 114.817,
+   "start": 111.337,
+   "end": 113.517,
    "dur": 2.18,
    "file": "vo-proses/37-roni.wav"
   },
@@ -338,8 +338,8 @@
    "i": 38,
    "sp": "udin",
    "text": "Bukan saya.",
-   "start": 115.222,
-   "end": 116.212,
+   "start": 113.922,
+   "end": 114.913,
    "dur": 0.991,
    "file": "vo-proses/38-udin.wav"
   },
@@ -347,8 +347,8 @@
    "i": 39,
    "sp": "roni",
    "text": "Lho, terus siapa?",
-   "start": 116.617,
-   "end": 117.736,
+   "start": 115.318,
+   "end": 116.437,
    "dur": 1.119,
    "file": "vo-proses/39-roni.wav"
   },
@@ -356,8 +356,8 @@
    "i": 40,
    "sp": "udin",
    "text": "Pak RT.",
-   "start": 118.884,
-   "end": 119.518,
+   "start": 117.585,
+   "end": 118.218,
    "dur": 0.634,
    "file": "vo-proses/40-udin.wav"
   },
@@ -365,8 +365,8 @@
    "i": 41,
    "sp": "roni",
    "text": "Hah?!",
-   "start": 120.328,
-   "end": 121.137,
+   "start": 119.028,
+   "end": 119.838,
    "dur": 0.81,
    "file": "vo-proses/41-roni.wav"
   },
@@ -374,8 +374,8 @@
    "i": 42,
    "sp": "udin",
    "text": "Saya pinjam dari pos ronda. Katanya cuma sampai malam.",
-   "start": 121.542,
-   "end": 125.758,
+   "start": 120.243,
+   "end": 124.459,
    "dur": 4.216,
    "file": "vo-proses/42-udin.wav"
   },
@@ -383,8 +383,8 @@
    "i": 43,
    "sp": "butati",
    "text": "Jadi selama ini kamu bawa kursi RT keliling proyek?!",
-   "start": 126.635,
-   "end": 130.678,
+   "start": 125.336,
+   "end": 129.378,
    "dur": 4.043,
    "file": "vo-proses/43-butati.wav"
   },
@@ -392,8 +392,8 @@
    "i": 44,
    "sp": "udin",
    "text": "Iya, Bu. Biar kursinya juga merasakan dunia kerja.",
-   "start": 131.083,
-   "end": 135.058,
+   "start": 129.783,
+   "end": 133.759,
    "dur": 3.976,
    "file": "vo-proses/44-udin.wav"
   },
@@ -401,8 +401,8 @@
    "i": 45,
    "sp": "roni",
    "text": "Besok kalau Pak RT datang, bilang kursinya lagi lembur!",
-   "start": 136.003,
-   "end": 139.846,
+   "start": 134.704,
+   "end": 138.547,
    "dur": 3.842,
    "file": "vo-proses/45-roni.wav"
   }
