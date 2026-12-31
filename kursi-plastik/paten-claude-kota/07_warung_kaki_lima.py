@@ -215,7 +215,7 @@ for z in (1.79, 2.01):
     batang((-.79, -.367, z), (.79, -.367, z), .009, krem)                 # lis ukiran
 teks("WARUNG MAKAN", (0, -.368, 1.9), .15, krem)
 lembar(60, 24, lambda u, v: (-.89 + 1.25 * u,
-       -.345 - .012 * math.sin(u * 19) * (1 - v) - .006 * math.sin(v * 9 + u * 7),
+       -.345 - .004 * math.sin(u * 19) * (1 - v) - .002 * math.sin(v * 9 + u * 7),
        .39 + .53 * v - .025 * math.sin(u * PI) * (1 - v)), kain, .004)
 for isi, z, s in [("NASI GORENG", .81, .13), ("MIE GORENG  •  SOTO", .65, .085),
                   ("ES TEH MANIS", .52, .085)]:

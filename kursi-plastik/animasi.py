@@ -146,6 +146,13 @@ def kunci_pose(k,p,frame,bob=0.0):
     terapkan_pose(k,p,frame)
     if bob:
         k.pinggul.location.z+=bob; k.pinggul.keyframe_insert('location',frame=frame)
+_tapak_asli=tapak
+def kunci_pose_cepat(k,p,frame,bob=0.0):
+    globals()['tapak']=lambda kk: None
+    try: terapkan_pose(k,p,frame)
+    finally: globals()['tapak']=_tapak_asli
+    k.pinggul.location.z=k.hip_z+bob
+    k.pinggul.keyframe_insert('location',frame=frame)
 def kunci_root(k,loc,yaw_deg,frame,pitch_deg=0):
     k.root.location=loc; k.root.rotation_euler=(rad(pitch_deg),0,rad(yaw_deg))
     k.root.keyframe_insert('location',frame=frame)
@@ -156,7 +163,7 @@ POLA_MULUT={'tertawa':['tertawa','buka','tertawa','senyum'],
  'marah':['marah','buka','marah','bulat']}
 def animasi_mulut(k,basis,f0,f1,fase=0):
     pola=POLA_MULUT.get(basis,POLA_MULUT['senyum'])
-    frames=list(range(f0+3,f1,3))+[f1]; sebelum=basis
+    frames=list(range(f0+4,f1,4))+[f1]; sebelum=basis
     for n,f in enumerate(frames):
         bentuk=pola[(fase+n)%len(pola)]
         k.bobot_mulut={bentuk:1.0}; atur_mulut(k,k.bobot_mulut)
@@ -225,7 +232,7 @@ def animasi_kedip(k,f_awal,periode):
     for m in mata: m.scale=(1.0,1.0,1.0)
 
 AUDIT_FRAME=[]
-SIKLUS=['lambai','tunjuk','jalan','tepuk','mikir','pinggang','angkat2','silang']
+SIKLUS=['lambai','tunjuk','hitung','tepuk','mikir','pinggang','angkat2','silang']
 shot_aktif=None
 for li,seg in enumerate(SEGS,1):
     idx=SHOT_OF_LINE.get(li,len(SHOTS)); sh=SHOTS[idx-1]
@@ -296,12 +303,18 @@ for li,seg in enumerate(SEGS,1):
         kursi_root.keyframe_insert('rotation_euler',frame=sf1)
         for j,(k,(x,y,yaw)) in enumerate(pendukung):
             if k.cfg['nama']=='pejalan':
-                kunci_root(k,(-4.6,y,0.06),90,sf0); kunci_root(k,(4.6,y,0.06),90,sf1)
-                f=sf0; langkah=0
-                while f<sf1:
-                    kunci_pose(k,pose_jalan(k,0.9+langkah*math.pi),f,bob=0.02*(langkah%2))
-                    langkah+=1; f+=7
-                kunci_pose(k,pose_jalan(k,0.9+langkah*math.pi),sf1)
+                # MELANGKAH sungguhan: 1,25 m/dtk, fase kaki dari jarak
+                # (langkah 0,34 m), root+pose dikunci tiap 3 frame.
+                _dur=(sf1-sf0+1)/FPS; _jarak=min(6.6,1.25*_dur); _x0=-_jarak/2
+                f=sf0
+                while f<=sf1:
+                    _u=(f-sf0)/max(1,(sf1-sf0)); _x=_x0+_jarak*_u
+                    kunci_root(k,(_x,y,0.06),90,f)
+                    _fase=(_x-_x0)/0.34*math.pi
+                    kunci_pose_cepat(k,pose_jalan(k,_fase),f,
+                               bob=-0.052+0.018*abs(math.sin(_fase)))
+                    f+=4
+                kunci_root(k,(_x0+_jarak,y,0.06),90,sf1)
             else:
                 kunci_root(k,(x,y,0.06),yaw,sf0); kunci_root(k,(x,y,0.06),yaw,sf1)
                 set_ekspresi(k,k.cfg['ekspresi'],sf0)
@@ -335,54 +348,183 @@ for li,seg in enumerate(SEGS,1):
             animasi_mulut(k,sh['eks'][nm],f_mulut0,f_mulut1,fase={'udin':0,'roni':2,'butati':1}[nm])
             if f_mulut1<f1: set_ekspresi(k,sh['eks'][nm],f1)
 
+
+# ===== MELANGKAH + KURSI DITENTENG (perbaikan 31 Des) =====
+# Tokoh yang posisinya berubah antar-shot BERJALAN ke posisi baru di
+# awal shot (fase kaki dari jarak tempuh, langkah 0,34 m, bob badan,
+# yaw menghadap arah jalan lalu berputar ke lawan bicara) — bukan
+# meluncur/bergeser dengan kaki diam. Kursi 'dibawa' mengikuti root
+# Udin tiap 3 frame (ditenteng di depan, genggaman rel atas tetap),
+# diletakkan dengan tangan di shot3, diangkat lagi di shot13 —
+# kursi tidak pernah bergeser sendiri.
+def _shot_frames(idx):
+    a,b=SHOTS[idx-1]['baris']
+    return SEGS[a-1]['f0'],SEGS[min(b,len(SEGS))-1]['f1']
+def _pose_target(idx,nm):
+    sh=SHOTS[idx-1]; target=pose_custom(chars[nm],sh['pose'][nm])
+    _yb,toleh=yaw_hadap(sh,idx,nm)
+    ax,ay,az=target['kepala']
+    target['kepala']=(ax,ay,max(-55.0,min(55.0,toleh+az*0.3)))
+    return target
+def _jalan_ke(idx,nm,dari,ke):
+    sh=SHOTS[idx-1]; k=chars[nm]; sf0,sf1=_shot_frames(idx)
+    dx,dy=ke[0]-dari[0],ke[1]-dari[1]; jarak=math.hypot(dx,dy)
+    if jarak<0.22: return None
+    # lintasan yang menembus kursi aktor: memutar lewat depannya
+    _titik=[dari,ke]
+    _cx,_cy=0.1,-1.25
+    _t=max(0.0,min(1.0,((_cx-dari[0])*dx+(_cy-dari[1])*dy)/max(1e-6,jarak*jarak)))
+    _dekat=math.hypot(dari[0]+dx*_t-_cx,dari[1]+dy*_t-_cy)
+    if _dekat<0.62 and not (sh['kursi']=='dibawa'):
+        _titik=[dari,((dari[0]+ke[0])/2,-2.18),ke]
+        jarak=sum(math.hypot(_titik[i+1][0]-_titik[i][0],
+                             _titik[i+1][1]-_titik[i][1]) for i in range(2))
+    dur=int(max(16,min(44,round(jarak/1.05*FPS))))
+    dur=min(dur,max(12,(sf1-sf0)*2//3)); f_akhir=sf0+dur
+    yaw_jalan=math.degrees(math.atan2(dx,-dy))
+    yaw_dialog,_t=yaw_hadap(sh,idx,nm)
+    if sh['pose'][nm] in ('duduk_kursi','mau_duduk'): yaw_dialog=-8.0
+    # selisih yaw terpendek
+    while yaw_dialog-yaw_jalan>180: yaw_dialog-=360
+    while yaw_dialog-yaw_jalan<-180: yaw_dialog+=360
+    target=_pose_target(idx,nm)
+    f=sf0
+    while f<=f_akhir:
+        u=(f-sf0)/max(1,dur); ue=u*u*(3-2*u)*0.35+u*0.65
+        # posisi sepanjang polyline (mungkin memutar depan kursi)
+        _sisa=jarak*ue; x,y=ke; _seg_yaw=yaw_jalan
+        for _i in range(len(_titik)-1):
+            _ax,_ay=_titik[_i]; _bx,_by=_titik[_i+1]
+            _seg=math.hypot(_bx-_ax,_by-_ay)
+            if _sisa<=_seg or _i==len(_titik)-2:
+                _v=_sisa/max(1e-6,_seg)
+                x,y=_ax+(_bx-_ax)*_v,_ay+(_by-_ay)*_v
+                _seg_yaw=math.degrees(math.atan2(_bx-_ax,-(_by-_ay)))
+                break
+            _sisa-=_seg
+        putar=max(0.0,min(1.0,(u-0.65)/0.35))
+        yaw=_seg_yaw+(yaw_dialog-_seg_yaw)*(putar*putar*(3-2*putar))
+        kunci_root(k,(x,y,0.06),yaw,f)
+        fase=jarak*ue/0.34*math.pi
+        jalan=pose_jalan(k,fase)
+        p=dict(target); p['kaki']=jalan['kaki']
+        if sh['pose'][nm]=='bawa_kursi':
+            p['lengan']=pose_custom(k,'bawa_kursi')['lengan']
+        elif sh['pose'][nm] in ('duduk_kursi','mau_duduk','jatuh','lap'):
+            p['lengan']=jalan['lengan']; p['duduk_z']=None
+            p['pinggang']=jalan['pinggang']
+        kunci_pose_cepat(k,p,f,bob=-0.052*(1-u)+0.018*abs(math.sin(fase))*(1-u*0.5))
+        f+=3
+    kunci_root(k,(ke[0],ke[1],0.06),yaw_dialog,f_akhir)
+    kunci_pose(k,target,f_akhir)
+    return (sf0,f_akhir,dari,ke,yaw_jalan,yaw_dialog)
+JALAN={}
+for idx,sh in enumerate(SHOTS,1):
+    for nm in chars:
+        ke=sh['pos'][nm][:2]
+        if idx==1:
+            dari=(-3.9,-1.35) if nm=='udin' else ke
+        else:
+            dari=SHOTS[idx-2]['pos'][nm][:2]
+        if sh['pose'][nm]=='jatuh': continue  # roboh, bukan berjalan
+        hasil=_jalan_ke(idx,nm,dari,ke)
+        if hasil: JALAN[(idx,nm)]=hasil
+print('MELANGKAH:',sorted(JALAN.keys()))
+def _pos_udin(idx,f):
+    sh=SHOTS[idx-1]; pos=sh['pos']['udin'][:2]
+    yaw,_t=yaw_hadap(sh,idx,'udin')
+    ev=JALAN.get((idx,'udin'))
+    if ev and f<=ev[1]:
+        sf0,f_akhir,dari,ke,yaw_jalan,yaw_dialog=ev
+        u=(f-sf0)/max(1,f_akhir-sf0); ue=u*u*(3-2*u)*0.35+u*0.65
+        pos=(dari[0]+(ke[0]-dari[0])*ue,dari[1]+(ke[1]-dari[1])*ue)
+        putar=max(0.0,min(1.0,(u-0.65)/0.35))
+        yaw=_seg_yaw+(yaw_dialog-_seg_yaw)*(putar*putar*(3-2*putar))
+    return pos,yaw
+def _kursi_dibawa(idx,f):
+    (ux,uy),yaw=_pos_udin(idx,f)
+    # offset lokal (0,-1,191) diputar yaw badan; rel atas di genggaman
+    ox=1.191*math.sin(rad(yaw)); oy=-1.191*math.cos(rad(yaw))
+    bob=0.012*math.sin(f/3.0) if (idx,'udin') in JALAN and f<=JALAN[(idx,'udin')][1] else 0.0
+    return (ux+ox,uy+oy,0.115+bob),(-25,0,yaw)
+for idx in (1,2):  # kursi ditenteng mengikuti Udin sepanjang shot
+    sf0,sf1=_shot_frames(idx); f=sf0
+    while f<=sf1:
+        kloc,krot=_kursi_dibawa(idx,f)
+        kursi_root.location=kloc
+        kursi_root.rotation_euler=tuple(rad(a) for a in krot)
+        kursi_root.keyframe_insert('location',frame=f)
+        kursi_root.keyframe_insert('rotation_euler',frame=f)
+        f+=3
+    kloc,krot=_kursi_dibawa(idx,sf1)
+    kursi_root.location=kloc; kursi_root.rotation_euler=tuple(rad(a) for a in krot)
+    kursi_root.keyframe_insert('location',frame=sf1)
+    kursi_root.keyframe_insert('rotation_euler',frame=sf1)
+# shot3: Udin MELETAKKAN kursi dengan dua tangan, lalu pegang pinggang
+_sf0,_sf1=_shot_frames(3)
+_awal_loc,_awal_rot=_kursi_dibawa(3,_sf0)
+for _df in range(0,25,3):
+    _u=_df/24; _ue=_u*_u*(3-2*_u)
+    kursi_root.location=tuple(_awal_loc[i]+(KURSI_TANAH[i]-_awal_loc[i])*_ue
+                              for i in range(3))
+    kursi_root.rotation_euler=tuple(rad(_awal_rot[i]+((-8 if i==2 else 0)-_awal_rot[i])*_ue)
+                                    for i in range(3))
+    kursi_root.keyframe_insert('location',frame=_sf0+_df)
+    kursi_root.keyframe_insert('rotation_euler',frame=_sf0+_df)
+    if _df<24:
+        kunci_pose(chars['udin'],pose_custom(chars['udin'],'bawa_kursi'),_sf0+_df)
+kunci_pose(chars['udin'],_pose_target(3,'udin'),_sf0+27)
+# shot13: Udin MENGANGKAT kursi roboh jadi tegak, lalu melapnya
+_sf0,_sf1=_shot_frames(13)
+_ploc,_prot=kursi_transform(SHOTS[11])  # miring/roboh shot12
+for _df in range(0,37,3):
+    _u=_df/36; _ue=_u*_u*(3-2*_u)
+    kursi_root.location=tuple(_ploc[i]+(KURSI_TANAH[i]-_ploc[i])*_ue
+                              +(0.10*math.sin(math.pi*_ue) if i==2 else 0)
+                              for i in range(3))
+    kursi_root.rotation_euler=tuple(rad(_prot[i]+((-8 if i==2 else 0)-_prot[i])*_ue)
+                                    for i in range(3))
+    kursi_root.keyframe_insert('location',frame=_sf0+_df)
+    kursi_root.keyframe_insert('rotation_euler',frame=_sf0+_df)
+    if _df<36:
+        kunci_pose(chars['udin'],pose_custom(chars['udin'],'bawa_kursi'),_sf0+_df)
+kunci_pose(chars['udin'],_pose_target(13,'udin'),_sf0+39)
+
 for _nm,_off,_per in (('udin',41,83),('roni',67,89),('butati',97,97)):
     animasi_kedip(chars[_nm],_off,_per)
 for _j,(_k,_pos) in enumerate(pendukung):
     animasi_kedip(_k,61+_j*37,89+_j*11)
 
-# kendaraan SESEKALI lewat (bos 30 Des): mobil +X tiap ~17 dtk,
-# motor -X jalur berlawanan tiap ~13 dtk bergantian, selebihnya
-# parkir di bawah tanah luar frame. Roda berputar sudut=jarak/r,
-# Suspension Travel bodi naik-turun kecil mengikuti jalan.
+# kendaraan SESEKALI lewat SANTAI sesuai cerita warung (bukan
+# balapan): lurus di lajurnya, kecepatan tetap wajar (mobil
+# 3,2 m/dtk, motor 4,0 m/dtk), tanpa zig-zag/yaw duluan/body
+# roll/shake/trail. Roda berputar sudut=jarak/r, suspensi halus.
+# Pengemudi hidup: inersia + micro-vibration tipis saja.
 def _lewat(t,periode,offset,kecepatan,arah,rentang=27.0):
-    # PATEN kesan ngebut: spacing akselerasi — ease-in di awal lalu
-    # kurva curam konstan (jarak per frame membesar), bukan melayang
-    # kecepatan rata. Roda tetap sudut=jarak/r dari posisi hasil.
     ph=(t+offset)%periode; T=rentang/kecepatan
     if ph>T: return None
-    u=ph/T; ease=u*u*(3-2*u)*0.35+u*0.65  # akselerasi awal, lalu ngebut
-    return arah*(-rentang/2+rentang*ease)
+    return arah*(-rentang/2+kecepatan*ph)  # linear, kecepatan tetap
 for f in range(1,TOTAL_FRAME+1,2):
     t=(f-1)/FPS
-    mx=_lewat(t,17.0,2.0,6.4,1)
+    mx=_lewat(t,26.0,3.0,3.2,1)
     if mx is None:
-        mobil_root.location=(30,-4.7,-3)
+        mobil_root.location=(30,-4.7,-3); mobil_root.rotation_euler=(0,0,0)
     else:
-        # manuver: geser lateral halus + yaw mendahului + body roll,
-        # shake bodi frekuensi cepat amplitudo kecil (gesekan jalan)
-        _lat=0.35*math.sin(mx*0.45)
-        mobil_root.location=(mx,-4.7+_lat,0.03+0.012*math.sin(mx*4.0)+0.004*math.sin(t*47))
-        mobil_root.rotation_euler=(0.012*math.sin(mx*0.45+0.6),0.008*math.sin(t*39),
-                                   0.05*math.cos(mx*0.45))
+        mobil_root.location=(mx,-4.7,0.03+0.006*math.sin(mx*3.0))
+        mobil_root.rotation_euler=(0,0.004*math.sin(mx*3.0),0)
         for poros in roda_mobil:
             poros.rotation_euler=(0,-mx/0.34,0)
             poros.keyframe_insert('rotation_euler',frame=f)
     mobil_root.keyframe_insert('location',frame=f)
     mobil_root.keyframe_insert('rotation_euler',frame=f)
-    tx=_lewat(t,13.0,7.0,8.0,-1)
+    tx=_lewat(t,21.0,11.0,4.0,-1)
     if tx is None:
-        motor_root.location=(30,-3.85,-3)
+        motor_root.location=(30,-3.85,-3); motor_root.rotation_euler=(0,0,0)
     else:
-        # manuver zig-zag ringan: yaw duluan, rebah searah pindah
-        # lajur + overshoot, shake bodi; pengemudi hidup: inersia
-        # condong + micro-vibration overlap 2-4 frame dari motor.
-        _lat=0.30*math.sin(tx*0.55)
-        motor_root.location=(tx,-3.85+_lat,0.03+0.010*math.sin(tx*5.0)+0.004*math.sin(t*53))
-        motor_root.rotation_euler=(0.10*math.cos(tx*0.55),0.01*math.sin(tx*5.0),
-                                   0.06*math.cos(tx*0.55+0.5))
-        _lean=0.10*math.cos((tx+0.35)*0.55)  # jeda overlap pengemudi
-        pengendara.root.rotation_euler=(_lean,0.03*math.sin(t*43),rad(-90))
-        pengendara.root.location=(0.30,0,0.10+0.006*math.sin(t*49))
+        motor_root.location=(tx,-3.85,0.03+0.005*math.sin(tx*4.0))
+        motor_root.rotation_euler=(0,0.004*math.sin(tx*4.0),0)
+        pengendara.root.rotation_euler=(0.02*math.sin(t*9),0,rad(-90))
+        pengendara.root.location=(0.30,0,0.10+0.004*math.sin(t*11))
         pengendara.root.keyframe_insert('rotation_euler',frame=f)
         pengendara.root.keyframe_insert('location',frame=f)
         for poros in roda_motor:
@@ -406,12 +548,18 @@ for f in range(1,TOTAL_FRAME+1,4):
     lap_kain.keyframe_insert('location',frame=f)
     lap_kain.keyframe_insert('rotation_euler',frame=f)
     lap_kain.keyframe_insert('scale',frame=f)
-# uap naik berulang
+# uap/asap KONSTAN: helai tipis memanjang naik menerus dari panci
+# (9 helai) dan wajan (5), memudar lewat skala di awal/akhir siklus
+# — bukan gumpalan putih yang muncul-hilang.
 for i,ob in enumerate(uap):
-    for f in range(1,TOTAL_FRAME+1,12):
-        ph=((f/FPS)*0.35+i*0.2)%1.0
-        ob.location=(0.44+0.10*math.sin(ph*9+i),0.55,2.08+ph*1.05)
-        s=0.7+ph*0.9; ob.scale=(s,s,s)
+    _wajan=i>=9; _j=i-9 if _wajan else i; _n=5 if _wajan else 9
+    _bx,_by,_bz=(0.96,0.46,1.54) if _wajan else (0.44,0.55,2.06)
+    _tinggi=0.55 if _wajan else 0.95
+    for f in range(1,TOTAL_FRAME+1,6):
+        ph=((f/FPS)*0.28+_j/_n)%1.0
+        ob.location=(_bx+0.05*math.sin(ph*7+i)+0.06*ph,_by,_bz+ph*_tinggi)
+        _fade=math.sin(math.pi*min(1.0,max(0.02,ph)))**0.7
+        ob.scale=(0.6+ph*1.5,0.6+ph*1.5,max(0.05,_fade))
         ob.keyframe_insert('location',frame=f); ob.keyframe_insert('scale',frame=f)
 
 def set_linear(ob,paths):
@@ -431,6 +579,7 @@ set_linear(motor_root,{'location','rotation_euler'})
 for poros in roda_mobil+roda_motor: set_linear(poros,{'rotation_euler'})
 for k,_ in pendukung:
     if k.cfg['nama']=='pejalan': set_linear(k.root,{'location'})
+for _ob in uap: set_linear(_ob,{'location','scale'})
 
 bpy.context.view_layer.update()
 print('KEYFRAME SELESAI',flush=True)
@@ -449,6 +598,12 @@ elif MODE=='audit':
         total+=len(temuan)
         print(f'AUDIT f{f} [{label}]:',temuan if temuan else 'BERSIH')
     print(f'AUDIT SELESAI: {len(AUDIT_FRAME)} keyframe, total temuan {total}')
+elif MODE=='frames':
+    outdir=argv[1]; samples=int(argv[2]); sc.cycles.samples=samples
+    os.makedirs(outdir,exist_ok=True)
+    for f in [int(x) for x in argv[3].split(',')]:
+        sc.frame_set(f); sc.render.filepath=os.path.join(outdir,f'qa{f:05d}.png')
+        bpy.ops.render.render(write_still=True); print('QA FRAME',f,flush=True)
 elif MODE=='anim':
     if len(argv)<5: print('Pakai: anim START END OUTDIR SAMPLES'); sys.exit(2)
     start,end,outdir,samples=int(argv[1]),int(argv[2]),argv[3],int(argv[4])

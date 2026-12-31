@@ -61,7 +61,13 @@ putih_telur=bahan((0.99,0.97,0.90),0.45,45,0.08)
 merah   =bahan((0.85,0.22,0.18),0.6,50,0.1)
 hijab_m =bahan((0.95,0.55,0.16),0.95,95,0.3)    # oranye Ibu pasar Tokoh 3D, serat kain KUSAM
 rok_m   =bahan((0.54,0.35,0.20),0.95,85,0.3)    # rok panjang coklat kusam
-uap_m   =bahan((0.82,0.88,0.95),0.95,30,0.05,ao=False)
+uap_m   =bahan((0.90,0.94,0.98),0.95,30,0.0,ao=False)
+# asap/uap KONSTAN tipis: alpha rendah + bentuk memanjang vertikal,
+# bukan bola putih opak (gumpalan) — paten uap panci asap konstan.
+_bsdf_uap=next(n for n in uap_m.node_tree.nodes if n.type=='BSDF_PRINCIPLED')
+if 'Alpha' in _bsdf_uap.inputs: _bsdf_uap.inputs['Alpha'].default_value=0.16
+try: uap_m.surface_render_method='BLENDED'
+except Exception: pass
 
 sys.path.insert(0,BASE)
 import dunia_kota as DK
@@ -122,9 +128,36 @@ bola('bohlam_warung',(0.055,0.055,0.07),bahan((1,0.82,0.45),0.3,40,0.03,emisi=3.
      None,(0.23,0.27,2.42))
 # uap panci/wajan (bergerak naik di animasi.py)
 uap=[]
-for i in range(5):
-    uap.append(bola(f'uap{i}',(0.05+i*0.012,)*3,uap_m,None,
-                    (0.44+0.05*((i%3)-1),0.55,2.12+i*0.22)))
+for i in range(9):  # kolom asap menerus dari panci, helai memanjang
+    uap.append(bola(f'uap{i}',(0.030,0.030,0.15),uap_m,None,
+                    (0.44,0.55,2.10+i*0.11)))
+for i in range(5):  # helai lebih tipis dari wajan
+    uap.append(bola(f'uap_wajan{i}',(0.022,0.022,0.11),uap_m,None,
+                    (0.96,0.46,1.56+i*0.09)))
+
+# ===== TEKS SPANDUK/PANEL MENYATU KE KAIN & PANEL (paten teks panel) =====
+# Teks FONT asli melayang 3 cm di depan kain dengan extrude tebal.
+# Perbaikan: extrude ditipiskan jadi cetakan sablon dan teks ditempel
+# rapat ke muka kain/panel (celah < 3 mm lokal), ukuran tetap
+# seukuran panelnya. Tanpa convert mesh (build tetap cepat).
+def _satukan_teks_ke_permukaan():
+    n=0
+    for o in list(bpy.data.objects):
+        if o.type!='FONT': continue
+        isi=o.data.body; o.data.extrude=0.0012; o.data.bevel_depth=0.0
+        if isi in ("NASI GORENG","MIE GORENG  \u2022  SOTO","ES TEH MANIS"):
+            o.location.y=-0.352  # muka kain spanduk menu y~-.345
+        elif isi=="WARUNG MAKAN":
+            o.location.y=-0.364  # muka papan nama y=-.3625
+        elif isi in ("JAGA","KOTA","KITA","BERSIH \u2022 AMAN"):
+            o.location.y=-0.016  # muka kain spanduk tiang y~0
+        elif isi in ("PJU - 08\nAWAS LISTRIK",):
+            o.location.y=-0.320  # muka plat panel
+        else:
+            o.location.y+=0.010  # panel datar ruko: rapat ke muka
+        n+=1
+    print(f'TEKS MENYATU: {n} teks ditempel rapat ke kain/panel')
+_satukan_teks_ke_permukaan()
 
 # meja warung kanan (piring/gelas, bukan aktor)
 kotak('meja_telur',(3.7,-0.9,0.62),(0.95,0.7,0.06),kayu_ukir)
@@ -135,8 +168,8 @@ kotak('piring_telur',(3.55,-0.9,0.67),(0.34,0.26,0.025),putih)
 bola('gelas_meja',(0.06,0.06,0.09),bahan((0.55,0.80,0.98),0.15,35,0.04),None,(3.9,-0.8,0.74))
 # keranjang belanja Udin + kantong plastik
 lathe('keranjang',[(0,0.20,0.20),(0.30,0.26,0.26)],bahan((0.85,0.30,0.25),0.7,60,0.2),
-      None,(-2.75,-2.35,0.05))
-bola('kantong',(0.15,0.12,0.17),bahan((0.92,0.94,0.96),0.6,70,0.2),None,(-2.75,-2.35,0.34))
+      None,(-2.30,-0.85,0.05))
+bola('kantong',(0.15,0.12,0.17),bahan((0.92,0.94,0.96),0.6,70,0.2),None,(-2.30,-0.85,0.34))
 
 # ===== MOBIL lewat searah jalan +X, roda berputar (spoke terbaca) =====
 mobil=[]; roda_mobil=[]
@@ -355,7 +388,7 @@ DUDUK_PINGGUL_Z=KURSI_SEAT_TOP+0.115  # +oleng goyang, pantat tidak tembus duduk
 MAU_DUDUK_PINGGUL_Z=KURSI_SEAT_TOP+0.325  # pantat melayang 23 cm di atas dudukan (ragu)
 # posisi root duduk: tengah dudukan digeser lokal kursi (0,+0,04),
 # yaw badan = yaw kursi -8 deg (hadap sama arah kursi, kepala toleh lawan)
-DUDUK_POS=(0.086,-1.40)  # lutut/sepatu clear bibir+apron depan  # lokal kursi (0,-0,10): lutut di depan bibir dudukan
+DUDUK_POS=(0.086,-1.47)  # lutut/sepatu clear bibir+apron depan  # lokal kursi (0,-0,10): lutut di depan bibir dudukan
 
 # ===== TOKOH: Udin + Bu Sri (hijab khimar + rok) =====
 udin=buat_karakter(dict(nama='udin',kulit=(0.95,0.83,0.69),rambut='pendek',
@@ -419,16 +452,16 @@ chars={'udin':udin,'roni':roni,'butati':butati}
 pendukung=[  # semua preset Tokoh 3D: Kurir, Si usil, Anak skate, Anak SD
  (buat_karakter(dict(nama='pembeli_antre',kulit=(0.95,0.76,0.61),rambut='pendek',
     pakaian='kaos',warna_kaos=(0.20,0.27,0.42),celana=(0.35,0.28,0.20),
-    ekspresi='senyum',tinggi=0.98)),(-2.75,-0.20,55)),
+    ekspresi='senyum',tinggi=0.98)),(-2.55,-0.35,55)),
  (buat_karakter(dict(nama='pembeli_meja',kulit=(0.95,0.83,0.69),rambut='jabrik',
     pakaian='kaos',warna_kaos=(0.91,0.40,0.29),celana=(0.25,0.35,0.65),
-    ekspresi='tertawa',tinggi=0.90,gemuk=0.9)),(-3.35,0.55,55)),
+    ekspresi='tertawa',tinggi=0.90,gemuk=0.9)),(-3.95,0.80,55)),
  (buat_karakter(dict(nama='pejalan',kulit=(0.87,0.64,0.47),rambut='jabrik',
     warna_rambut=(0.85,0.30,0.30),pakaian='kaos',warna_kaos=(0.96,0.77,0.13),
-    celana=(0.22,0.22,0.25),ekspresi='senyum')),(-3.9,-1.95,90)),
+    celana=(0.22,0.22,0.25),ekspresi='senyum')),(-3.9,-2.35,90)),
  (buat_karakter(dict(nama='anak_kecil',kulit=(0.95,0.83,0.69),rambut='pendek',
     pakaian='kaos',warna_kaos=(0.97,0.97,0.97),celana=(0.72,0.19,0.23),
-    ekspresi='tertawa',tinggi=0.68,gemuk=0.82)),(-3.6,-1.85,35)),
+    ekspresi='tertawa',tinggi=0.68,gemuk=0.82)),(-4.35,-1.15,35)),
 ]
 
 # ===== POSE-TO-POSE tegas =====
@@ -704,7 +737,7 @@ SHOTS=[
    {'udin':'kaget','roni':'senyum','butati':'senyum'},'goyang',
    (-2.4,-4.7,1.85),(-0.1,-0.9,0.9),{'udin':'roni','roni':'udin','butati':'udin'}),
  SH((23,24),'lima detik belajar terbang: kursi ROBOH, Udin jatuh terbaring penuh',44,
-   {'udin':P(-0.55,-2.05),'roni':R,'butati':P(2.45,-1.15)},
+   {'udin':P(-0.80,-2.30),'roni':R,'butati':P(2.45,-1.15)},
    {'udin':'jatuh','roni':'angkat2','butati':'kepala'},
    {'udin':'kaget','roni':'kaget','butati':'kaget'},'miring',
    (0.2,-6.2,2.2),(0.2,-0.8,0.9),{'udin':'roni','roni':'udin','butati':'udin'}),
@@ -808,40 +841,11 @@ for _ob in mobil+motor:
 # Wheel Detail sudah spoke+hub; Emissive Lights lampu; Contact Shadow
 # AO bawah ban; Suspension Travel di animasi (bodi naik-turun);
 # Motion Blur render:
-# PATEN kesan ngebut (31 Des): shutter 0,75 (kisaran sinematik 0,5-1,0)
-# agar latar/roda kabur searah gerak saat kendaraan lewat.
-sc.render.use_motion_blur=True; sc.render.motion_blur_shutter=0.75
-# Light trails + speed lines + debu ban (parent kendaraan: hanya
-# terlihat saat lewat, ikut parkir bawah tanah saat tidak lewat).
-_trail_m=bahan((1.0,0.25,0.15),0.4,40,0.02,emisi=2.2)
-_trail_k=bahan((1.0,0.9,0.55),0.4,40,0.02,emisi=1.8)
-for _tm in (_trail_m,_trail_k):  # trail tembus pandang, bukan balok padat
-    _b=next((n for n in _tm.node_tree.nodes if n.type=='BSDF_PRINCIPLED'),None)
-    if _b and 'Alpha' in _b.inputs: _b.inputs['Alpha'].default_value=0.32
-    try: _tm.surface_render_method='BLENDED'
-    except Exception: pass
-_debu_m=bahan((0.72,0.66,0.58),1.0,25,0.0,ao=False)
-for _sy in (-0.34,0.34):  # mobil +X: trail memanjang ke belakang (-X)
-    kotak(f'mobil_trail{_sy}',(-1.95,_sy,0.68),(1.35,0.05,0.03),_trail_m,parent=mobil_root)
-    bola(f'mobil_debu{_sy}',(0.55,0.22,0.16),_debu_m,mobil_root,(-1.35,_sy*1.5,0.16))
-for _i,_dz in enumerate((0.0,0.22,-0.18)):  # motor -X: trail ke +X
-    kotak(f'motor_trail{_i}',(1.45,0,0.66+_dz),(1.25,0.035,0.025),_trail_m if _i==0 else _trail_k,parent=motor_root)
-bola('motor_debu',(0.5,0.2,0.15),_debu_m,motor_root,(1.0,0.1,0.15))
-bola('motor_asap',(0.65,0.14,0.11),_debu_m,motor_root,(1.25,0.24,0.32))
-# Radial-blur pelek: cakram tipis tembus pandang di sisi luar roda
-# (putaran cepat terbaca mulus, spoke tidak patah-patah).
-_radial=bahan((0.75,0.78,0.82),0.35,40,0.0,ao=False)
-for _slot_m in [_radial]:
-    _b=next((n for n in _slot_m.node_tree.nodes if n.type=='BSDF_PRINCIPLED'),None)
-    if _b and 'Alpha' in _b.inputs: _b.inputs['Alpha'].default_value=0.28
-try: _radial.surface_render_method='BLENDED'
-except Exception: pass
-for _wx in (-0.85,0.85):
-    _d=lathe(f'mobil_radial{_wx}',[(-0.02,0.30,0.30),(0.02,0.30,0.30)],_radial,mobil_root,(_wx,-0.70,0.34))
-    _d.rotation_euler=(rad(90),0,0)
-for _wx in (-0.66,0.62):
-    _d=lathe(f'motor_radial{_wx}',[(-0.015,0.23,0.23),(0.015,0.23,0.23)],_radial,motor_root,(_wx,-0.09,0.26))
-    _d.rotation_euler=(rad(90),0,0)
+# shutter wajar 0,35: kendaraan lewat santai, bukan ngebut.
+sc.render.use_motion_blur=True; sc.render.motion_blur_shutter=0.35
+# Kendaraan lewat biasa sesuai cerita warung (BUKAN balapan): tanpa
+# light trails/speed lines/debu ban/radial-blur pelek. Motion blur
+# shutter wajar saja agar roda/latar tidak patah.
 # Toon outline hitam ~3px (perintah 2): Freestyle silhouette saja
 sc.render.use_freestyle=True
 _vl=bpy.context.view_layer; _vl.use_freestyle=True
