@@ -815,12 +815,17 @@ sc.render.use_motion_blur=True; sc.render.motion_blur_shutter=0.75
 # terlihat saat lewat, ikut parkir bawah tanah saat tidak lewat).
 _trail_m=bahan((1.0,0.25,0.15),0.4,40,0.02,emisi=2.2)
 _trail_k=bahan((1.0,0.9,0.55),0.4,40,0.02,emisi=1.8)
+for _tm in (_trail_m,_trail_k):  # trail tembus pandang, bukan balok padat
+    _b=next((n for n in _tm.node_tree.nodes if n.type=='BSDF_PRINCIPLED'),None)
+    if _b and 'Alpha' in _b.inputs: _b.inputs['Alpha'].default_value=0.32
+    try: _tm.surface_render_method='BLENDED'
+    except Exception: pass
 _debu_m=bahan((0.72,0.66,0.58),1.0,25,0.0,ao=False)
 for _sy in (-0.34,0.34):  # mobil +X: trail memanjang ke belakang (-X)
-    kotak(f'mobil_trail{_sy}',(-1.95,_sy,0.68),(1.35,0.07,0.05),_trail_m,parent=mobil_root)
+    kotak(f'mobil_trail{_sy}',(-1.95,_sy,0.68),(1.35,0.05,0.03),_trail_m,parent=mobil_root)
     bola(f'mobil_debu{_sy}',(0.55,0.22,0.16),_debu_m,mobil_root,(-1.35,_sy*1.5,0.16))
 for _i,_dz in enumerate((0.0,0.22,-0.18)):  # motor -X: trail ke +X
-    kotak(f'motor_trail{_i}',(1.45,0,0.66+_dz),(1.25,0.045,0.035),_trail_m if _i==0 else _trail_k,parent=motor_root)
+    kotak(f'motor_trail{_i}',(1.45,0,0.66+_dz),(1.25,0.035,0.025),_trail_m if _i==0 else _trail_k,parent=motor_root)
 bola('motor_debu',(0.5,0.2,0.15),_debu_m,motor_root,(1.0,0.1,0.15))
 bola('motor_asap',(0.65,0.14,0.11),_debu_m,motor_root,(1.25,0.24,0.32))
 # Radial-blur pelek: cakram tipis tembus pandang di sisi luar roda
