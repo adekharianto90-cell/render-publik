@@ -194,6 +194,16 @@ mobil=[o for o in mobil_root.children_recursive if o.type=='MESH']
 # --- NMAX QENNAN lewat jalur berlawanan (-X), sesekali saja ---
 _NMAX_BLEND=_aset(os.path.join(BASE,'aset','nmax.blend'),
     os.path.expanduser('~/workspace/video-sinematik-nmax/deps/nmax.blend'))
+if not os.path.exists(_NMAX_BLEND):
+    # GitHub staging: nmax.blend dipecah base64 (push utuh kena 413);
+    # decode sendiri agar workflow tidak perlu baris khusus.
+    import base64 as _b64, glob as _glob
+    _parts=sorted(_glob.glob(os.path.join(BASE,'aset','nmax.b64.*')))
+    if _parts:
+        _NMAX_BLEND=os.path.join(BASE,'aset','nmax.blend')
+        with open(_NMAX_BLEND,'wb') as _f:
+            for _p in _parts: _f.write(_b64.b64decode(open(_p,'rb').read()))
+        print('NMAX decode dari',len(_parts),'bagian b64 ->',_NMAX_BLEND,flush=True)
 motor_root=sendi('motor_root',None,(30,-3.85,-3))
 _nmax_inner=sendi('nmax_qennan_root',motor_root,(0,0,0))
 _nmax_inner.rotation_euler=(0,0,rad(180))  # model native hadap +X -> hadap -X
