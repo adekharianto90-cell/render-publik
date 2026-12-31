@@ -513,7 +513,7 @@ for f in range(1,TOTAL_FRAME+1,2):
         mobil_root.location=(mx,-4.7,0.03+0.006*math.sin(mx*3.0))
         mobil_root.rotation_euler=(0,0.004*math.sin(mx*3.0),0)
         for poros in roda_mobil:
-            poros.rotation_euler=(0,-mx/0.34,0)
+            poros.rotation_euler=(0,-mx/0.27,0)
             poros.keyframe_insert('rotation_euler',frame=f)
     mobil_root.keyframe_insert('location',frame=f)
     mobil_root.keyframe_insert('rotation_euler',frame=f)
@@ -524,11 +524,11 @@ for f in range(1,TOTAL_FRAME+1,2):
         motor_root.location=(tx,-3.85,0.03+0.005*math.sin(tx*4.0))
         motor_root.rotation_euler=(0,0.004*math.sin(tx*4.0),0)
         pengendara.root.rotation_euler=(0.02*math.sin(t*9),0,rad(-90))
-        pengendara.root.location=(0.30,0,0.10+0.004*math.sin(t*11))
+        pengendara.root.location=(0.02,0,0.004*math.sin(t*11))
         pengendara.root.keyframe_insert('rotation_euler',frame=f)
         pengendara.root.keyframe_insert('location',frame=f)
         for poros in roda_motor:
-            poros.rotation_euler=(0,-tx/0.26,0)
+            poros.rotation_euler=(0,-tx/0.27,0)
             poros.keyframe_insert('rotation_euler',frame=f)
     motor_root.keyframe_insert('location',frame=f)
     motor_root.keyframe_insert('rotation_euler',frame=f)

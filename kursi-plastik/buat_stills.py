@@ -156,7 +156,7 @@ def _satukan_teks_ke_permukaan():
         else:
             o.location.y+=0.010  # panel datar ruko: rapat ke muka
         n+=1
-    print(f'TEKS MENYATU: {n} teks ditempel rapat ke kain/panel')
+    print(f'TEKS MENYATU: {n} teks ditempel rapat ke kain/panel',flush=True)
 _satukan_teks_ke_permukaan()
 
 # meja warung kanan (piring/gelas, bukan aktor)
@@ -171,109 +171,81 @@ lathe('keranjang',[(0,0.20,0.20),(0.30,0.26,0.26)],bahan((0.85,0.30,0.25),0.7,60
       None,(-2.30,-0.85,0.05))
 bola('kantong',(0.15,0.12,0.17),bahan((0.92,0.94,0.96),0.6,70,0.2),None,(-2.30,-0.85,0.34))
 
-# ===== MOBIL lewat searah jalan +X, roda berputar (spoke terbaca) =====
-mobil=[]; roda_mobil=[]
-mobil_root=sendi('mobil_root',None,(0,0,0))
-def mkotak(nama,loc,scale,mat,rot=(0,0,0)):
-    ob=kotak(nama,loc,scale,mat,rot,parent=mobil_root); mobil.append(ob); return ob
-mkotak('mobil_bodi',(0,0,0.62),(2.5,1.15,0.55),bahan((0.15,0.45,0.85),0.3,45,0.05))
-mkotak('mobil_kabin',(-0.12,0,1.08),(1.35,1.05,0.5),bahan((0.55,0.80,0.98),0.15,35,0.04))
-mkotak('mobil_atap',(-0.12,0,1.37),(1.45,1.12,0.09),bahan((0.15,0.45,0.85),0.3,45,0.05))
-mkotak('mobil_lampu',(1.27,-0.34,0.68),(0.06,0.3,0.18),bahan((1.0,0.95,0.7),0.3,40,0.05,emisi=1.6))
-mkotak('mobil_lampu2',(1.27,0.34,0.68),(0.06,0.3,0.18),bahan((1.0,0.95,0.7),0.3,40,0.05,emisi=1.6))
-for wx in (-0.85,0.85):
-    for sy in (-0.58,0.58):
-        poros=sendi(f'poros{wx}_{sy}',mobil_root,(wx,sy,0.34)); roda_mobil.append(poros)
-        ban=lathe(f'ban{wx}_{sy}',[(-0.11,0.24,0.24),(-0.11,0.34,0.34),
-                  (0.11,0.34,0.34),(0.11,0.24,0.24),(-0.11,0.24,0.24)],
-                  bahan((0.07,0.07,0.07),0.9),poros,(0,0,0),tutup=False)
-        ban.rotation_euler=(rad(90),0,0)
-        for a in (0,60,120):
-            kotak(f'spoke{wx}_{sy}_{a}',(0,0,0),(0.60,0.05,0.09),baja,(0,rad(a),0),parent=poros)
-        hub=lathe(f'hub{wx}_{sy}',[(-0.13,0.11,0.11),(0.13,0.11,0.11)],baja,poros,(0,0,0))
-        hub.rotation_euler=(rad(90),0,0)
-
-
-# ===== MOTOR lewat jalur berlawanan (-X), sesekali saja =====
-# Semua kendaraan 10 istilah paten (bos 30 Des): Subdivision
-# Surfaces, Panel Gaps, Clear Coat, Refraction, Cabin/Cockpit
-# Detail, Wheel Detail, Emissive Lights, Contact Shadow,
-# Suspension Travel (animasi), Motion Blur (render).
-motor=[]; roda_motor=[]
+# ===== KENDARAAN TERBARU (perintah bos 31 Des 23:16): Veloz + NMAX QENNAN =====
+# Mobil = Veloz MPV Claude paten (mobil_mpv_chibi, yang sudah ada),
+# motor = NMAX QENNAN hologram 6 warna paten (model Claude v3 foto,
+# merah candy 1 motor 1 warna) — BUKAN mobil/motor kotak generik lama.
+# Semua paten kendaraan sudah di modelnya: Subdivision Surfaces,
+# Panel Gaps, Clear Coat, Refraction kaca, Cabin Detail, Wheel
+# Detail, Emissive Lights, Contact Shadow, Suspension Travel
+# (animasi), Motion Blur (render, shutter wajar 0,35 bukan balapan).
+def _aset(*kandidat):
+    for k in kandidat:
+        if os.path.exists(k): return k
+    return kandidat[0]
+# --- VELOZ lewat searah jalan +X lajur jauh ---
+_mg={'__name__':'mpv_claude'}
+exec(compile(open(_aset(os.path.join(BASE,'aset','mobil_mpv_chibi.py'),
+    os.path.expanduser('~/workspace/contoh-3d-chibi/dunia/claude/mobil_mpv_chibi.py'))).read(),
+    'mobil_mpv_chibi','exec'),_mg)
+mobil_root,roda_mobil,_kemudi=_mg['buat_mobil'](False)
+mobil_root.name='VelozClaude'; _mg['set_warna']('merah')
+mobil=[o for o in mobil_root.children_recursive if o.type=='MESH']
+# --- NMAX QENNAN lewat jalur berlawanan (-X), sesekali saja ---
+_NMAX_BLEND=_aset(os.path.join(BASE,'aset','nmax.blend'),
+    os.path.expanduser('~/workspace/video-sinematik-nmax/deps/nmax.blend'))
 motor_root=sendi('motor_root',None,(30,-3.85,-3))
-def mkotak2(nama,loc,scale,mat,rot=(0,0,0)):
-    ob=kotak(nama,loc,scale,mat,rot,parent=motor_root); motor.append(ob); return ob
-_motor_cat=bahan((0.85,0.15,0.12),0.3,45,0.05)   # merah kinclong
-_motor_hitam=bahan((0.08,0.08,0.09),0.75,50,0.1)
-mkotak2('motor_dek',(-0.05,0,0.32),(0.58,0.36,0.07),_motor_hitam)  # pijakan terbuka
-mkotak2('motor_perisai',(-0.50,0,0.63),(0.11,0.44,0.66),_motor_cat,(0,rad(-13),0))
-mkotak2('motor_bodi_belakang',(0.40,0,0.58),(0.78,0.42,0.36),_motor_cat)
-mkotak2('motor_jok',(0.32,0,0.82),(0.74,0.36,0.11),_motor_hitam)
-mkotak2('motor_kaca_depan',(-0.56,0,1.02),(0.03,0.40,0.30),
-        bahan((0.65,0.85,0.98),0.08,35,0.03),(0,rad(-18),0))  # Refraction
-mkotak2('motor_lampu_depan',(-0.585,0,0.80),(0.05,0.26,0.16),
-        bahan((1.0,0.95,0.7),0.25,40,0.04,emisi=1.8))          # Emissive
-mkotak2('motor_lampu_belakang',(0.805,0,0.66),(0.05,0.22,0.11),
-        bahan((0.95,0.10,0.08),0.3,40,0.04,emisi=1.4))         # Emissive
-for _sy in (-0.225,0.225):  # Panel Gaps bodi samping
-    mkotak2(f'motor_panel_gap{_sy}',(0.18,_sy,0.58),(0.02,0.012,0.30),
-            bahan((0.05,0.05,0.06),0.7,40,0.05))
-    mkotak2(f'motor_panel_gap_perisai{_sy}',(-0.50,_sy*0.98,0.63),
-            (0.10,0.012,0.02),bahan((0.05,0.05,0.06),0.7,40,0.05))
-# Cockpit Detail: setang+grip+spidometer+spion
-_setang=silinder('motor_setang',(-0.40,0,1.00),0.022,0.58,baja,(rad(90),0,0),parent=motor_root)
-motor.append(_setang)
-for _sy in (-0.27,0.27):
-    _grip=silinder(f'motor_grip{_sy}',(-0.40,_sy,1.00),0.032,0.11,_motor_hitam,(rad(90),0,0),parent=motor_root)
-    motor.append(_grip)
-    _tangkai=silinder(f'motor_tangkai_spion{_sy}',(-0.42,_sy*0.82,1.13),0.012,0.26,baja,(rad(18 if _sy>0 else -18),0,0),parent=motor_root)
-    motor.append(_tangkai)
-    mkotak2(f'motor_spion{_sy}',(-0.42,_sy,1.27),(0.03,0.15,0.10),
-            bahan((0.75,0.88,0.98),0.05,35,0.02))  # kaca spion Refraction
-mkotak2('motor_spidometer',(-0.43,0,1.03),(0.09,0.20,0.07),_motor_hitam,(0,rad(-25),0))
-mkotak2('motor_layar_spido',(-0.465,0,1.05),(0.02,0.15,0.045),
-        bahan((0.55,0.90,1.0),0.2,40,0.03,emisi=0.8))
-# garpu depan + sok belakang + knalpot
-for _sy in (-0.09,0.09):
-    _garpu=silinder(f'motor_garpu{_sy}',(-0.60,_sy,0.48),0.025,0.55,baja,(0,rad(14),0),parent=motor_root)
-    motor.append(_garpu)
-    _sok=silinder(f'motor_sok{_sy}',(0.52,_sy*1.6,0.50),0.03,0.42,baja,(0,rad(-18),0),parent=motor_root)
-    motor.append(_sok)
-_knalpot=silinder('motor_knalpot',(0.55,0.24,0.30),0.055,0.55,baja,(0,rad(90),0),parent=motor_root)
-motor.append(_knalpot)
-for _wx in (-0.66,0.62):  # Wheel Detail: ban+spoke+cakram+hub
-    _poros=sendi(f'poros_motor{_wx}',motor_root,(_wx,0,0.26)); roda_motor.append(_poros)
-    _ban=lathe(f'motor_ban{_wx}',[(-0.055,0.175,0.175),(-0.055,0.26,0.26),
-               (0.055,0.26,0.26),(0.055,0.175,0.175),(-0.055,0.175,0.175)],
-               bahan((0.07,0.07,0.07),0.9),_poros,(0,0,0),tutup=False)
-    _ban.rotation_euler=(rad(90),0,0); motor.append(_ban)
-    for _a in (0,60,120):
-        _sp=kotak(f'motor_spoke{_wx}_{_a}',(0,0,0),(0.44,0.035,0.06),baja,
-                  (0,rad(_a),0),parent=_poros); motor.append(_sp)
-    _cakram=lathe(f'motor_cakram{_wx}',[(-0.065,0.11,0.11),(0.065,0.11,0.11)],
-                  baja,_poros,(0,0,0))
-    _cakram.rotation_euler=(rad(90),0,0); motor.append(_cakram)
-    # Contact Shadow: cakram gelap tipis di bawah ban
-    bola(f'motor_bayang_kontak{_wx}',(0.34,0.16,0.012),
-         bahan((0.05,0.05,0.05),1.0,20,0.0,ao=False),motor_root,(_wx,0,0.012))
-for _wx in (-0.85,0.85):  # Contact Shadow mobil juga
-    for _sy in (-0.58,0.58):
-        bola(f'mobil_bayang_kontak{_wx}_{_sy}',(0.44,0.20,0.012),
-             bahan((0.05,0.05,0.05),1.0,20,0.0,ao=False),mobil_root,(_wx,_sy,0.012))
-# pengendara Tokoh 3D duduk di jok, tangan ke grip, kaki di dek
+_nmax_inner=sendi('nmax_qennan_root',motor_root,(0,0,0))
+_nmax_inner.rotation_euler=(0,0,rad(180))  # model native hadap +X -> hadap -X
+with bpy.data.libraries.load(_NMAX_BLEND,link=False) as (_dari,_ke):
+    _ke.objects=list(_dari.objects)
+_nmax_objs=[]
+for _o in _ke.objects:
+    if _o is None or _o.type in ('LIGHT','CAMERA') or _o.name.startswith(('Lantai','RigLampu')):
+        continue
+    bpy.context.scene.collection.objects.link(_o); _nmax_objs.append(_o)
+for _o in _nmax_objs:
+    if _o.parent is None:
+        _o.parent=_nmax_inner; _o.location=(0,0,0)
+def _srgb(c):
+    return tuple((x/12.92 if x<=0.04045 else ((x+0.055)/1.055)**2.4) for x in c)+(1.0,)
+for _m in list(bpy.data.materials):  # merah candy 1 motor 1 warna
+    if _m.name=='CatGerobak' or not _m.use_nodes: continue
+    if not _m.name.startswith(('Cat','Perak','DRL','Proyektor')): continue
+    for _n in _m.node_tree.nodes:
+        if _n.type!='BSDF_PRINCIPLED': continue
+        if _m.name.startswith(('Cat','Perak')):
+            _n.inputs['Base Color'].default_value=_srgb((0.75,0.02,0.05))
+            for _k in ('Coat Weight','Clearcoat'):
+                if _k in _n.inputs: _n.inputs[_k].default_value=1.0
+        if _m.name.startswith(('DRL','Proyektor')):
+            _k='Emission Color' if 'Emission Color' in _n.inputs else 'Emission'
+            _n.inputs[_k].default_value=(1,0.95,0.85,1)
+            if 'Emission Strength' in _n.inputs:
+                _n.inputs['Emission Strength'].default_value=2.5
+motor=[o for o in _nmax_objs if o.type=='MESH']
+roda_motor=[o for o in _nmax_objs if o.name.startswith(('Roda_Depan','Roda_Belakang'))]
+print('KENDARAAN TERBARU: Veloz',len(mobil),'mesh roda',len(roda_mobil),
+      '| NMAX QENNAN',len(motor),'mesh roda',[o.name for o in roda_motor],flush=True)
+# Contact Shadow cakram gelap tipis di bawah kendaraan
+bola('nmax_bayang_kontak',(1.0,0.30,0.012),
+     bahan((0.04,0.04,0.04),1.0,20,0.0,ao=False),motor_root,(0,0,0.012))
+bola('veloz_bayang_kontak',(1.45,0.72,0.012),
+     bahan((0.04,0.04,0.04),1.0,20,0.0,ao=False),mobil_root,(0,0,0.012))
+# pengendara Tokoh 3D duduk di jok NMAX, tangan ke grip, kaki di dek
 pengendara=buat_karakter(dict(nama='pengendara',kulit=(0.87,0.64,0.47),
     rambut='pendek',penutup='helm_kuning',pakaian='kaos',
     warna_kaos=(0.15,0.45,0.75),celana=(0.20,0.20,0.25),
     ekspresi='senyum',tinggi=0.95,gemuk=0.95))
 pengendara.root.parent=motor_root
-pengendara.root.location=(0.30,0,0.10)
-pengendara.root.rotation_euler=(0,0,rad(-90))  # hadap -X searah motor
+pengendara.root.location=(0.02,0,0)
+pengendara.root.rotation_euler=(0,0,rad(-90))  # hadap -X searah NMAX
 _p=pose_berdiri(pengendara)
-_p['kaki']={1:(72,78,0),-1:(72,78,0)}
-_p['pinggang']=(10,0,0); _p['kepala']=(-4,0,0)
-_p['duduk_z']=0.98  # pinggul di atas jok (jok atas z 0,875 lokal motor)
+_p['kaki']={1:(56,66,0),-1:(56,66,0)}
+_p['pinggang']=(20,0,0); _p['kepala']=(-11,0,0)
+_p['duduk_z']=0.90  # pinggul di atas jok NMAX
 for _s in (-1,1):
-    _p['lengan'][_s]=((_s*0.27,-0.52,pengendara.torso_h*0.62),(_s,0.6,0.2),'kepal')
+    _p['lengan'][_s]=((_s*0.32,-0.50,pengendara.torso_h*0.20),(_s,0.7,0.3),'kepal')
 terapkan_pose(pengendara,_p)
 
 # ===== KURSI PLASTIK BIRU AKTOR (dibawa/diletakkan/dilap/diduduki) =====
@@ -589,7 +561,7 @@ _COAT_OBJEK=[('mobil_bodi',(1.0,0.08)),('mobil_atap',(1.0,0.08)),
  ('mobil_kabin',(1.0,0.04)),('telur_',(0.55,0.22)),
  ('piring_telur',(0.9,0.08)),('keranjang',(0.8,0.14)),
  ('kantong',(0.7,0.18)),('bohlam_warung',(1.0,0.03)),
- ('kursi_',(0.9,0.10)),('kursi_warung',(0.85,0.12)),('motor_',(1.0,0.08)),
+ ('kursi_',(0.9,0.10)),('kursi_warung',(0.85,0.12)),('MPV_',(1.0,0.08)),
  ('udin_kubah',(0.9,0.08)),('roni_kubah',(0.9,0.08)),('udin_bibir_helm',(0.9,0.08)),
  ('roni_bibir_helm',(0.9,0.08)),('hub',(0.7,0.12)),('spoke',(0.7,0.12)),('kaki_meja_telur',(0.7,0.12))]
 def _pasang_coating():
@@ -621,7 +593,7 @@ def _pasang_coating():
                     bsdf.inputs['Normal'].links[0].from_socket,
                     bsdf.inputs['Coat Normal'])
             n+=1
-    print(f'COATING clearcoat terpasang di {n} slot material')
+    print(f'COATING clearcoat terpasang di {n} slot material',flush=True)
 _pasang_coating()
 
 # ===== LIGHTING 3 titik + praktis (5 istilah tetap) =====
@@ -810,42 +782,12 @@ def kursi_transform(sh):
     if st=='miring': return (-0.02,-1.30,0.17),(0,68,-18)  # roboh di samping Udin terbaring  # ROBOH miring penuh ke samping bersama karakter
     return KURSI_TANAH,(0,0,-8)
 
-# ===== PATEN SEMUA KENDARAAN 10 istilah (bos 30 Des) + toon outline =====
-for _ob in mobil+motor:  # Subdivision Surfaces bodi/kabin/perisai/jok
-    if any(k in _ob.name for k in ('bodi','kabin','atap','perisai','jok','dek')):
-        _sd=_ob.modifiers.new('subdiv','SUBSURF'); _sd.levels=2; _sd.render_levels=2
-        _bv=_ob.modifiers.new('bevel','BEVEL'); _bv.width=0.03; _bv.segments=3
-# Panel Gaps: garis celah pintu/kap gelap tipis di bodi
-_gap=bahan((0.05,0.05,0.06),0.7,40,0.05)
-for _x in (-0.55,0.35):
-    for _sy in (-0.585,0.585):
-        mkotak(f'panel_gap{_x}{_sy}',(_x,_sy,0.62),(0.018,0.012,0.5),_gap)
-mkotak('panel_gap_kap',(0.72,0,0.90),(0.018,1.1,0.012),_gap)
-# Cabin Detail: jok + setir di dalam kabin (kaca Refraction)
-_jok=bahan((0.25,0.18,0.14),0.9,60,0.2)
-for _sy in (-0.28,0.28):
-    mkotak(f'jok{_sy}',(-0.25,_sy,0.95),(0.45,0.42,0.12),_jok)
-    mkotak(f'jok_sandar{_sy}',(-0.48,_sy,1.12),(0.12,0.42,0.42),_jok)
-mkotak('dasbor',(0.42,0,1.02),(0.18,1.0,0.14),_gap)
-_setir=silinder('setir',(0.30,-0.28,1.08),0.16,0.035,_gap,(0,rad(70),0),parent=mobil_root)
-for _ob in mobil+motor:
-    if any(k in _ob.name for k in ('kabin','kaca_depan','spion','lampu_depan')):  # Refraction kaca
-        for _slot in _ob.material_slots:
-            _m=_slot.material
-            if _m and _m.use_nodes:
-                _b=next((n for n in _m.node_tree.nodes if n.type=='BSDF_PRINCIPLED'),None)
-                if _b:
-                    for _k in ('Transmission Weight','Transmission'):
-                        if _k in _b.inputs: _b.inputs[_k].default_value=0.85
-                    if 'IOR' in _b.inputs: _b.inputs['IOR'].default_value=1.45
-# Wheel Detail sudah spoke+hub; Emissive Lights lampu; Contact Shadow
-# AO bawah ban; Suspension Travel di animasi (bodi naik-turun);
-# Motion Blur render:
-# shutter wajar 0,35: kendaraan lewat santai, bukan ngebut.
+# ===== PATEN SEMUA KENDARAAN (model Veloz + NMAX QENNAN terbaru) =====
+# Subdivision/Panel Gaps/Clear Coat/Refraction/Cabin/Wheel Detail/
+# Emissive/Contact Shadow sudah di model patennya; Suspension Travel
+# di animasi; Motion Blur render shutter wajar 0,35 (lewat santai
+# sesuai cerita warung, BUKAN balapan: tanpa garis angin/ekor lampu).
 sc.render.use_motion_blur=True; sc.render.motion_blur_shutter=0.35
-# Kendaraan lewat biasa sesuai cerita warung (BUKAN balapan): tanpa
-# light trails/speed lines/debu ban/radial-blur pelek. Motion blur
-# shutter wajar saja agar roda/latar tidak patah.
 # Toon outline hitam ~3px (perintah 2): Freestyle silhouette saja
 sc.render.use_freestyle=True
 _vl=bpy.context.view_layer; _vl.use_freestyle=True
@@ -894,7 +836,7 @@ for idx,sh in enumerate(SHOTS,1):
         terapkan_pose(k,pose_custom(k,siklus[(idx+j*2)%len(siklus)]))
     mobil_x=[-2.6,5.4,-5.2,4.9,5.5,-4.8,5.3,-5.0,4.8,-5.4,5.1,-4.6,5.5,-5.1,5.0,-5.3,3.6,-4.7,5.4,-5.5,4.8,-2.9][idx-1]
     mobil_root.location=(mobil_x,-4.7,0.03)
-    for poros in roda_mobil: poros.rotation_euler=(0,-mobil_x/0.34,0)
+    for poros in roda_mobil: poros.rotation_euler=(0,-mobil_x/0.27,0)
     # motor SESEKALI lewat jalur berlawanan (shot tertentu saja,
     # selebihnya parkir di bawah tanah luar frame)
     motor_x=[1.9,None,None,None,None,None,None,2.0,None,None,
@@ -904,7 +846,7 @@ for idx,sh in enumerate(SHOTS,1):
         motor_root.location=(30,-3.85,-3)
     else:
         motor_root.location=(motor_x,-3.85,0.03)
-        for poros in roda_motor: poros.rotation_euler=(0,-motor_x/0.26,0)
+        for poros in roda_motor: poros.rotation_euler=(0,-motor_x/0.27,0)
     cam.lens=sh['lens']
     camob.location=sh['cam']
     camob.rotation_euler=(Vector(sh['tgt'])-Vector(sh['cam'])).to_track_quat('-Z','Y').to_euler()
