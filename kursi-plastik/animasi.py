@@ -439,7 +439,7 @@ def _pos_udin(idx,f):
         u=(f-sf0)/max(1,f_akhir-sf0); ue=u*u*(3-2*u)*0.35+u*0.65
         pos=(dari[0]+(ke[0]-dari[0])*ue,dari[1]+(ke[1]-dari[1])*ue)
         putar=max(0.0,min(1.0,(u-0.65)/0.35))
-        yaw=_seg_yaw+(yaw_dialog-_seg_yaw)*(putar*putar*(3-2*putar))
+        yaw=yaw_jalan+(yaw_dialog-yaw_jalan)*(putar*putar*(3-2*putar))
     return pos,yaw
 def _kursi_dibawa(idx,f):
     (ux,uy),yaw=_pos_udin(idx,f)
@@ -600,6 +600,7 @@ elif MODE=='audit':
     print(f'AUDIT SELESAI: {len(AUDIT_FRAME)} keyframe, total temuan {total}')
 elif MODE=='frames':
     outdir=argv[1]; samples=int(argv[2]); sc.cycles.samples=samples
+    if len(argv)>4: sc.render.resolution_percentage=int(argv[4])
     os.makedirs(outdir,exist_ok=True)
     for f in [int(x) for x in argv[3].split(',')]:
         sc.frame_set(f); sc.render.filepath=os.path.join(outdir,f'qa{f:05d}.png')
