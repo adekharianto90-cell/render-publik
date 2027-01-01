@@ -30,8 +30,8 @@ concurrency:
 
 env:
   GH_TOKEN: ${{ github.token }}
-  TAG: balap-liar-lanjutan-render
-  TOTAL: "1692"
+  TAG: balap-liar-penuh-render
+  TOTAL: "1884"
   CHUNK: "84"
   SAMPLES: "3"
 
