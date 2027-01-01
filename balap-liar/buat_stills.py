@@ -8,7 +8,7 @@
 import bpy, bmesh, math, os, sys, random
 from mathutils import Vector
 BASE = os.path.dirname(os.path.abspath(__file__))
-KP = BASE
+KP = os.path.expanduser('~/workspace/video-kursi-plastik')
 src = open(os.path.join(KP, 'karakter_v2.py')).read().replace('\nmain()\n', '\n')
 exec(compile(src, 'karakter_v2', 'exec'), globals())
 
@@ -18,7 +18,8 @@ KELAPA_GLB = os.path.expanduser('~/workspace/tes-treegen-filament/kelapa.glb')
 OUT = os.path.join(BASE, 'stills'); os.makedirs(OUT, exist_ok=True)
 bersihkan()
 _cache_glb={}
-NMAX_BLEND=os.path.join(BASE,'aset','nmax.blend')
+NMAX_BLEND=os.path.expanduser('~/workspace/browser_downloads/sess-2489464789/'
+    'browser-download-20261230T203748.455050158Z-1-nmax_repaint_glossy_v3_foto.blend')
 KELAPA_BLEND=os.path.join(BASE,'aset','kelapa.blend')
 for _path,_blend in ((KELAPA_GLB,KELAPA_BLEND),(NMAX_GLB,NMAX_BLEND)):
     _sebelum=set(bpy.data.objects)
@@ -35,7 +36,7 @@ for _path,_blend in ((KELAPA_GLB,KELAPA_BLEND),(NMAX_GLB,NMAX_BLEND)):
         _templat.append(_o)
     _cache_glb[_path]=_templat
     print('PRELOAD',os.path.basename(_blend),len(_templat))
-sys.path.insert(0, os.path.join(BASE,'audit'))
+sys.path.insert(0, os.path.expanduser('~/workspace/audit-anti-tembus'))
 try:
     import audit_anti_tembus as audit
 except Exception as e:
