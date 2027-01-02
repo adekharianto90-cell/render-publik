@@ -33,17 +33,37 @@ assert 'bpy.ops.render.render(write_still=True)' in src
 src = src.replace('bpy.ops.render.render(write_still=True)',
                   'capture(nama, kode, pos, tgt, lens)')
 if ASET:
-    src = src.replace("os.path.expanduser(\n    '~/workspace/contoh-3d-chibi/dunia/claude/mobil_mpv_chibi.py')",
+    _lama_mobil = ("os.path.expanduser(\n"
+                   "    '~/workspace/contoh-3d-chibi/dunia/claude/mobil_mpv_chibi.py')")
+    assert _lama_mobil in src, 'patch mobil Veloz tidak cocok'
+    src = src.replace(_lama_mobil,
                       "os.path.join(os.environ['BALAP_ASET'], 'mobil_mpv_chibi.py')")
     # v6 di-exec dari BASE; patch jalur NMAX paten + karakter_v2 di rantai
+    # PERBAIKAN 2 Jan: pola lama tidak cocok dgn teks v6 (jalur di v6 ada
+    # di dalam string replace dgn \n literal), patch gagal diam-diam dan
+    # runner GH memuat blend dari ~/workspace yg tidak ada -> semua chunk
+    # gagal. Pola di bawah persis teks file v6 + assert anti-gagal-diam.
     v6 = open(os.path.join(BASE, 'buat_stills_v6.py')).read()
-    v6 = v6.replace("'~/workspace/model-motor-upload/claude-nmax/'\n    'nmax-qennan-paten-kendaraan.glb'",
-                    "os.environ['BALAP_ASET'] + '/nmax-paten.glb'")
-    v6 = v6.replace("'~/workspace/model-motor-upload/claude-nmax/'\n    'nmax-qennan-paten-kendaraan.blend'",
-                    "os.environ['BALAP_ASET'] + '/nmax-paten.blend'")
+    _lama_glb = ('"NMAX_GLB = os.path.expanduser('
+                 "'~/workspace/model-motor-upload/claude-nmax/'\\n\"\n"
+                 '    "    \'nmax-qennan-paten-kendaraan.glb\')")')
+    _lama_blend = ('"NMAX_BLEND=os.path.expanduser('
+                   "'~/workspace/model-motor-upload/claude-nmax/'\\n\"\n"
+                   '    "    \'nmax-qennan-paten-kendaraan.blend\')")')
+    assert _lama_glb in v6, 'patch NMAX_GLB tidak cocok'
+    assert _lama_blend in v6, 'patch NMAX_BLEND tidak cocok'
+    v6 = v6.replace(_lama_glb,
+                    '"NMAX_GLB = os.environ[\'BALAP_ASET\']'
+                    ' + \'/nmax-paten.glb\'")')
+    v6 = v6.replace(_lama_blend,
+                    '"NMAX_BLEND=os.environ[\'BALAP_ASET\']'
+                    ' + \'/nmax-paten.blend\'")')
+    assert 'model-motor-upload' not in v6, 'jalur NMAX lokal masih tersisa'
     open(os.path.join(BASE, '_v6_gh.py'), 'w').write(v6)
     src = src.replace("'buat_stills_v6.py'", "'_v6_gh.py'")
     b = open(os.path.join(BASE, 'buat_stills.py')).read()
+    assert "KP = os.path.expanduser('~/workspace/video-kursi-plastik')" in b, \
+        'patch KP karakter_v2 tidak cocok'
     b = b.replace("KP = os.path.expanduser('~/workspace/video-kursi-plastik')",
                   "KP = os.environ['BALAP_ASET']")
     open(os.path.join(BASE, '_stills_gh.py'), 'w').write(b)
