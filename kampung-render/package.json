@@ -1,0 +1,29 @@
+{
+  "dependencies": {
+    "@react-three/postprocessing": "^3.2.2",
+    "@remotion/three": "4.0.546",
+    "postprocessing": "^6.39.6",
+    "react": "19.2.0",
+    "react-dom": "19.2.0",
+    "remotion": "4.0.546",
+    "three": "0.169.0"
+  },
+  "description": "The Bridge That Fell for a Song: real project files from github.com/mromidev/claude-animated-shorts (MIT), merged 2026-11-24. Remotion + three.js cartoon 3D short, BridgeShort 1080x1920 30fps.",
+  "devDependencies": {
+    "@remotion/cli": "4.0.546",
+    "@types/react": "19.2.0",
+    "@types/react-dom": "19.2.0",
+    "@types/three": "0.169.0",
+    "typescript": "5.6.3"
+  },
+  "name": "cartoon-3d-short-starter",
+  "private": true,
+  "scripts": {
+    "build": "remotion bundle src/index.ts",
+    "render": "remotion render src/index.ts BridgeShort out/bridge/video.mp4 --codec h264 --crf 16 --scale 1.3333",
+    "start": "remotion studio src/index.ts",
+    "still": "node scripts/bridge-stills.mjs out/bridge/x_ 100 0.5",
+    "test": "tsc --noEmit"
+  },
+  "version": "0.2.0"
+}
