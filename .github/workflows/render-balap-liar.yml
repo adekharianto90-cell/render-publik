@@ -33,6 +33,7 @@ env:
   TAG: balap-liar-v10-render
   TOTAL: "1884"
   CHUNK: "84"
+  BALAP_ASET: ${{ github.workspace }}/balap-liar/aset
   SAMPLES: "3"
 
 jobs:
