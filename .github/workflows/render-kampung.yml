@@ -1,0 +1,181 @@
+name: Render KampungWorld
+
+# Render penuh Dunia Kampung (cartoon-3d-short): KampungWorld 840 frame
+# (28 dtk x 30 fps), 1080x1920, visual saja tanpa VO/musik.
+# Paket di repo main folder kampung-render/ (kode + aset GLB .gz.b64).
+# Outline dimatikan total khusus dunia ini (stills ronde 5 disetujui).
+# 10 chunk paralel x 84 frame: mulai 0,84,168,...,756.
+# Chunk mp4 + final ke release tag kampung-render; chunk yang sudah ada
+# di release dilewati (resume per chunk). Dispatch SEKALI dengan
+# render_penuh=true. Chunk sangkut: cancel + rerun job gagal saja
+# (chunk sukses resume dari release), laporkan sesudahnya.
+# Final digabung lokal QA lalu Drive Muse/harian; jangan YouTube.
+
+on:
+  workflow_dispatch:
+    inputs:
+      render_penuh:
+        description: "Render penuh 840 frame (10 chunk x 84)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: render-kampung
+  cancel-in-progress: false
+
+env:
+  GH_TOKEN: ${{ github.token }}
+  TAG: kampung-render
+  TOTAL: "840"
+  CHUNK: "84"
+
+jobs:
+  setup:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Validasi paket staging
+        run: |
+          for f in kampung-render/package.json kampung-render/package-lock.json \
+                   kampung-render/src/index.ts kampung-render/src/Root.tsx \
+                   kampung-render/src/videos/kampung/Kampung.tsx \
+                   kampung-render/assets/nmax.glb.gz.b64.0 \
+                   kampung-render/assets/nmax.glb.gz.b64.1 \
+                   kampung-render/assets/nmax.glb.gz.b64.2 \
+                   kampung-render/assets/veloz.glb.gz.b64 \
+                   kampung-render/assets/kelapa.glb.gz.b64; do
+            [ -f "$f" ] || { echo "paket belum lengkap: $f tidak ada"; exit 1; }
+          done
+          ls kampung-render/assets/
+          echo "paket staging lengkap"
+      - name: Buat release penampung bila belum ada
+        run: |
+          gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1 \
+            || gh release create "$TAG" --repo "$GITHUB_REPOSITORY" \
+                 --title "KampungWorld render chunks" \
+                 --notes "Chunk render KampungWorld 840 frame + final visual tanpa audio."
+
+  render:
+    needs: setup
+    if: github.event_name == 'workflow_dispatch' && inputs.render_penuh
+    runs-on: ubuntu-24.04
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      max-parallel: 10
+      matrix:
+        start: [0, 84, 168, 252, 336, 420, 504, 588, 672, 756]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Cek chunk sudah ada (resume)
+        id: cek
+        run: |
+          end=$(( ${{ matrix.start }} + CHUNK - 1 ))
+          echo "end=$end" >> "$GITHUB_OUTPUT"
+          nama=$(printf "chunk-%04d.mp4" ${{ matrix.start }})
+          echo "nama=$nama" >> "$GITHUB_OUTPUT"
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name' | grep -qx "$nama"; then
+            echo "ada=true" >> "$GITHUB_OUTPUT"; echo "$nama sudah ada, lewati"
+          else
+            echo "ada=false" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Instal ffmpeg + dependensi browser
+        if: steps.cek.outputs.ada == 'false'
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg libnss3 libgbm1
+      - name: Setup Node 20
+        if: steps.cek.outputs.ada == 'false'
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: kampung-render/package-lock.json
+      - name: Decode aset GLB
+        if: steps.cek.outputs.ada == 'false'
+        run: |
+          mkdir -p kampung-render/public/kampung
+          cat kampung-render/assets/nmax.glb.gz.b64.0 \
+              kampung-render/assets/nmax.glb.gz.b64.1 \
+              kampung-render/assets/nmax.glb.gz.b64.2 \
+            | base64 -d | gunzip > kampung-render/public/kampung/nmax.glb
+          for f in kampung-render/assets/*.glb.gz.b64; do
+            n=$(basename "$f" .gz.b64)
+            base64 -d "$f" | gunzip > "kampung-render/public/kampung/$n"
+          done
+          ls -la kampung-render/public/kampung/
+          [ "$(ls kampung-render/public/kampung/*.glb | wc -l)" -eq 10 ] || { echo "GLB tidak lengkap"; exit 1; }
+      - name: Instal dependensi
+        if: steps.cek.outputs.ada == 'false'
+        working-directory: kampung-render
+        run: npm ci || npm install
+      - name: Render chunk
+        if: steps.cek.outputs.ada == 'false'
+        working-directory: kampung-render
+        run: |
+          mkdir -p out
+          npx remotion render src/index.ts KampungWorld "out/${{ steps.cek.outputs.nama }}" \
+            --codec h264 --crf 16 --scale 1.0 --gl=swangle --concurrency 2 \
+            --muted --timeout 180000 \
+            --frames "${{ matrix.start }}-${{ steps.cek.outputs.end }}"
+      - name: Verifikasi + upload chunk ke release
+        if: steps.cek.outputs.ada == 'false'
+        run: |
+          f="kampung-render/out/${{ steps.cek.outputs.nama }}"
+          ls -la "$f"
+          frames=$(ffprobe -v error -count_frames -select_streams v:0 \
+            -show_entries stream=nb_read_frames -of csv=p=0 "$f")
+          echo "frame chunk: $frames"
+          [ "$frames" -eq "$CHUNK" ] || { echo "jumlah frame chunk salah"; exit 1; }
+          gh release upload "$TAG" "$f" --repo "$GITHUB_REPOSITORY"
+
+  assemble:
+    needs: render
+    if: github.event_name == 'workflow_dispatch' && inputs.render_penuh
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - name: Instal ffmpeg
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg
+      - name: Unduh chunk dari release
+        run: |
+          mkdir -p chunks
+          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" \
+            --pattern 'chunk-*.mp4' --dir chunks
+          ls -la chunks/
+          [ "$(ls chunks/chunk-*.mp4 | wc -l)" -eq 10 ] || { echo "chunk tidak lengkap"; exit 1; }
+      - name: Gabung chunk (concat filter + re-encode) + verifikasi
+        run: |
+          inputs=""
+          for s in 0 84 168 252 336 420 504 588 672 756; do
+            inputs="$inputs -i chunks/$(printf 'chunk-%04d.mp4' $s)"
+          done
+          ffmpeg -y -v error $inputs \
+            -filter_complex "[0:v][1:v][2:v][3:v][4:v][5:v][6:v][7:v][8:v][9:v]concat=n=10:v=1:a=0[v]" \
+            -map "[v]" -c:v libx264 -crf 16 -pix_fmt yuv420p -r 30 kampung-final.mp4
+          ls -la kampung-final.mp4
+          ffprobe -v error -show_entries format=duration,size \
+            -show_entries stream=width,height,r_frame_rate -of default=noprint_wrappers=1 kampung-final.mp4
+          frames=$(ffprobe -v error -count_frames -select_streams v:0 \
+            -show_entries stream=nb_read_frames -of csv=p=0 kampung-final.mp4)
+          dur=$(ffprobe -v error -show_entries format=duration -of csv=p=0 kampung-final.mp4)
+          echo "final: $frames frame, $dur detik"
+          [ "$frames" -eq 840 ] || { echo "jumlah frame final salah"; exit 1; }
+          python3 -c "import sys; d=float(sys.argv[1]); sys.exit(0 if 27.5 <= d <= 28.5 else 1)" "$dur"
+      - name: Upload final ke release + artifact
+        run: |
+          gh release upload "$TAG" kampung-final.mp4 --repo "$GITHUB_REPOSITORY" --clobber
+      - uses: actions/upload-artifact@v4
+        with:
+          name: kampung-final
+          path: kampung-final.mp4
+          retention-days: 7
